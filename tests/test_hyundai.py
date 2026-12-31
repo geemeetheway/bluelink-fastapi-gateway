@@ -103,6 +103,12 @@ def test_status_mapping(server, connected):
     assert server.count("rltmvhclsts") == 0
 
 
+def test_daily_consumption(connected):
+    [day] = connected.fetch_status(CAR_ID).daily  # la journée sans distance est ignorée
+    assert (day.day.isoformat(), day.distance_km) == ("2026-12-29", 48)
+    assert (day.energy_kwh, day.climate_kwh) == (9.6, 1.9)
+
+
 def test_wake_car_queries_the_car(server, connected):
     connected.fetch_status(CAR_ID, wake_car=True)
     assert server.count("rltmvhclsts") == 1

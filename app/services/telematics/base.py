@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -76,6 +76,16 @@ class RemoteVehicle:
 
 
 @dataclass(frozen=True)
+class DailyStats:
+    """Énergie et distance d'une journée."""
+
+    day: date
+    distance_km: float
+    energy_kwh: float
+    climate_kwh: float | None = None
+
+
+@dataclass(frozen=True)
 class Snapshot:
     """État de la voiture à un moment donné. `None` = valeur non fournie."""
 
@@ -94,6 +104,7 @@ class Snapshot:
     charge_limit_dc: int | None = None
     latitude: float | None = None
     longitude: float | None = None
+    daily: tuple[DailyStats, ...] = ()
     raw: dict[str, Any] = field(default_factory=dict)
 
 

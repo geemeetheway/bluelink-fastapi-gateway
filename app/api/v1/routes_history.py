@@ -1,0 +1,113 @@
+# app/api/v1/routes_history.py
+"""Historique, réglages, journal et alertes."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
+
+from app.api.v1.routes_vehicles import Db, ExistingVehicle
+from app.db.models.history import Event
+from app.schemas.history import (
+    ChargeHistory,
+    ConsumptionHistory,
+    EventRead,
+    PushEndpoint,
+    PushSubscriptionCreate,
+    VehicleConfig,
+)
+from app.services import history, notifications, vehicle_settings
+from app.services import vehicles as vehicle_service
+
+router = APIRouter()
+
+Days = Annotated[int, Query(ge=1, le=730)]
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/charges",
+    response_model=ChargeHistory,
+    summary="Séances de recharge estimées, et totaux par mois",
+)
+def charges(vehicle: ExistingVehicle, db: Db, days: Days = 90):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return history.charge_history(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/consumption",
+    response_model=ConsumptionHistory,
+    summary="Consommation par jour et selon la température",
+)
+def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
+    return history.consumption_history(db, vehicle.id, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/events",
+    response_model=list[EventRead],
+    summary="Journal des automatisations et des alertes",
+)
+def events(vehicle: ExistingVehicle, db: Db, limit: Annotated[int, Query(ge=1, le=200)] = 30):
+    query = select(Event).where(Event.vehicle_id == vehicle.id)
+    return list(db.scalars(query.order_by(Event.at.desc(), Event.id.desc()).limit(limit)))
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/settings",
+    response_model=VehicleConfig,
+    summary="Lire les réglages",
+)
+def read_settings(vehicle: ExistingVehicle, db: Db):
+    return vehicle_settings.get_config(db, vehicle.id)
+
+
+@router.put(
+    "/vehicles/{vehicle_id}/settings",
+    response_model=VehicleConfig,
+    summary="Remplacer les réglages",
+)
+def write_settings(payload: VehicleConfig, vehicle: ExistingVehicle, db: Db):
+    return vehicle_settings.save_config(db, vehicle.id, payload)
+
+
+@router.post(
+    "/vehicles/{vehicle_id}/settings/home",
+    response_model=VehicleConfig,
+    summary="Définir la dernière position connue comme la maison",
+)
+def set_home(vehicle: ExistingVehicle, db: Db):
+    latest = vehicle_service.get_latest_status(db, vehicle.id)
+    if latest is None or latest.latitude is None or latest.longitude is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Position de la voiture inconnue.")
+    config = vehicle_settings.get_config(db, vehicle.id)
+    config.home_latitude, config.home_longitude = latest.latitude, latest.longitude
+    return vehicle_settings.save_config(db, vehicle.id, config)
+
+
+@router.get("/push/key", summary="Clé publique pour s'abonner aux alertes")
+def push_key() -> dict[str, str]:
+    return {"key": notifications.public_key()}
+
+
+@router.post(
+    "/push/subscriptions",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Abonner cet appareil aux alertes",
+)
+def subscribe(payload: PushSubscriptionCreate, db: Db):
+    notifications.subscribe(db, payload)
+
+
+@router.post(
+    "/push/subscriptions/remove",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Désabonner un appareil",
+)
+def unsubscribe(payload: PushEndpoint, db: Db):
+    notifications.unsubscribe(db, payload.endpoint)
+
+
+@router.post("/push/test", summary="Envoyer une alerte d'essai")
+def push_test(db: Db) -> dict[str, int]:
+    return {"sent": notifications.notify(db, "Bluelink Gateway", "Les alertes fonctionnent.")}

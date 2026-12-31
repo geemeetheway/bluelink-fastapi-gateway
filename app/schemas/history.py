@@ -1,0 +1,154 @@
+# app/schemas/history.py
+from datetime import date, time
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.schemas.vehicle import UtcDatetime
+
+# Tarif D d'Hydro-Québec au 1er avril 2026, 2e tranche (11,142 ¢), taxes comprises.
+# L'auto s'ajoute au reste de la maison : c'est le prix le plus prudent.
+DEFAULT_PRICE_CENTS = 12.81
+
+Weekday = Annotated[int, Field(ge=0, le=6, description="0 = lundi")]
+
+
+class Preheat(BaseModel):
+    enabled: bool = False
+    at: time = time(7, 0)
+    days: list[Weekday] = [0, 1, 2, 3, 4]
+    below_c: float | None = Field(
+        0, ge=-40, le=30, description="Seulement s'il fait plus froid. Nul : toujours."
+    )
+    only_plugged: bool = False
+    temperature: float = Field(21, ge=17, le=27, multiple_of=0.5)
+    duration_minutes: int = Field(20, ge=1, le=30)
+    defrost: bool = True
+    heated_wheel: bool = True
+
+    @field_validator("days")
+    @classmethod
+    def _unique_days(cls, value: list[int]) -> list[int]:
+        return sorted(set(value))
+
+
+class LowBattery(BaseModel):
+    enabled: bool = False
+    threshold: int = Field(20, ge=10, le=50, description="En %.")
+
+
+class UnlockedAlert(BaseModel):
+    enabled: bool = False
+    minutes: int = Field(10, ge=5, le=120)
+
+
+class VehicleConfig(BaseModel):
+    """Tout ce qui agit ou alerte tout seul est désactivé au départ."""
+
+    battery_kwh: float = Field(77.4, ge=20, le=150, description="Capacité utile.")
+    price_cents: float = Field(DEFAULT_PRICE_CENTS, ge=0, le=200, description="Par kWh.")
+    home_latitude: float | None = Field(None, ge=-90, le=90)
+    home_longitude: float | None = Field(None, ge=-180, le=180)
+    # Envoie la position, arrondie à environ 10 km, à Open-Meteo.
+    weather_enabled: bool = False
+    preheat: Preheat = Preheat()
+    low_battery: LowBattery = LowBattery()
+    alert_unlocked: UnlockedAlert = UnlockedAlert()
+    alert_charge_stopped: bool = False
+
+    @model_validator(mode="after")
+    def _check(self) -> "VehicleConfig":
+        if (self.home_latitude is None) != (self.home_longitude is None):
+            raise ValueError("La maison demande une latitude et une longitude.")
+        if self.preheat.enabled and self.preheat.below_c is not None:
+            if not self.weather_enabled:
+                raise ValueError("La condition de température demande d'activer la météo.")
+        return self
+
+
+class ChargeSession(BaseModel):
+    ended_at: UtcDatetime
+    from_level: int
+    to_level: int
+    energy_kwh: float = Field(description="À la prise, pertes comprises. Estimation.")
+    at_home: bool | None = Field(description="Nul si la maison ou la position est inconnue.")
+    cost: float | None = Field(description="En dollars. Nul à une borne publique.")
+
+
+class ChargeMonth(BaseModel):
+    month: str
+    sessions: int
+    energy_kwh: float
+    cost: float
+
+
+class ChargeHistory(BaseModel):
+    months: list[ChargeMonth]
+    sessions: list[ChargeSession]
+
+
+class ConsumptionDay(BaseModel):
+    day: date
+    distance_km: float
+    energy_kwh: float
+    per_100_km: float
+    temperature_c: float | None
+
+
+class ConsumptionBand(BaseModel):
+    label: str
+    days: int
+    distance_km: float
+    per_100_km: float
+
+
+class ConsumptionHistory(BaseModel):
+    distance_km: float
+    energy_kwh: float
+    per_100_km: float | None
+    days: list[ConsumptionDay]
+    bands: list[ConsumptionBand]
+
+
+class EventRead(BaseModel):
+    id: int
+    at: UtcDatetime
+    kind: Literal["action", "alert", "error"]
+    message: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# Services d'alertes des navigateurs. Notre serveur écrit à cette adresse : on
+# n'accepte pas n'importe laquelle.
+PUSH_HOSTS = (
+    "fcm.googleapis.com",
+    "push.services.mozilla.com",
+    "push.apple.com",
+    "notify.windows.com",
+)
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=1, max_length=200)
+    auth: str = Field(min_length=1, max_length=100)
+
+
+class PushSubscriptionCreate(BaseModel):
+    endpoint: str = Field(max_length=2000)
+    keys: PushKeys
+
+    @field_validator("endpoint")
+    @classmethod
+    def _known_service(cls, value: str) -> str:
+        parts = urlsplit(value)
+        host = parts.hostname or ""
+        known = any(host == known or host.endswith(f".{known}") for known in PUSH_HOSTS)
+        if parts.scheme != "https" or parts.port not in (None, 443) or not known:
+            raise ValueError("Service d'alertes inconnu.")
+        return value
+
+
+class PushEndpoint(BaseModel):
+    endpoint: str

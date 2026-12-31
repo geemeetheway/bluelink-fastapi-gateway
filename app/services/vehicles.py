@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.vehicle import VehicleCreate
+from app.services import history
 from app.services.telematics.base import InvalidRequest, TelematicsProvider
 
 
@@ -98,7 +99,10 @@ def refresh_status(
     Lit l'état chez le fournisseur et l'enregistre. Si la voiture n'a rien
     transmis de neuf depuis la dernière lecture, le relevé existant est mis à jour.
     """
-    values = asdict(provider.fetch_status(external_id_of(vehicle), wake_car=wake_car))
+    snapshot = provider.fetch_status(external_id_of(vehicle), wake_car=wake_car)
+    history.save_daily(db, vehicle.id, snapshot.daily)
+    values = asdict(snapshot)
+    del values["daily"]
     values["raw_payload"] = values.pop("raw")
     read_at = values.pop("timestamp") or datetime.now(UTC)
     timestamp = read_at.astimezone(UTC).replace(tzinfo=None)

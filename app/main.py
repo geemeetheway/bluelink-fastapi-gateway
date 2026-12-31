@@ -9,26 +9,21 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
-from app.services.sync import sync_forever
+from app.services.sync import run_forever
 from app.services.telematics import get_provider
 from app.services.telematics.base import TelematicsError
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    task = None
-    if settings.BLUELINK_IMPL == "python" and settings.BLUELINK_SYNC_MINUTES:
-        task = asyncio.create_task(
-            sync_forever(get_provider(), settings.BLUELINK_SYNC_MINUTES)
-        )
+    task = asyncio.create_task(run_forever(get_provider(), settings.BLUELINK_SYNC_MINUTES))
     yield
-    if task:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
 
 
-app = FastAPI(title="Bluelink FastAPI Gateway", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="Bluelink FastAPI Gateway", version="0.3.0", lifespan=lifespan)
 
 # Pages autorisées à appeler l'API depuis un navigateur (développement local)
 app.add_middleware(
@@ -39,7 +34,7 @@ app.add_middleware(
         "http://localhost:9000",  # Quasar dev
         "http://127.0.0.1:9000",
     ],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["X-API-Key", "Content-Type"],
 )
 

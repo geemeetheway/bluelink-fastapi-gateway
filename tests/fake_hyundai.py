@@ -95,6 +95,18 @@ class FakeHyundai:
             case "evc/selsoc":
                 levels = [{"plugType": 0, "level": 80}, {"plugType": 1, "level": 90}]
                 return {"responseHeader": {"responseCode": 0}, "result": levels}, {}
+            case "alerts/maintenance/evTripDetails":
+                day = {
+                    "startdate": "2026-12-29 00:00:00",
+                    "totalused": 9600,
+                    "drivetrain": 7100,
+                    "climate": 1900,
+                    "accessories": 600,
+                    "batterycare": 0,
+                    "regen": 2100,
+                    "distance": 48,
+                }
+                return _ok({"tripdetails": [day, {**day, "distance": 0}]})
             case "vrfypin":
                 return _ok({"pAuth": "p"}) if body["pin"] == PIN else _error("7312")
             case "drlck" | "drulck":

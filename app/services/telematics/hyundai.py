@@ -30,6 +30,7 @@ from app.services.telematics.base import (
     Command,
     CommandState,
     Connection,
+    DailyStats,
     InvalidRequest,
     LoginRequired,
     NotConfigured,
@@ -332,6 +333,22 @@ def _int(value: Any) -> int | None:
     return None if value is None else int(value)
 
 
+def _daily(car: Any) -> tuple[DailyStats, ...]:
+    """Journées avec un trajet. Hyundai donne l'énergie en wattheures."""
+    return tuple(
+        DailyStats(
+            day=stat.date.date(),
+            distance_km=_km(stat.distance, stat.distance_unit),
+            energy_kwh=stat.total_consumed / 1000,
+            climate_kwh=(
+                None if stat.climate_consumption is None else stat.climate_consumption / 1000
+            ),
+        )
+        for stat in car.daily_stats or ()
+        if stat.date and stat.distance and stat.total_consumed
+    )
+
+
 def _snapshot(car: Any) -> Snapshot:
     """Convertit le véhicule de la bibliothèque vers notre format."""
     updated: datetime | None = car.last_updated_at
@@ -350,5 +367,6 @@ def _snapshot(car: Any) -> Snapshot:
         charge_limit_dc=_int(car.ev_charge_limits_dc),
         latitude=car.location_latitude,
         longitude=car.location_longitude,
+        daily=_daily(car),
         raw=json.loads(json.dumps(car.data or {}, default=str)),
     )

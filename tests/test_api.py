@@ -86,6 +86,11 @@ def test_login_required_before_reading(client):
     assert client.post(f"/vehicles/{vehicle['id']}/status/refresh").status_code == 409
 
 
+def test_no_status_yet(client):
+    vehicle = client.post("/vehicles", json={"external_id": "a"}).json()
+    assert client.get(f"/vehicles/{vehicle['id']}/status/latest").status_code == 404
+
+
 def test_wrong_code(client):
     client.post("/bluelink/login")
     response = client.post("/bluelink/code/verify", json={"code": "000000"})
@@ -100,14 +105,13 @@ def test_import_twice_keeps_one_vehicle_and_the_nickname(client, car):
 
 def test_same_reading_is_stored_once(client, car):
     url = f"/vehicles/{car['id']}"
-    assert client.get(f"{url}/status/latest").status_code == 404
     first = client.post(f"{url}/status/refresh").json()
     second = client.post(f"{url}/status/refresh").json()
     assert first["id"] == second["id"]
     assert first["timestamp"].endswith("Z")
     woken = client.post(f"{url}/status/refresh", params={"wake_car": True}).json()
     assert woken["id"] != first["id"]
-    assert [s["id"] for s in client.get(f"{url}/statuses").json()] == [
+    assert [s["id"] for s in client.get(f"{url}/statuses?limit=2").json()] == [
         woken["id"],
         first["id"],
     ]

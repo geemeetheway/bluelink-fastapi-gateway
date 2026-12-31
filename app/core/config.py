@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     # Session Hyundai, conservée pour éviter un code de vérification à chaque démarrage.
     BLUELINK_TOKEN_FILE: Path = Path("data/bluelink_session.json")
 
+    # Clé qui identifie ce serveur auprès des services d'alertes.
+    PUSH_KEY_FILE: Path = Path("data/push_key.pem")
+    # Contact exigé par la norme : « mailto:... » ou l'adresse d'un site, sans chemin.
+    PUSH_CONTACT: str = "https://jimmylavoie.com"
+
+    # Pour l'heure des automatisations et le découpage par jour.
+    TIMEZONE: str = "America/Toronto"
+
     # 0 = pas de lecture automatique.
     BLUELINK_SYNC_MINUTES: int = 30
 

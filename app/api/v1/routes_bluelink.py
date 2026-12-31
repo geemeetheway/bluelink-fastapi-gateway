@@ -15,6 +15,7 @@ from app.schemas.bluelink import (
     VerifyCodeRequest,
 )
 from app.schemas.vehicle import VehicleRead
+from app.services import demo_history
 from app.services import vehicles as vehicle_service
 from app.services.telematics.base import Command, CommandState, Connection
 
@@ -72,7 +73,11 @@ def verify_code(payload: VerifyCodeRequest, provider: Provider):
     summary="Importer les véhicules du compte Hyundai",
 )
 def import_vehicles(db: Db, provider: Provider):
-    return vehicle_service.import_vehicles(db, provider)
+    imported = vehicle_service.import_vehicles(db, provider)
+    if provider.name == "mock":
+        for vehicle in imported:
+            demo_history.seed(db, vehicle)
+    return imported
 
 
 # ----------------------------------------------------------------------

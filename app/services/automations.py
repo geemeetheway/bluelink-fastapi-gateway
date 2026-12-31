@@ -1,0 +1,269 @@
+# app/services/automations.py
+"""
+Règles qui agissent ou alertent toutes seules.
+
+Principes, parce qu'elles touchent une vraie voiture :
+- tout est désactivé tant que l'utilisateur ne l'a pas activé;
+- une commande est notée comme tentée AVANT son envoi : un redémarrage au
+  mauvais moment ne la répète pas;
+- dans le doute (météo indisponible, état inconnu), on n'agit pas;
+- chaque action laisse une ligne dans le journal.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from app.db.models.history import Event
+from app.db.models.vehicle import Vehicle
+from app.db.models.vehicle_status import VehicleStatus
+from app.schemas.history import VehicleConfig
+from app.services import history, notifications, vehicle_settings, vehicles, weather
+from app.services.telematics.base import (
+    Command,
+    CommandState,
+    TelematicsError,
+    TelematicsProvider,
+)
+
+logger = logging.getLogger(__name__)
+
+# Si l'ordinateur se réveille en retard, on ne préchauffe plus après ce délai.
+PREHEAT_WINDOW = timedelta(minutes=10)
+LOW_BATTERY_COOLDOWN = timedelta(hours=6)
+# Réveiller la voiture use sa batterie 12 V.
+MAX_WAKES_PER_DAY = 8
+CONFIRM_ATTEMPTS = 24
+CONFIRM_DELAY_SECONDS = 5
+
+
+class Automations:
+    def __init__(
+        self,
+        db: Session,
+        vehicle: Vehicle,
+        provider: TelematicsProvider,
+        now: datetime,
+        sleep: Callable[[float], None] | None = None,
+    ) -> None:
+        self.db = db
+        self.vehicle = vehicle
+        self.provider = provider
+        self.now = now
+        self.sleep = sleep or time.sleep
+        self.config: VehicleConfig = vehicle_settings.get_config(db, vehicle.id)
+        self.state: dict[str, Any] = vehicle_settings.get_row(db, vehicle.id).state
+
+    # ------------------------------------------------------------------
+    # Entrées
+    # ------------------------------------------------------------------
+    def every_minute(self) -> None:
+        """Règles liées à l'heure."""
+        if not self._session_alive():
+            return
+        self._preheat()
+        self._unlocked()
+
+    def after_reading(self, latest: VehicleStatus) -> None:
+        """Règles liées à un nouveau relevé."""
+        self._low_battery(latest)
+        self._charge_stopped(latest)
+
+    # ------------------------------------------------------------------
+    # Outils
+    # ------------------------------------------------------------------
+    def _remember(self, **changes: Any) -> None:
+        vehicle_settings.update_state(self.db, self.vehicle.id, **changes)
+        self.state = {**self.state, **changes}
+
+    def _log(self, kind: str, message: str) -> None:
+        self.db.add(Event(vehicle_id=self.vehicle.id, at=self.now, kind=kind, message=message))
+        self.db.commit()
+        notifications.notify(self.db, self.vehicle.nickname or "Ma voiture", message)
+
+    def _latest(self) -> VehicleStatus | None:
+        return vehicles.get_latest_status(self.db, self.vehicle.id)
+
+    def _active(self) -> bool:
+        c = self.config
+        return (
+            c.preheat.enabled
+            or c.low_battery.enabled
+            or c.alert_unlocked.enabled
+            or c.alert_charge_stopped
+        )
+
+    def _session_alive(self) -> bool:
+        """Prévient une seule fois si Hyundai demande une reconnexion."""
+        if self.provider.connection().connected:
+            if self.state.get("session_lost"):
+                self._remember(session_lost=False)
+            return True
+        if self._active() and not self.state.get("session_lost"):
+            self._remember(session_lost=True)
+            self._log(
+                "error",
+                "Session Hyundai fermée. Reconnecte-toi pour réactiver les automatisations.",
+            )
+        return False
+
+    def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> None:
+        external_id = vehicles.external_id_of(self.vehicle)
+        try:
+            action_id = self.provider.send_command(external_id, command, options)
+            state = CommandState.PENDING
+            for _ in range(CONFIRM_ATTEMPTS):
+                state = self.provider.command_state(external_id, action_id)
+                if state is not CommandState.PENDING:
+                    break
+                self.sleep(CONFIRM_DELAY_SECONDS)
+        except TelematicsError as exc:
+            self._log("error", f"{label} : échec ({reason}). {exc}")
+            return
+        if state is CommandState.SUCCESS:
+            self._log("action", f"{label} : c'est parti ({reason}).")
+        else:
+            self._log("error", f"{label} : la voiture n'a pas confirmé ({reason}).")
+
+    # ------------------------------------------------------------------
+    # Règles
+    # ------------------------------------------------------------------
+    def _preheat(self) -> None:
+        rule = self.config.preheat
+        local = self.now.astimezone(history.local_zone())
+        start = local.replace(
+            hour=rule.at.hour, minute=rule.at.minute, second=0, microsecond=0
+        )
+        today = local.date().isoformat()
+        if (
+            not rule.enabled
+            or local.weekday() not in rule.days
+            or not start <= local < start + PREHEAT_WINDOW
+            or self.state.get("preheat_on") == today
+        ):
+            return
+        self._remember(preheat_on=today)
+
+        latest = self._latest()
+        if rule.only_plugged and not (latest and latest.is_plugged):
+            self._log("action", "Préchauffage sauté : la voiture n'est pas branchée.")
+            return
+        reason = "horaire"
+        if rule.below_c is not None:
+            outside = self._outside_temperature(latest)
+            if outside is None:
+                self._log("error", "Préchauffage sauté : température extérieure inconnue.")
+                return
+            if outside >= rule.below_c:
+                self._log(
+                    "action", f"Préchauffage sauté : il fait {_celsius(outside)} dehors."
+                )
+                return
+            reason = f"{_celsius(outside)} dehors"
+        self._run(
+            "Préchauffage",
+            Command.CLIMATE_START,
+            rule.model_dump(
+                include={"temperature", "duration_minutes", "defrost", "heated_wheel"}
+            ),
+            reason,
+        )
+
+    def _outside_temperature(self, latest: VehicleStatus | None) -> float | None:
+        if latest is None or latest.latitude is None or latest.longitude is None:
+            return None
+        return weather.current_temperature(latest.latitude, latest.longitude)
+
+    def _low_battery(self, latest: VehicleStatus) -> None:
+        rule = self.config.low_battery
+        if (
+            not rule.enabled
+            or latest.battery_level is None
+            or latest.battery_level >= rule.threshold
+            or not latest.is_plugged
+            or latest.is_charging is not False
+        ):
+            return
+        last = self.state.get("low_battery_at")
+        if last and self.now - datetime.fromisoformat(last) < LOW_BATTERY_COOLDOWN:
+            return
+        self._remember(low_battery_at=self.now.isoformat())
+        self._run("Recharge", Command.CHARGE_START, {}, f"batterie à {latest.battery_level} %")
+
+    def _charge_stopped(self, latest: VehicleStatus) -> None:
+        if latest.is_charging is None:
+            return
+        # Mémorisé ici plutôt que lu dans l'historique : une lecture manuelle
+        # entre-temps ferait manquer l'arrêt.
+        was_charging = self.state.get("was_charging", False)
+        if was_charging != latest.is_charging:
+            self._remember(was_charging=latest.is_charging)
+        stopped = was_charging and not latest.is_charging
+        if (
+            not self.config.alert_charge_stopped
+            or not stopped
+            or not latest.is_plugged
+            or latest.battery_level is None
+        ):
+            return
+        limits = [x for x in (latest.charge_limit_ac, latest.charge_limit_dc) if x]
+        limit = min(limits, default=100)
+        if latest.battery_level >= limit - 1:
+            return
+        self._log(
+            "alert",
+            f"La recharge s'est arrêtée à {latest.battery_level} %, "
+            f"avant la limite de {limit} %.",
+        )
+
+    def _unlocked(self) -> None:
+        """
+        La voiture transmet souvent son état au moment où on la quitte, avant de
+        la verrouiller. On la réveille donc une fois pour vérifier avant d'alerter.
+        """
+        rule = self.config.alert_unlocked
+        latest = self._latest()
+        if not rule.enabled or latest is None or latest.doors_locked is not False:
+            return
+        reading = latest.timestamp.isoformat()
+        age = self.now - latest.timestamp.replace(tzinfo=UTC)
+        if (
+            age < timedelta(minutes=rule.minutes)
+            or self.state.get("unlocked_checked") == reading
+        ):
+            return
+        self._remember(unlocked_checked=reading)
+        if not self._may_wake():
+            return
+        try:
+            checked = vehicles.refresh_status(
+                self.db, self.vehicle, self.provider, wake_car=True
+            )
+        except TelematicsError as exc:
+            logger.warning("Vérification des portes : %s", exc)
+            return
+        self._remember(unlocked_checked=checked.timestamp.isoformat())
+        if checked.doors_locked is False:
+            self._log(
+                "alert",
+                f"Les portes sont déverrouillées depuis plus de {rule.minutes} minutes.",
+            )
+
+    def _may_wake(self) -> bool:
+        today = self.now.astimezone(history.local_zone()).date().isoformat()
+        wakes = self.state.get("wakes") or {}
+        count = wakes.get("count", 0) if wakes.get("day") == today else 0
+        if count >= MAX_WAKES_PER_DAY:
+            return False
+        self._remember(wakes={"day": today, "count": count + 1})
+        return True
+
+
+def _celsius(value: float) -> str:
+    return f"{round(value)} °C".replace("-", "−")

@@ -1,0 +1,250 @@
+# app/services/history.py
+"""Séances de recharge et consommation, calculées à partir des relevés."""
+
+from __future__ import annotations
+
+import math
+from collections import defaultdict
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.models.history import DailyDriving
+from app.db.models.vehicle_status import VehicleStatus
+from app.schemas.history import (
+    ChargeHistory,
+    ChargeMonth,
+    ChargeSession,
+    ConsumptionBand,
+    ConsumptionDay,
+    ConsumptionHistory,
+    VehicleConfig,
+)
+from app.services import weather
+from app.services.telematics.base import DailyStats
+
+# Part de l'énergie de la prise qui se rend à la batterie en recharge lente.
+CHARGE_EFFICIENCY = 0.9
+HOME_RADIUS_KM = 0.2
+# Une petite remontée sans recharge vient du recalcul de la jauge.
+MIN_UNPLUGGED_GAIN = 3
+# Trop court pour une consommation représentative.
+MIN_DISTANCE_KM = 5
+
+TEMPERATURE_BANDS = (
+    (-math.inf, -10, "Sous −10 °C"),
+    (-10, 0, "−10 à 0 °C"),
+    (0, 10, "0 à 10 °C"),
+    (10, 20, "10 à 20 °C"),
+    (20, math.inf, "20 °C et plus"),
+)
+
+
+def local_zone() -> ZoneInfo:
+    return ZoneInfo(settings.TIMEZONE)
+
+
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distance à vol d'oiseau (formule de haversine)."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    a = (
+        math.sin((p2 - p1) / 2) ** 2
+        + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    )
+    return 2 * 6371 * math.asin(math.sqrt(a))
+
+
+# ----------------------------------------------------------------------
+# Recharge
+# ----------------------------------------------------------------------
+def find_sessions(readings: list[VehicleStatus], config: VehicleConfig) -> list[ChargeSession]:
+    """
+    Regroupe les relevés, du plus ancien au plus récent, en séances de recharge.
+
+    Hyundai ne donne pas les kWh au Canada : on les estime par la hausse du
+    niveau et la capacité de la batterie.
+    """
+    sessions: list[ChargeSession] = []
+    current: list[VehicleStatus] = []
+
+    def close() -> None:
+        if len(current) > 1:
+            session = _session(current, config)
+            if session:
+                sessions.append(session)
+        current.clear()
+
+    previous: VehicleStatus | None = None
+    for reading in readings:
+        if reading.battery_level is None:
+            continue
+        if previous is not None:
+            gain = reading.battery_level - previous.battery_level
+            if gain > 0 or (gain == 0 and previous.is_charging):
+                if not current:
+                    current.append(previous)
+                current.append(reading)
+            else:
+                close()
+        previous = reading
+    close()
+    return sessions
+
+
+def _session(readings: list[VehicleStatus], config: VehicleConfig) -> ChargeSession | None:
+    first, last = readings[0], readings[-1]
+    gain = last.battery_level - first.battery_level
+    plugged = any(r.is_charging or r.is_plugged for r in readings)
+    if gain < (1 if plugged else MIN_UNPLUGGED_GAIN):
+        return None
+    energy = gain / 100 * config.battery_kwh / CHARGE_EFFICIENCY
+    at_home = _at_home(last, config)
+    return ChargeSession(
+        ended_at=last.timestamp,
+        from_level=first.battery_level,
+        to_level=last.battery_level,
+        energy_kwh=round(energy, 1),
+        at_home=at_home,
+        cost=None if at_home is False else round(energy * config.price_cents / 100, 2),
+    )
+
+
+def _at_home(reading: VehicleStatus, config: VehicleConfig) -> bool | None:
+    here = (reading.latitude, reading.longitude)
+    home = (config.home_latitude, config.home_longitude)
+    if None in here or None in home:
+        return None
+    return distance_km(*here, *home) <= HOME_RADIUS_KM
+
+
+def charge_history(
+    db: Session, vehicle_id: int, config: VehicleConfig, days: int
+) -> ChargeHistory:
+    since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
+    readings = db.scalars(
+        select(VehicleStatus)
+        .where(VehicleStatus.vehicle_id == vehicle_id, VehicleStatus.timestamp >= since)
+        .order_by(VehicleStatus.timestamp)
+    )
+    sessions = find_sessions(list(readings), config)[::-1]
+
+    months: dict[str, list[ChargeSession]] = defaultdict(list)
+    for session in sessions:
+        months[session.ended_at.astimezone(local_zone()).strftime("%Y-%m")].append(session)
+    return ChargeHistory(
+        sessions=sessions,
+        months=[
+            ChargeMonth(
+                month=month,
+                sessions=len(items),
+                energy_kwh=round(sum(s.energy_kwh for s in items), 1),
+                cost=round(sum(s.cost or 0 for s in items), 2),
+            )
+            for month, items in months.items()
+        ],
+    )
+
+
+# ----------------------------------------------------------------------
+# Consommation
+# ----------------------------------------------------------------------
+def save_daily(db: Session, vehicle_id: int, stats: tuple[DailyStats, ...]) -> None:
+    """Ajoute les journées fournies par Hyundai, ou met à jour celle en cours."""
+    if not stats:
+        return
+    known = {
+        row.day: row
+        for row in db.scalars(
+            select(DailyDriving).where(
+                DailyDriving.vehicle_id == vehicle_id,
+                DailyDriving.day.in_([s.day for s in stats]),
+            )
+        )
+    }
+    for stat in stats:
+        row = known.get(stat.day)
+        if row is None:
+            row = DailyDriving(vehicle_id=vehicle_id, day=stat.day)
+            known[stat.day] = row
+            db.add(row)
+        row.distance_km = stat.distance_km
+        row.energy_kwh = stat.energy_kwh
+        row.climate_kwh = stat.climate_kwh
+    db.commit()
+
+
+def fill_temperatures(
+    db: Session, vehicle_id: int, latitude: float, longitude: float, today: date
+) -> None:
+    """Complète les journées terminées qui n'ont pas encore de température."""
+    missing = list(
+        db.scalars(
+            select(DailyDriving).where(
+                DailyDriving.vehicle_id == vehicle_id,
+                DailyDriving.temperature_c.is_(None),
+                DailyDriving.day < today,
+                DailyDriving.day >= today - timedelta(days=weather.MAX_PAST_DAYS),
+            )
+        )
+    )
+    if not missing:
+        return
+    oldest = min(row.day for row in missing)
+    means = weather.daily_means(latitude, longitude, (today - oldest).days)
+    for row in missing:
+        row.temperature_c = means.get(row.day)
+    db.commit()
+
+
+def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionHistory:
+    since = datetime.now(local_zone()).date() - timedelta(days=days)
+    rows = list(
+        db.scalars(
+            select(DailyDriving)
+            .where(
+                DailyDriving.vehicle_id == vehicle_id,
+                DailyDriving.day >= since,
+                DailyDriving.distance_km >= MIN_DISTANCE_KM,
+                DailyDriving.energy_kwh > 0,
+            )
+            .order_by(DailyDriving.day)
+        )
+    )
+    bands = []
+    for low, high, label in TEMPERATURE_BANDS:
+        inside = [
+            r for r in rows if r.temperature_c is not None and low <= r.temperature_c < high
+        ]
+        if inside:
+            bands.append(
+                ConsumptionBand(
+                    label=label,
+                    days=len(inside),
+                    distance_km=round(sum(r.distance_km for r in inside), 1),
+                    per_100_km=_per_100_km(inside),
+                )
+            )
+    return ConsumptionHistory(
+        distance_km=round(sum(r.distance_km for r in rows), 1),
+        energy_kwh=round(sum(r.energy_kwh for r in rows), 1),
+        per_100_km=_per_100_km(rows) if rows else None,
+        days=[
+            ConsumptionDay(
+                day=r.day,
+                distance_km=round(r.distance_km, 1),
+                energy_kwh=round(r.energy_kwh, 1),
+                per_100_km=_per_100_km([r]),
+                temperature_c=r.temperature_c,
+            )
+            for r in rows
+        ],
+        bands=bands,
+    )
+
+
+def _per_100_km(rows: list[DailyDriving]) -> float:
+    """Énergie totale sur distance totale : les longs trajets pèsent plus."""
+    return round(sum(r.energy_kwh for r in rows) / sum(r.distance_km for r in rows) * 100, 1)
