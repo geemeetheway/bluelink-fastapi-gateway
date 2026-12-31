@@ -159,6 +159,17 @@ Design points:
 - When Hyundai refuses a sign-in, the session is dropped and nothing retries by itself, to avoid locking the account.
 - The automatic read uses Hyundai's cached status and never wakes the car.
 
+# ⏱ Background task
+
+`app/services/sync.py` runs every minute inside the API process: timed rules first, then the periodic read. The rules live in `app/services/automations.py` and follow four principles:
+
+- off until the user turns them on;
+- a command is recorded as tried **before** it is sent, so a restart never repeats it;
+- when in doubt (weather unavailable, unknown state), do nothing;
+- every action leaves a line in the `events` table.
+
+Charging sessions are computed on demand from the stored readings (`app/services/history.py`), not stored.
+
 ---
 
 # 📐 Architectural Principles

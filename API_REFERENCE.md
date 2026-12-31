@@ -44,6 +44,21 @@ Each command answers `202` with an `action_id`. Follow it with `GET /vehicles/{i
 
 Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge limits: 50 to 100 %, in steps of 10.
 
+## History, settings and alerts
+
+| Route | Purpose |
+|---|---|
+| `GET /vehicles/{id}/history/charges?days=90` | Estimated charging sessions and monthly totals |
+| `GET /vehicles/{id}/history/consumption?days=90` | Consumption per day and by temperature |
+| `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |
+| `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default |
+| `PUT /vehicles/{id}/settings` | Replace the settings |
+| `POST /vehicles/{id}/settings/home` | Use the last known position as home |
+| `GET /push/key` | Public key used to subscribe a browser |
+| `POST /push/subscriptions` | Subscribe this device to alerts |
+| `POST /push/subscriptions/remove` | Unsubscribe a device |
+| `POST /push/test` | Send a test alert |
+
 ## Errors
 
 Errors use `{"detail": "..."}`.

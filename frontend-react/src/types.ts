@@ -51,3 +51,59 @@ export type CommandPath =
   | "charge/start"
   | "charge/stop"
   | "charge/limits";
+
+export interface VehicleConfig {
+  battery_kwh: number;
+  price_cents: number;
+  home_latitude: number | null;
+  home_longitude: number | null;
+  weather_enabled: boolean;
+  preheat: {
+    enabled: boolean;
+    /** HH:MM:SS */
+    at: string;
+    /** 0 = lundi */
+    days: number[];
+    /** null = quelle que soit la température */
+    below_c: number | null;
+    only_plugged: boolean;
+    temperature: number;
+    duration_minutes: number;
+    defrost: boolean;
+    heated_wheel: boolean;
+  };
+  low_battery: { enabled: boolean; threshold: number };
+  alert_unlocked: { enabled: boolean; minutes: number };
+  alert_charge_stopped: boolean;
+}
+
+export interface ChargeSession {
+  ended_at: string;
+  from_level: number;
+  to_level: number;
+  energy_kwh: number;
+  /** null = maison ou position inconnue */
+  at_home: boolean | null;
+  /** null = borne publique, coût inconnu */
+  cost: number | null;
+}
+
+export interface ChargeHistory {
+  months: { month: string; sessions: number; energy_kwh: number; cost: number }[];
+  sessions: ChargeSession[];
+}
+
+export interface ConsumptionHistory {
+  distance_km: number;
+  energy_kwh: number;
+  per_100_km: number | null;
+  days: { day: string; temperature_c: number | null }[];
+  bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
+}
+
+export interface JournalEvent {
+  id: number;
+  at: string;
+  kind: "action" | "alert" | "error";
+  message: string;
+}

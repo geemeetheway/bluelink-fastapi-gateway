@@ -31,7 +31,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
     for offset in range(DAYS, 0, -1):
         day = today - timedelta(days=offset)
         outside = _outside(day, rng)
-        distance = rng.choice((0, 14, 32, 48, 48, 55, 90, 160))
+        distance = rng.choice((0, 14, 32, 48, 48, 55, 75, 110))
         per_100_km = 16.5 + max(0, 18 - outside) * 0.32 + rng.uniform(-1, 1)
         energy = distance * per_100_km / 100
         if distance:
@@ -47,7 +47,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
             )
         odometer += distance
         level -= energy / BATTERY_KWH * 100
-        if level < 45:
+        if level < 50:
             public = rng.random() < 0.25
             _charge(db, vehicle, day, round(level), 80, odometer, public)
             level = 80.0

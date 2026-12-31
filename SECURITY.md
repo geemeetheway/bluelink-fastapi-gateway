@@ -46,6 +46,17 @@ This protects a gateway used at home by one person. **Anyone with the key can un
 
 ---
 
+## Personal Data
+
+The database keeps the car's positions, which reveal where you live and your habits. It stays on your computer. Two things leave it, only if you turn them on:
+
+- the position rounded to about 10 km, sent to Open-Meteo for the weather;
+- alerts, encrypted for your device, through its browser's push service (Google for Chrome).
+
+`data/push_key.pem` identifies this server to that service. It is ignored by Git and readable by its owner only.
+
+---
+
 ## Transport Security (HTTPS/TLS)
 
 For local development:

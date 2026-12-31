@@ -16,6 +16,9 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Status history, with an automatic read every 30 minutes that does not wake the car
 - Live read on demand: pull the page down on a touch screen, or use the button
 - Commands with follow-up until the car confirms them
+- Charging history with estimated energy and cost, and real consumption by outside temperature
+- Automations, all off by default: scheduled preheating, and charging below a chosen level
+- Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
 - React dashboard, with a confirmation step before unlocking
 
@@ -89,6 +92,15 @@ flowchart LR
 ```
 
 The car never talks to your computer directly, even when it is parked next to it: Hyundai's servers always stand in between.
+
+### 5. History, automations and alerts
+
+- **History** fills up from the first reading. Bluelink Canada does not give the energy added while charging: it is estimated from the battery level, the capacity set in the app and 10 % of losses. Choose your battery capacity in **Automatisations**.
+- **Automations** run on the server, so it must be on. Preheating is tried once, within ten minutes of the chosen time. Everything done automatically leaves a line in the journal.
+- **Alerts** need the `https` address given by Tailscale. The unlocked-doors alert depends on the automatic read, every 30 minutes by default, so it can come 10 to 40 minutes after you leave the car. It wakes the car once to check, at most 8 times a day.
+- **Weather** is optional. It sends the car's position, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0).
+
+These rules are tested against a simulated car, not yet on a real one.
 
 ### Working on the dashboard
 

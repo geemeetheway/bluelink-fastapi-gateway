@@ -1,0 +1,42 @@
+import type { ChargeHistory, ConsumptionHistory, JournalEvent, VehicleConfig } from "../types";
+import { client } from "./client";
+
+const vehicle = (id: number) => `/vehicles/${id}`;
+
+export const getCharges = async (id: number, days: number) =>
+  (await client.get<ChargeHistory>(`${vehicle(id)}/history/charges`, { params: { days } }))
+    .data;
+
+export const getConsumption = async (id: number, days: number) =>
+  (
+    await client.get<ConsumptionHistory>(`${vehicle(id)}/history/consumption`, {
+      params: { days },
+    })
+  ).data;
+
+export const getEvents = async (id: number) =>
+  (await client.get<JournalEvent[]>(`${vehicle(id)}/events`)).data;
+
+export const getSettings = async (id: number) =>
+  (await client.get<VehicleConfig>(`${vehicle(id)}/settings`)).data;
+
+export const saveSettings = async (id: number, config: VehicleConfig) =>
+  (await client.put<VehicleConfig>(`${vehicle(id)}/settings`, config)).data;
+
+export const setHomeHere = async (id: number) =>
+  (await client.post<VehicleConfig>(`${vehicle(id)}/settings/home`)).data;
+
+export const getPushKey = async () =>
+  (await client.get<{ key: string }>("/push/key")).data.key;
+
+export const addPushSubscription = (subscription: PushSubscriptionJSON) =>
+  client.post("/push/subscriptions", {
+    endpoint: subscription.endpoint,
+    keys: subscription.keys,
+  });
+
+export const removePushSubscription = (endpoint: string) =>
+  client.post("/push/subscriptions/remove", { endpoint });
+
+export const sendTestAlert = async () =>
+  (await client.post<{ sent: number }>("/push/test")).data.sent;

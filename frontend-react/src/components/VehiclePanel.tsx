@@ -3,12 +3,17 @@ import { errorMessage } from "../api/client";
 import { getLatestStatus, refreshStatus } from "../api/gateway";
 import { useCommand } from "../hooks/useCommand";
 import { usePullDown } from "../hooks/usePullDown";
+import { useSettings } from "../hooks/useSettings";
+import { useTab } from "../hooks/useTab";
 import type { Vehicle, VehicleStatus } from "../types";
+import { AutomationScreen } from "./AutomationScreen";
 import { ChargePanel } from "./ChargePanel";
 import { ClimatePanel } from "./ClimatePanel";
 import { CommandStatus } from "./CommandStatus";
 import { DoorsPanel } from "./DoorsPanel";
 import { ErrorMessage } from "./ErrorMessage";
+import { HistoryScreen } from "./HistoryScreen";
+import { TabBar } from "./TabBar";
 import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
 import { WakeIndicator } from "./WakeIndicator";
@@ -25,6 +30,8 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
   const [loading, setLoading] = useState(true);
   const [reading, setReading] = useState<"server" | "car" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const tab = useTab();
+  const settings = useSettings(vehicle.id);
   const command = useCommand(vehicle.id, () => void refresh(false), onError);
 
   useEffect(() => {
@@ -52,27 +59,39 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
   }
 
   const canRead = connected && vehicle.external_id !== null;
-  const distance = usePullDown(canRead && reading === null, () => void refresh(true));
+  const pullable = canRead && reading === null && tab === "voiture";
+  const distance = usePullDown(pullable, () => void refresh(true));
 
   return (
     <>
+      <TabBar current={tab} />
       <WakeIndicator distance={distance} waking={reading === "car"} />
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      <VehicleHero
-        status={status}
-        loading={loading}
-        canRead={canRead}
-        reading={reading}
-        onRefresh={(wakeCar) => void refresh(wakeCar)}
-      />
-      {canRead && (
-        <div className="controls">
-          <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
-          <ClimatePanel on={status?.climate_on ?? null} command={command} />
-          <ChargePanel status={status} command={command} />
-        </div>
+      {tab === "voiture" && (
+        <>
+          <VehicleHero
+            status={status}
+            loading={loading}
+            canRead={canRead}
+            reading={reading}
+            onRefresh={(wakeCar) => void refresh(wakeCar)}
+          />
+          {canRead && (
+            <div className="controls">
+              <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
+              <ClimatePanel on={status?.climate_on ?? null} command={command} />
+              <ChargePanel status={status} command={command} />
+            </div>
+          )}
+          {status && <VehicleFacts status={status} />}
+        </>
       )}
-      {status && <VehicleFacts status={status} />}
+      {tab === "historique" && (
+        <HistoryScreen vehicleId={vehicle.id} config={settings.config} />
+      )}
+      {tab === "automatisations" && (
+        <AutomationScreen vehicleId={vehicle.id} settings={settings} />
+      )}
       <CommandStatus notice={command.notice} onDismiss={command.dismiss} />
     </>
   );
