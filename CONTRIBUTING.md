@@ -82,6 +82,10 @@ Explain:
 - why it is needed  
 - how to test it  
 
+By contributing, you agree that your work is shared under the project's [MIT license](LICENSE).
+
+Never include credentials, a PIN, a token, a real serial number or a position, in code, tests, issues or screenshots.
+
 ---
 
 ## 🧩 What You Can Work On

@@ -4,6 +4,30 @@ Self-hosted gateway to a Hyundai car through **Bluelink Canada**, built with **F
 
 It reads the car's status (battery, range, doors, charging, location), keeps a history, and sends commands: lock/unlock, climate, charging and charge limits. A **simulated car** is the default, so the whole project can be tried without a Hyundai account.
 
+> [!WARNING]
+> **Unofficial project, used at your own risk.** It is not made, approved or supported by Hyundai.
+>
+> - It uses an unofficial connection. Hyundai can change or block it at any time, and could suspend an account. Read the Bluelink terms of use and decide for yourself.
+> - It sends real commands to a real car, unlocking included. Check the car itself whenever safety or theft is at stake.
+> - Alerts can be late or missing. Do not rely on them for safety, a recall or a deadline.
+> - Host it yourself, for your own car. Never hand your Hyundai credentials to someone else's server, and never expose yours to the Internet. See [SECURITY.md](SECURITY.md).
+>
+> The software comes without any warranty: see [LICENSE](LICENSE).
+
+<details>
+<summary><strong>Avertissement en français</strong></summary>
+
+**Projet non officiel, à utiliser à vos risques.** Il n'est ni conçu, ni approuvé, ni soutenu par Hyundai.
+
+- Il utilise une connexion non officielle. Hyundai peut la changer ou la bloquer en tout temps, et pourrait suspendre un compte. Lisez les conditions d'utilisation de Bluelink et décidez vous-même.
+- Il envoie de vraies commandes à une vraie voiture, y compris le déverrouillage. Vérifiez la voiture elle-même quand la sécurité ou le vol est en jeu.
+- Les alertes peuvent arriver en retard, ou ne pas arriver. Ne comptez pas sur elles pour la sécurité, un rappel ou une échéance.
+- Hébergez-le vous-même, pour votre propre voiture. Ne donnez jamais vos identifiants Hyundai au serveur de quelqu'un d'autre, et n'exposez jamais le vôtre à Internet.
+
+Le logiciel est fourni sans aucune garantie. Seul le texte anglais de la [licence](LICENSE) fait foi.
+
+</details>
+
 > The connection relies on [`hyundai_kia_connect_api`](https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api), a community library with no official link to Hyundai. If Hyundai changes its servers, updating that library is usually the fix.
 >
 > It is covered by automated tests against a fake Hyundai server. It has **not yet been tried on a real car**.
@@ -166,6 +190,16 @@ ruff check .
 Tests use an in-memory SQLite database. Set `TEST_DATABASE_URL` to an **empty, disposable** PostgreSQL database to run them there: its tables are dropped each time.
 
 See [API_REFERENCE.md](API_REFERENCE.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
+
+---
+
+## License
+
+[MIT](LICENSE): anyone may use, change and share this code, provided the copyright notice stays with it.
+
+The libraries it installs keep their own licenses. The free [Open-Meteo](https://open-meteo.com) service, used for the outside temperature, is limited to non-commercial use.
+
+Hyundai, Bluelink and IONIQ are trademarks of their owners. They are named here only to say which car and service this project works with.
 
 ---
 
