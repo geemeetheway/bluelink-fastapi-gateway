@@ -182,6 +182,31 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         checked={config.alert_charge_stopped}
         onChange={(alert_charge_stopped) => update({ alert_charge_stopped })}
       />
+      <Switch
+        label="Batterie 12 V basse"
+        checked={config.watch_12v.enabled}
+        onChange={(enabled) => update({ watch_12v: { ...config.watch_12v, enabled } })}
+      >
+        Met aussi les réveils et le préchauffage en pause. Un relevé bas réveille la voiture
+        une fois, pour confirmer.
+      </Switch>
+      {config.watch_12v.enabled && (
+        <>
+          <Stepper
+            label="Sous"
+            value={config.watch_12v.threshold}
+            min={20}
+            max={80}
+            step={5}
+            format={(value) => `${value} %`}
+            onChange={(threshold) => update({ watch_12v: { ...config.watch_12v, threshold } })}
+          />
+          <p className="note">
+            Le <a href="#historique/batterie-12v">niveau habituel de ta voiture</a> t'aide à
+            choisir. Une baisse inhabituelle de plusieurs jours est signalée aussi.
+          </p>
+        </>
+      )}
     </Panel>
   );
 }

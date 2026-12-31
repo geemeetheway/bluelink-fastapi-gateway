@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../hooks/useSettings";
+import { Battery12VSection } from "./history/Battery12VSection";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: "trajets", label: "Trajets", periods: true },
   { id: "consommation", label: "Consommation", periods: true },
   { id: "batterie", label: "Batterie", periods: false },
+  { id: "batterie-12v", label: "Batterie 12 V", periods: false },
   { id: "rapport", label: "Rapport", periods: false },
 ];
 
@@ -86,6 +88,9 @@ export function HistoryScreen({ vehicleId, settings, section }: Props) {
         />
       )}
       {current.id === "batterie" && <BatterySection vehicleId={vehicleId} />}
+      {current.id === "batterie-12v" && config && (
+        <Battery12VSection vehicleId={vehicleId} rule={config.watch_12v} />
+      )}
       {current.id === "rapport" && <ReportSection vehicleId={vehicleId} settings={settings} />}
     </div>
   );

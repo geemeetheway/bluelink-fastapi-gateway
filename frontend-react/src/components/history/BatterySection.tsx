@@ -56,9 +56,9 @@ function Battery({ battery }: { battery: BatteryHealth }) {
         </>
       )}
       <p className="note">
-        C'est une estimation, pas un diagnostic. Une variation d'un mois à l'autre est normale
-        : regarde la tendance sur un an. La capacité d'origine est celle choisie dans
-        Automatisations, {oneDecimal.format(battery.reference_kwh)} kWh.
+        C'est une estimation, pas un diagnostic. Une variation d'un mois à l'autre est
+        normale&nbsp;: regarde la tendance sur un an. La capacité d'origine est celle choisie
+        dans Automatisations, {oneDecimal.format(battery.reference_kwh)} kWh.
       </p>
     </section>
   );

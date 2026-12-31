@@ -24,8 +24,9 @@ from sqlalchemy.orm import Session
 from app.db.models.history import Event
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
-from app.schemas.history import VehicleConfig
+from app.schemas.history import Battery12V, VehicleConfig
 from app.services import (
+    battery_12v,
     charge_plan,
     history,
     notifications,
@@ -35,6 +36,7 @@ from app.services import (
     weather,
 )
 from app.services.telematics.base import (
+    CarUnreachable,
     Command,
     CommandState,
     InvalidRequest,
@@ -49,6 +51,8 @@ PREHEAT_WINDOW = timedelta(minutes=10)
 LOW_BATTERY_COOLDOWN = timedelta(hours=6)
 # Réveiller la voiture use sa batterie 12 V.
 MAX_WAKES_PER_DAY = 8
+# Une batterie 12 V déjà signalée ne l'est de nouveau que si elle baisse d'autant.
+WORSE_12V = 10
 # Si l'ordinateur était éteint le 1er, le rapport part dans les jours suivants.
 REPORT_HOUR = 8
 REPORT_LAST_DAY = 7
@@ -91,6 +95,8 @@ class Automations:
 
     def after_reading(self, latest: VehicleStatus) -> None:
         """Règles liées à un nouveau relevé."""
+        # D'abord : les autres règles respectent la pause qu'elle décide.
+        latest = self._watch_12v(latest)
         self._low_battery(latest)
         self._charge_stopped(latest)
         self._off_peak(latest)
@@ -119,6 +125,7 @@ class Automations:
             or c.off_peak.enabled
             or c.alert_unlocked.enabled
             or c.alert_charge_stopped
+            or c.watch_12v.enabled
         )
 
     def _session_alive(self) -> bool:
@@ -176,6 +183,8 @@ class Automations:
         ):
             return
         self._remember(preheat_on=today)
+        if self._paused("Préchauffage"):
+            return
 
         latest = self._latest()
         if rule.only_plugged and not (latest and latest.is_plugged):
@@ -344,6 +353,9 @@ class Automations:
         retry_at = self.state.get("charge_retry_at")
         if retry_at and self.now < datetime.fromisoformat(retry_at):
             return
+        # La voiture garde la plage déjà écrite : elle recharge quand même la nuit.
+        if self._paused("Changement de l'horaire de recharge"):
+            return
         if count >= MAX_SCHEDULES_PER_DAY:
             if count == MAX_SCHEDULES_PER_DAY:
                 self._remember(charge_writes={"day": today, "count": count + 1})
@@ -400,6 +412,13 @@ class Automations:
         ):
             return
         self._remember(unlocked_checked=reading)
+        if self._is_paused():
+            self._log(
+                "alert",
+                "Les portes étaient déverrouillées au dernier relevé. La voiture n'a pas "
+                "été réveillée pour vérifier : sa batterie 12 V est basse.",
+            )
+            return
         if not self._may_wake():
             return
         try:
@@ -415,6 +434,115 @@ class Automations:
                 "alert",
                 f"Les portes sont déverrouillées depuis plus de {rule.minutes} minutes.",
             )
+
+    # ------------------------------------------------------------------
+    # Batterie 12 V
+    # ------------------------------------------------------------------
+    def _watch_12v(self, latest: VehicleStatus) -> VehicleStatus:
+        """
+        Alerte et met les réveils en pause. Retourne le dernier relevé, plus récent
+        si la voiture a été réveillée pour confirmer.
+
+        La recharge n'est jamais mise en pause : elle recharge aussi la 12 V.
+        """
+        rule = self.config.watch_12v
+        if not rule.enabled:
+            if self.state.get("low_12v") or self.state.get("alerted_12v"):
+                self._remember(low_12v=None, alerted_12v=None, paused_12v=None)
+            return latest
+        found = battery_12v.analyse(self.db, self.vehicle.id, rule.threshold, self.now)
+        silent = False
+        if found.state == "check" and self._may_confirm_12v(found):
+            try:
+                latest = vehicles.refresh_status(
+                    self.db, self.vehicle, self.provider, wake_car=True
+                )
+                found = battery_12v.analyse(self.db, self.vehicle.id, rule.threshold, self.now)
+            except CarUnreachable:
+                silent = True
+            except TelematicsError as exc:
+                logger.warning("Vérification de la batterie 12 V : %s", exc)
+
+        if found.state == "low" or silent:
+            self._remember(low_12v=found.level)
+            self._alert_12v(found.level, self._message_12v(found, silent), low=True)
+        elif found.state == "falling":
+            self._alert_12v(
+                found.level,
+                f"La batterie 12 V baisse : {found.level} %, contre {found.usual} % "
+                "d'habitude. À surveiller.",
+            )
+
+        higher = rule.threshold + battery_12v.RECOVERY_MARGIN
+        if found.state in ("ok", "falling") and found.level >= higher:
+            if self.state.get("low_12v"):
+                self._resume_12v(found.level)
+            if found.settled and self.state.get("alerted_12v"):
+                self._remember(alerted_12v=None)
+        return latest
+
+    def _resume_12v(self, level: int) -> None:
+        self._remember(low_12v=None, paused_12v=None)
+        told = self.state.get("alerted_12v") or {}
+        # Une seule fois par alerte, même si le niveau remonte et retombe chaque jour.
+        self._log(
+            "action",
+            f"Batterie 12 V revenue à {level} %. Les automatisations reprennent.",
+            push=not told.get("resumed"),
+        )
+        self._remember(
+            alerted_12v={**told, "level": told.get("level", level), "resumed": True}
+        )
+
+    def _may_confirm_12v(self, found: Battery12V) -> bool:
+        """Un seul réveil par relevé bas, et pas tout de suite après lui."""
+        reading = found.read_at.isoformat()
+        if (
+            self.state.get("checked_12v") == reading
+            or self.now - found.read_at < battery_12v.MIN_GAP
+            or not self._may_wake()
+        ):
+            return False
+        self._remember(checked_12v=reading)
+        return True
+
+    @staticmethod
+    def _message_12v(found: Battery12V, silent: bool) -> str:
+        level = f"{found.level} %"
+        if found.usual is not None:
+            level += f", contre {found.usual} % d'habitude"
+        pause = "Réveils et préchauffage automatiques en pause."
+        if silent:
+            return (
+                f"La batterie 12 V était basse ({level}) et la voiture ne répond plus. "
+                f"C'est peut-être seulement le réseau. {pause}"
+            )
+        return f"La batterie 12 V est basse : {level}. Roule ou branche l'auto. {pause}"
+
+    def _alert_12v(self, level: int, message: str, *, low: bool = False) -> None:
+        """Une seule alerte par baisse, sauf si elle devient critique ou s'aggrave."""
+        told = self.state.get("alerted_12v")
+        if told and level > told["level"] - WORSE_12V and (told.get("low") or not low):
+            return
+        self._remember(alerted_12v={"level": level, "low": low})
+        self._log("alert", message)
+
+    def _is_paused(self) -> bool:
+        return self.config.watch_12v.enabled and bool(self.state.get("low_12v"))
+
+    def _paused(self, label: str) -> bool:
+        """Vrai si la règle doit attendre. Le dit une seule fois par règle et par pause."""
+        if not self._is_paused():
+            return False
+        told = self.state.get("paused_12v") or []
+        if label not in told:
+            self._remember(paused_12v=[*told, label])
+            self._log(
+                "action",
+                f"{label} en pause : batterie 12 V à {self.state['low_12v']} %.",
+                push=False,
+            )
+        return True
 
     def _may_wake(self) -> bool:
         today = self.now.astimezone(history.local_zone()).date().isoformat()

@@ -30,3 +30,8 @@ def update_state(db: Session, vehicle_id: int, **changes) -> None:
     row = get_row(db, vehicle_id)
     row.state = {**row.state, **changes}
     db.commit()
+
+
+def is_paused_12v(db: Session, vehicle_id: int) -> bool:
+    """Batterie 12 V trop basse : on ne réveille plus la voiture sans demande."""
+    return bool(get_row(db, vehicle_id).state.get("low_12v"))

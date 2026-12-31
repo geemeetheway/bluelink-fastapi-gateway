@@ -19,7 +19,13 @@ export function VehicleFacts({ status }: { status: VehicleStatus }) {
           <BatteryMedium />
           Batterie 12 V
         </dt>
-        <dd>{withUnit(status.battery_12v_level, "%")}</dd>
+        <dd>
+          {status.battery_12v_level == null ? (
+            withUnit(null, "%")
+          ) : (
+            <a href="#historique/batterie-12v">{withUnit(status.battery_12v_level, "%")}</a>
+          )}
+        </dd>
       </div>
       {located && (
         <div>

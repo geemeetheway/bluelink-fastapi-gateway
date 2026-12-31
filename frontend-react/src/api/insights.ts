@@ -1,4 +1,5 @@
 import type {
+  Battery12V,
   BatteryHealth,
   ChargeHistory,
   ConsumptionHistory,
@@ -25,6 +26,9 @@ export const getConsumption = async (id: number, days: number) =>
 
 export const getBattery = async (id: number) =>
   (await client.get<BatteryHealth>(`${vehicle(id)}/history/battery`)).data;
+
+export const getBattery12V = async (id: number) =>
+  (await client.get<Battery12V>(`${vehicle(id)}/history/battery-12v`)).data;
 
 export const getReports = async (id: number) =>
   (await client.get<MonthlyReport[]>(`${vehicle(id)}/reports`)).data;

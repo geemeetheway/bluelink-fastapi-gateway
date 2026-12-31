@@ -91,6 +91,8 @@ export interface VehicleConfig {
   };
   alert_unlocked: { enabled: boolean; minutes: number };
   alert_charge_stopped: boolean;
+  /** Batterie 12 V, seuil en % */
+  watch_12v: { enabled: boolean; threshold: number };
   destinations: Destination[];
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
@@ -172,6 +174,19 @@ export interface Trip {
   /** null = position inconnue ou effacée */
   arrival: Point | null;
   at_home: boolean | null;
+}
+
+export interface Battery12V {
+  /** low = confirmé par deux relevés; check = un seul; falling = sous la normale */
+  state: "ok" | "falling" | "check" | "low" | "unknown";
+  level: number | null;
+  read_at: string | null;
+  /** null = pas encore assez de journées */
+  usual: number | null;
+  reference_days: number;
+  needed_days: number;
+  paused: boolean;
+  days: { day: string; lowest: number | null }[];
 }
 
 export interface BatteryHealth {

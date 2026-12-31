@@ -65,6 +65,7 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `GET /vehicles/{id}/history/charges?days=90` | Estimated charging sessions and monthly totals |
 | `GET /vehicles/{id}/history/consumption?days=90` | Consumption per day and by temperature |
 | `GET /vehicles/{id}/history/battery?days=730` | Estimated battery capacity per month |
+| `GET /vehicles/{id}/history/battery-12v?days=90` | 12 V battery: `ok`, `falling`, `check`, `low` or `unknown`, usual level, pause, and lowest level per day |
 | `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
 | `GET /vehicles/{id}/reports?months=13` | One report per month, newest first |
 | `GET /vehicles/{id}/trips?days=90` | Trips deduced from the odometer, newest first |

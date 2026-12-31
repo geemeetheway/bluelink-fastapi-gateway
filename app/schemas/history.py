@@ -62,6 +62,13 @@ class UnlockedAlert(BaseModel):
     minutes: int = Field(10, ge=5, le=120)
 
 
+class Watch12V(BaseModel):
+    """Le bon seuil dépend de la voiture : l'écran affiche son niveau habituel."""
+
+    enabled: bool = False
+    threshold: int = Field(50, ge=20, le=80, description="En %.")
+
+
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
@@ -81,6 +88,7 @@ class VehicleConfig(BaseModel):
     off_peak: OffPeak = OffPeak()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
+    watch_12v: Watch12V = Watch12V()
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
@@ -172,6 +180,29 @@ class BatteryMonth(BaseModel):
 class BatteryHealth(BaseModel):
     reference_kwh: float
     months: list[BatteryMonth]
+
+
+class Battery12VDay(BaseModel):
+    day: date
+    lowest: int | None
+
+
+class Battery12V(BaseModel):
+    """
+    `low` : sous le seuil, confirmé par deux relevés; `check` : un seul relevé bas;
+    `falling` : plusieurs jours sous la normale; `unknown` : aucun relevé.
+    """
+
+    state: Literal["ok", "falling", "check", "low", "unknown"]
+    level: int | None
+    read_at: UtcDatetime | None
+    usual: int | None = Field(description="Nul tant qu'il manque des journées.")
+    reference_days: int = Field(description="Journées qui servent de référence.")
+    needed_days: int
+    paused: bool = Field(False, description="Réveils et préchauffage suspendus.")
+    # Interne : la prochaine baisse méritera une nouvelle alerte
+    settled: bool = Field(False, exclude=True)
+    days: list[Battery12VDay]
 
 
 Point = Annotated[tuple[float, float] | None, Field(description="Latitude et longitude.")]

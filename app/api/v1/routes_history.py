@@ -1,6 +1,7 @@
 # app/api/v1/routes_history.py
 """Historique, réglages, journal et alertes."""
 
+from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException, Query, Response, status
@@ -9,6 +10,7 @@ from sqlalchemy import select
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.history import Event, Trip
 from app.schemas.history import (
+    Battery12V,
     BatteryHealth,
     ChargeHistory,
     ConsumptionHistory,
@@ -21,6 +23,7 @@ from app.schemas.history import (
     VehicleConfig,
 )
 from app.services import (
+    battery_12v,
     battery_health,
     history,
     notifications,
@@ -63,6 +66,20 @@ def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 def battery(vehicle: ExistingVehicle, db: Db, days: Days = 730):
     config = vehicle_settings.get_config(db, vehicle.id)
     return battery_health.battery_health(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/battery-12v",
+    response_model=Battery12V,
+    summary="Batterie 12 V : état, niveau habituel et tendance",
+)
+def auxiliary_battery(
+    vehicle: ExistingVehicle, db: Db, days: Annotated[int, Query(ge=7, le=365)] = 90
+):
+    rule = vehicle_settings.get_config(db, vehicle.id).watch_12v
+    result = battery_12v.analyse(db, vehicle.id, rule.threshold, datetime.now(UTC), days)
+    result.paused = rule.enabled and vehicle_settings.is_paused_12v(db, vehicle.id)
+    return result
 
 
 @router.get(

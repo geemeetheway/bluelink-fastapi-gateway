@@ -21,6 +21,10 @@
   --danger: #b8321f;
   --danger-hover: #cd3f2a;
 
+  /* Graphiques : bleu et corail validés sur la surface, daltonisme compris */
+  --chart: #4aa8d0;
+  --chart-failed: #e8705f;
+
   --radius: 4px;
   --target: 3rem;
 

@@ -18,6 +18,8 @@ interface Props {
   format: (value: number) => string;
   /** Échelle imposée; sinon, à partir de zéro */
   domain?: [number, number];
+  /** Ligne pointillée, dite dans `total` */
+  limit?: number;
   /** Chaque point couvre une semaine */
   weekly?: boolean;
 }
@@ -39,7 +41,7 @@ function ticks(low: number, high: number): number[] {
 }
 
 export function DailyChart(props: Props) {
-  const { title, total, kind, points, format, domain, weekly = false } = props;
+  const { title, total, kind, points, format, domain, limit, weekly = false } = props;
   const frame = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   const [active, setActive] = useState<number | null>(null);
@@ -136,6 +138,9 @@ export function DailyChart(props: Props) {
                   {shortDay.format(new Date(`${points[index].day}T12:00`))}
                 </text>
               ),
+            )}
+            {limit != null && (
+              <line className="limit" x1={LEFT} x2={width} y1={y(limit)} y2={y(limit)} />
             )}
             {kind === "line" && active != null && (
               <line

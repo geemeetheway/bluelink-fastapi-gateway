@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { money, oneDecimal, whole } from "../format";
 import { getCarDays, getVehicles } from "./api";
-import { DailyChart, type Point } from "./DailyChart";
+import { DailyChart, type Point } from "../components/DailyChart";
 import { PeriodPicker } from "./PeriodPicker";
 import type { AdminVehicle, CarDay } from "./types";
 import { useLoaded } from "./useLoaded";

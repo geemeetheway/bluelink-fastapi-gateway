@@ -31,6 +31,7 @@ class FakeCar:
         self.error = None
         self.wakes = 0
         self.doors_locked = True
+        self.level_12v = None
         self.now = MONDAY_7AM
 
     def connection(self):
@@ -47,7 +48,13 @@ class FakeCar:
 
     def fetch_status(self, external_id, *, wake_car=False):
         self.wakes += wake_car
-        return Snapshot(timestamp=self.now, doors_locked=self.doors_locked)
+        if self.error:
+            raise self.error
+        return Snapshot(
+            timestamp=self.now,
+            doors_locked=self.doors_locked,
+            battery_12v_level=self.level_12v,
+        )
 
 
 @pytest.fixture

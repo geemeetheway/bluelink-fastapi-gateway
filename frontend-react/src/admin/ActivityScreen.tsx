@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { oneDecimal, whole } from "../format";
 import { getActivity } from "./api";
-import { DailyChart } from "./DailyChart";
+import { DailyChart } from "../components/DailyChart";
 import { PeriodPicker } from "./PeriodPicker";
 import type { ActivityDay } from "./types";
 import { useLoaded } from "./useLoaded";
