@@ -1,229 +1,60 @@
 # API Reference — Bluelink FastAPI Gateway
 
-This document describes the public HTTP API exposed by the **Bluelink FastAPI Gateway**.
-
-Base URL (local development, Docker):
-
-- `http://localhost:8000`
-
-All JSON responses follow standard HTTP status codes and use Pydantic v2 schemas.
-
----
-
-## Versioning & Prefix
-
-All endpoints are currently under:
-
-- `/api/v1`
-
-The main prefix is configured via the `API_V1_STR` environment variable (default: `/api/v1`).
-
----
-
-## Health
-
-### `GET /api/v1/health`
-
-Simple health check endpoint to verify that the API is running.
-
-**Response 200**
-
-```json
-{
-  "status": "ok",
-  "service": "bluelink-gateway"
-}
-```
-
----
-
-## Vehicles
-
-Vehicles represent registered cars in the system linked to external Bluelink IDs and VINs.
-
-### Vehicle Schema
-
-**VehicleCreate** (request)
-
-```json
-{
-  "external_id": "string",
-  "name": "string",
-  "vin": "string"
-}
-```
-
-**VehicleRead** (response)
-
-```json
-{
-  "id": 1,
-  "external_id": "string",
-  "name": "string",
-  "vin": "string",
-  "is_active": true
-}
-```
-
-### `POST /api/v1/vehicles` — Create a vehicle
-
-Registers a new vehicle in the system.
-
-**Request Body**
-
-- `external_id` — string, required (external system ID, e.g. Bluelink)
-- `name` — string, required (human readable name)
-- `vin` — string, required (unique VIN)
-
-**Responses**
-
-- `201 Created` — returns `VehicleRead`
-- `400 Bad Request` — invalid payload or VIN already exists
-
----
-
-### `GET /api/v1/vehicles` — List vehicles
-
-Returns all active vehicles.
-
-**Responses**
-
-- `200 OK` — array of `VehicleRead`
-
-Example:
-
-```json
-[
-  {
-    "id": 1,
-    "external_id": "demo-vehicle-1",
-    "name": "Ioniq 5 Blanche",
-    "vin": "VIN-123456-DEMO",
-    "is_active": true
-  }
-]
-```
-
----
-
-### `GET /api/v1/vehicles/{vehicle_id}` — Get vehicle by ID
-
-Returns a single vehicle by its internal ID.
-
-**Path Parameters**
-
-- `vehicle_id` — integer, required
-
-**Responses**
-
-- `200 OK` — `VehicleRead`
-- `404 Not Found` — vehicle does not exist or is inactive
-
----
-
-## Vehicle Status (Telemetry)
-
-Vehicle status represents a point-in-time snapshot of telemetry data (battery, doors, odometer, etc.).
-
-### Status Schemas
-
-**VehicleStatusCreate** (request)
-
-```json
-{
-  "battery_level": 85.5,
-  "doors_locked": true,
-  "odometer_km": 12345.6
-}
-```
-
-- `battery_level` — number (0–100), optional
-- `doors_locked` — boolean, required
-- `odometer_km` — number, optional
-
-**VehicleStatusRead** (response)
-
-```json
-{
-  "id": 1,
-  "vehicle_id": 1,
-  "timestamp": "2025-01-01T12:00:00Z",
-  "battery_level": 85.5,
-  "doors_locked": true,
-  "odometer_km": 12345.6
-}
-```
-
----
-
-### `POST /api/v1/vehicles/{vehicle_id}/status` — Create a new status
-
-Creates a new status entry for the given vehicle.
-
-**Path Parameters**
-
-- `vehicle_id` — integer, required
-
-**Request Body**
-
-`VehicleStatusCreate`
-
-**Responses**
-
-- `201 Created` — `VehicleStatusRead`
-- `404 Not Found` — vehicle does not exist
-- `400 Bad Request` — invalid body
-
----
-
-### `GET /api/v1/vehicles/{vehicle_id}/statuses` — List all statuses
-
-Returns all status entries for the given vehicle, typically sorted from newest to oldest.
-
-**Path Parameters**
-
-- `vehicle_id` — integer, required
-
-**Responses**
-
-- `200 OK` — array of `VehicleStatusRead`
-- `404 Not Found` — vehicle does not exist
-
----
-
-### `GET /api/v1/vehicles/{vehicle_id}/status/latest` — Get latest status
-
-Returns the latest status entry for the given vehicle.
-
-**Path Parameters**
-
-- `vehicle_id` — integer, required
-
-**Responses**
-
-- `200 OK` — `VehicleStatusRead`
-- `404 Not Found` — vehicle has no status or does not exist
-
----
-
-## Error Handling
-
-Common error responses:
-
-- `400 Bad Request`
-  - Invalid JSON
-  - Missing or invalid fields
-- `404 Not Found`
-  - Vehicle or status not found
-- `500 Internal Server Error`
-  - Unexpected server-side error
-
-Error payload shape may follow FastAPI’s default error format, e.g.:
-
-```json
-{
-  "detail": "Vehicle not found"
-}
-```
-
-As the project evolves, a standardized error response format can be introduced.
+Base URL (local): `http://localhost:8000/api/v1`. Interactive documentation: `http://localhost:8000/docs`.
+
+Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`.
+
+## Connection to Hyundai
+
+| Route | Purpose |
+|---|---|
+| `GET /bluelink` | Connection state; makes no call to Hyundai |
+| `POST /bluelink/login` | Sign in with the `.env` credentials; may answer `code_required: true` |
+| `POST /bluelink/code/send` | `{"method": "email"}` or `{"method": "sms"}` |
+| `POST /bluelink/code/verify` | `{"code": "123456"}` |
+| `POST /bluelink/vehicles/import` | Add or update the vehicles of the account |
+
+## Vehicles and status
+
+| Route | Purpose |
+|---|---|
+| `GET /vehicles` | List vehicles |
+| `POST /vehicles` | Add one by hand: `external_id`, `vin`, `nickname`, all optional |
+| `GET /vehicles/{id}` | Read one vehicle |
+| `GET /vehicles/{id}/status/latest` | Last stored status; makes no call to Hyundai |
+| `GET /vehicles/{id}/statuses?limit=100` | History, newest first |
+| `POST /vehicles/{id}/status/refresh` | Read from Hyundai's servers and store |
+| `POST /vehicles/{id}/status/refresh?wake_car=true` | Ask the car itself: slower, and draws on the 12 V battery |
+
+In a status, `null` means that Hyundai did not provide the value. `timestamp` is when the car reported the status, in UTC. A reading is stored once: refreshing before the car reports again updates it.
+
+## Commands
+
+Each command answers `202` with an `action_id`. Follow it with `GET /vehicles/{id}/commands/{action_id}` until `state` is no longer `pending`: `success`, `failed` or `unknown`.
+
+| Route | Body |
+|---|---|
+| `POST /vehicles/{id}/commands/lock` | none |
+| `POST /vehicles/{id}/commands/unlock` | none |
+| `POST /vehicles/{id}/commands/climate/start` | `{"temperature": 21, "duration_minutes": 10, "defrost": false, "heated_wheel": false}` |
+| `POST /vehicles/{id}/commands/climate/stop` | none |
+| `POST /vehicles/{id}/commands/charge/start` | none |
+| `POST /vehicles/{id}/commands/charge/stop` | none |
+| `POST /vehicles/{id}/commands/charge/limits` | `{"ac": 80, "dc": 80}` |
+
+Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge limits: 50 to 100 %, in steps of 10.
+
+## Errors
+
+Errors use `{"detail": "..."}`.
+
+| Code | Meaning |
+|---|---|
+| 401 | Missing or wrong API key |
+| 404 | Unknown vehicle, or no stored status |
+| 409 | Sign-in to Hyundai required, or duplicate vehicle |
+| 422 | Value out of range, wrong verification code, refused PIN, or unsupported command |
+| 429 | Hyundai limits requests, or another command is in progress |
+| 502 | Error or unexpected answer from Hyundai |
+| 503 | `API_KEY` or Bluelink credentials missing from `.env` |
+| 504 | No answer from the car; a command may still have run, so check the status first |

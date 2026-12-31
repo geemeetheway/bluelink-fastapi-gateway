@@ -1,170 +1,90 @@
 # Bluelink FastAPI Gateway
 
-Backend demonstration project built with **Python**, **FastAPI**, **SQLAlchemy**, **Alembic** and **PostgreSQL**.
+Self-hosted gateway to a Hyundai car through **Bluelink Canada**, built with **FastAPI**, **SQLAlchemy**, **Alembic**, **PostgreSQL** and a small **React** dashboard.
 
-The goal of this project is to model a simple **vehicle telemetry gateway** inspired by Hyundai / Kia Bluelink (E-GMP platform).  
-It exposes a REST API to manage vehicles and their status over time (battery level, doors lock state, odometer, etc.).
+It reads the car's status (battery, range, doors, charging, location), keeps a history, and sends commands: lock/unlock, climate, charging and charge limits. A **simulated car** is the default, so the whole project can be tried without a Hyundai account.
 
-This project is also used as a **portfolio piece** to showcase backend skills aligned with stacks similar to:
-
-- Python / FastAPI
-- SQLAlchemy + Alembic
-- PostgreSQL
-- Docker / Docker Compose
-- Clean service / router / schema separation
+> The connection relies on [`hyundai_kia_connect_api`](https://github.com/Hyundai-Kia-Connect/hyundai_kia_connect_api), a community library with no official link to Hyundai. If Hyundai changes its servers, updating that library is usually the fix.
+>
+> It is covered by automated tests against a fake Hyundai server. It has **not yet been tried on a real car**.
 
 ---
 
 ## Features
 
-- FastAPI application with a clear modular structure:
-  - `app/core` → configuration
-  - `app/db` → SQLAlchemy models, session management, Alembic integration
-  - `app/schemas` → Pydantic v2 schemas (from_attributes)
-  - `app/services` → business logic / service layer
-  - `app/api/v1` → API routers and endpoints
-- SQLAlchemy ORM models:
-  - `Vehicle`
-  - `VehicleStatus`
-- Alembic migrations:
-  - Initial schema migration applied automatically on startup
-- PostgreSQL database running in Docker
-- REST API endpoints:
-  - Health check
-  - CRUD-like operations for vehicles
-  - Creation and history of vehicle status (telemetry)
-- Ready for extension:
-  - Integration with real external Bluelink-like APIs
-  - Authentication (JWT)
-  - Background tasks and data pipelines
+- Sign-in with Hyundai's verification code (email or text message); the session survives restarts
+- Status history, with an automatic read every 30 minutes that does not wake the car
+- Commands with follow-up until the car confirms them
+- API key required on every route except the health check
+- React dashboard, with a confirmation step before unlocking
+
+Not available through Bluelink Canada in this library: windows, charge port door, hazard lights and horn.
 
 ---
 
 ## Tech Stack
 
-- **Language**: Python 3.12
+- **Language**: Python 3.13
 - **Web framework**: FastAPI
 - **ORM**: SQLAlchemy
 - **Migrations**: Alembic
 - **Database**: PostgreSQL 16
 - **Containerization**: Docker & Docker Compose
 - **Configuration**: `.env` + Pydantic Settings
-- **Schemas**: Pydantic v2 (`ConfigDict(from_attributes=True)`)
+- **Schemas**: Pydantic v2
+- **Car connection**: hyundai_kia_connect_api
+- **Frontend**: React, TypeScript, Vite
 
 ---
 
-## Architecture Overview
+## Getting Started
 
-```
-app/
-├─ api/
-│  └─ v1/
-│     ├─ routes_health.py      # Health check endpoint
-│     └─ routes_vehicles.py    # Vehicle + status endpoints
-├─ core/
-│  └─ config.py                # Settings, DATABASE_URL, API prefix, etc.
-├─ db/
-│  ├─ base.py                  # Base model
-│  ├─ models/
-│  │  ├─ vehicle.py            # Vehicle model
-│  │  └─ vehicle_status.py     # VehicleStatus model
-│  └─ session.py               # SessionLocal, get_db dependency
-├─ schemas/
-│  └─ vehicle.py               # Pydantic v2 schemas (Vehicle, VehicleStatus)
-├─ services/
-│  └─ vehicles.py              # Business logic for vehicles and statuses
-└─ main.py                     # FastAPI application, routers wiring
+### 1. Configure
 
-alembic/
-├─ env.py                      # Alembic configuration
-└─ versions/
-   └─ c9a8516ab1ca_init_schema.py  # Initial schema migration
+```bash
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(32))"   # paste as API_KEY
 ```
 
----
+Leave `BLUELINK_IMPL=mock` to try the simulated car.
 
-## Getting Started (Docker)
-
-### Prerequisites
-
-- Docker
-- Docker Compose
-
-### 1. Environment variables
-
-Create a `.env` file at the project root:
-
-```env
-API_V1_STR=/api/v1
-DATABASE_URL=postgresql+psycopg2://postgres:postgres@db:5432/bluelink
-```
-
-> Note: in a real deployment, credentials would be stored in a secure secrets manager or environment variables, not committed.
-
-### 2. Build and run with Docker Compose
-
-From the project root:
+### 2. Start the API and the database
 
 ```bash
 docker compose up --build
 ```
 
-This will:
+Migrations run on startup. The API listens on http://localhost:8000 (docs at `/docs`, use **Authorize** to enter the key). Both ports are reachable from this computer only.
 
-- start a PostgreSQL 16 instance (`db` service)
-- build and start the FastAPI app (`api` service)
-- apply Alembic migrations on startup
-- expose the API on port `8000`
+### 3. Start the dashboard
 
-### 3. Open API docs
+```bash
+cd frontend-react
+npm install
+npm run dev
+```
 
-Once running, open your browser at:
+Open http://localhost:5173 and enter the `API_KEY`. With the simulated car, the verification code is `123456`.
 
-- Swagger UI: http://localhost:8000/docs
-- ReDoc: http://localhost:8000/redoc
+### 4. Connect the real car
 
----
+In `.env`, set `BLUELINK_IMPL=python` and fill in `MYBLUELINK_USERNAME`, `MYBLUELINK_PASSWORD` and `MYBLUELINK_PIN`. Then run `docker compose up -d --force-recreate api` and sign in from the dashboard.
 
-## API Endpoints
-
-### Health Check
-**GET** `/api/v1/health`
+Start by reading the status, then try **lock** before any other command. If Hyundai refuses the password or the PIN, fix `.env` before trying again: repeated failures lock the account.
 
 ---
 
-### Vehicles
+## Tests
 
-**POST** `/api/v1/vehicles`  
-Create a vehicle.
+```bash
+pip install -r requirements-dev.txt
+pytest
+ruff check .
+```
 
-**GET** `/api/v1/vehicles`  
-List vehicles.
+Tests use an in-memory SQLite database. Set `TEST_DATABASE_URL` to an **empty, disposable** PostgreSQL database to run them there: its tables are dropped each time.
 
-**GET** `/api/v1/vehicles/{vehicle_id}`  
-Get a vehicle by ID.
-
----
-
-### Vehicle Status (Telemetry)
-
-**POST** `/api/v1/vehicles/{vehicle_id}/status`  
-Create a new status entry.
-
-**GET** `/api/v1/vehicles/{vehicle_id}/statuses`  
-List all statuses.
-
-**GET** `/api/v1/vehicles/{vehicle_id}/status/latest`  
-Get the latest known status.
-
----
-
-## Possible Next Steps
-
-- External Bluelink API integration  
-- Background polling tasks  
-- JWT authentication  
-- GitHub Actions CI/CD  
-- PostGIS for geolocation  
+See [API_REFERENCE.md](API_REFERENCE.md), [ARCHITECTURE.md](ARCHITECTURE.md) and [SECURITY.md](SECURITY.md).
 
 ---
 

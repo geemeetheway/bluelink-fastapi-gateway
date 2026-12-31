@@ -31,8 +31,10 @@ git clone https://github.com/YOUR_USER/bluelink-fastapi-gateway.git
 cd bluelink-fastapi-gateway
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
+
+Work goes to the `develop` branch. `main` only receives what is ready for release.
 
 ### 3. Use Docker during development
 
@@ -48,18 +50,11 @@ alembic upgrade head
 
 ### 5. Code Format & Quality
 
-This project follows:
-
-- **black** for code formatting  
-- **ruff** for linting  
-- **isort** for import ordering  
-
-Before submitting your changes:
+**ruff** handles formatting, linting and import order. Before submitting your changes:
 
 ```bash
-black .
+ruff format .
 ruff check .
-isort .
 ```
 
 ### 6. Testing
@@ -79,7 +74,7 @@ docs: update API usage
 refactor: clean service architecture  
 ```
 
-### 8. Submit a Pull Request
+### 8. Submit a Pull Request to `develop`
 
 Explain:
 
@@ -91,13 +86,11 @@ Explain:
 
 ## 🧩 What You Can Work On
 
-- Expand the Bluelink API wrapper (lock/unlock, climate control, battery status)
-- Add JWT authentication
+- Seat heating and scheduled charging
+- Per-user accounts
 - Improve error handling
-- Add unit & integration tests
 - Implement rate limiting
 - Add Redis caching layer
-- Add device pairing / session refresh logic
 
 ---
 

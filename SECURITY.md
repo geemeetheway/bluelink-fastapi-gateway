@@ -17,9 +17,11 @@ Older commits may contain outdated dependencies or vulnerable configurations.
 
 The application uses environment variables (e.g. `.env`) to configure:
 
+- `API_KEY`
 - `DATABASE_URL`
-- Future: API keys for external Bluelink APIs
-- Future: JWT signing keys
+- `MYBLUELINK_USERNAME`, `MYBLUELINK_PASSWORD`, `MYBLUELINK_PIN`
+
+The file `data/bluelink_session.json` holds the Hyundai session token. It gives access to the car: it is ignored by Git and readable by its owner only.
 
 **Guidelines:**
 
@@ -36,14 +38,11 @@ The application uses environment variables (e.g. `.env`) to configure:
 
 Current state:
 
-- The demo API does **not** implement authentication or authorization yet.
-- All endpoints are open for demonstration purposes.
+- Every route except `/api/v1/health` requires the `X-API-Key` header.
+- Without an `API_KEY` of at least 16 characters, those routes answer 503.
+- Docker publishes the API and the database on `127.0.0.1` only.
 
-Before any production exposure on the Internet, you must:
-
-1. Add proper authentication (e.g. OAuth2 / JWT).
-2. Restrict access to internal endpoints (e.g. via API gateway, VPN or IP allow-list).
-3. Validate that rate limiting and abuse protection are in place if exposed publicly.
+This protects a gateway used at home by one person. **Anyone with the key can unlock the car.** Do not expose the gateway to the Internet as is; for remote access, prefer a private VPN. A public deployment would also need HTTPS, per-user accounts and rate limiting.
 
 ---
 
@@ -135,7 +134,7 @@ The maintainer will:
 If this gateway is ever deployed for real-world use:
 
 - [ ] Use HTTPS everywhere
-- [ ] Add authentication/authorization on all endpoints
+- [x] Add authentication on all endpoints (shared API key)
 - [ ] Rotate and protect all secrets (DB, tokens, keys)
 - [ ] Restrict database access (network + credentials)
 - [ ] Configure proper CORS policies

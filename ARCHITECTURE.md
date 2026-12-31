@@ -8,14 +8,14 @@ This document describes the internal architecture of the **Bluelink FastAPI Gate
 
 ```
             ┌──────────────────────────────────────────┐
-            │     Quasar Mobile App (Future Client)     │
+            │     React dashboard (frontend-react)      │
             │               or external apps            │
             └──────────────────────────────────────────┘
                              │ REST API
                              ▼
                 ┌──────────────────────────────┐
                 │         FastAPI API          │
-                │  (app/api/routers/*.py)      │
+                │  (app/api/v1/routes_*.py)    │
                 └──────────────────────────────┘
                              │ Calls services
                              ▼
@@ -45,11 +45,11 @@ This document describes the internal architecture of the **Bluelink FastAPI Gate
 ## `app/main.py`
 - Creates FastAPI application  
 - Registers routers  
-- Registers startup/shutdown events  
+- Starts the automatic status read  
 
 ---
 
-## `app/api/routers/*`
+## `app/api/v1/*`
 Contains the public HTTP endpoints.  
 Each router handles:
 
@@ -66,7 +66,8 @@ Contains reusable business logic and external integrations, for example:
 
 - Vehicle CRUD logic  
 - Vehicle status processing  
-- Bluelink API communication (future)
+- Hyundai Bluelink communication (`telematics/`)  
+- Automatic periodic read (`sync.py`)
 
 This layer isolates the domain logic from HTTP concerns.
 
@@ -107,7 +108,7 @@ The API layer injects a session via FastAPI dependencies.
 
 ---
 
-## `app/db/migrations` (Alembic)
+## `alembic/`
 Includes:
 
 - `env.py` (migration runtime configuration)
@@ -131,32 +132,31 @@ Fields include:
 
 - `external_id`
 - `vin`
-- `name`
+- `nickname`
 - `is_active`
 
 ### VehicleStatus
 Stores time‑series status snapshots:
 
-- battery level  
-- last update timestamp  
-- any decoded diagnostic info  
+- battery, range, charging and charge limits  
+- doors, climate, odometer, location  
+- raw Hyundai answer, for diagnosis  
 
 ---
 
-# 🔌 External Services (Future)
+# 🔌 Hyundai Bluelink
 
-The project is structured to add a **Bluelink API wrapper** inside:
+`app/services/telematics/base.py` defines `TelematicsProvider`, the only contract known by the rest of the application. `BLUELINK_IMPL` selects the implementation:
 
-```
-app/services/bluelink_service.py
-```
+- `mock` → `demo.py`, a simulated car
+- `python` → `hyundai.py`, the real car through `hyundai_kia_connect_api`
 
-Expected responsibilities:
+Design points:
 
-- Manage authentication tokens  
-- Call Hyundai/Kia endpoints  
-- Normalize remote data to local schemas  
-- Detect and report changes  
+- The Hyundai session lives in the memory of the process: run **one** API worker only.
+- The session token is saved in `data/bluelink_session.json`, without the password or the PIN.
+- When Hyundai refuses a sign-in, the session is dropped and nothing retries by itself, to avoid locking the account.
+- The automatic read uses Hyundai's cached status and never wakes the car.
 
 ---
 
@@ -165,7 +165,7 @@ Expected responsibilities:
 1. **Single Responsibility Principle**  
 2. **Separation of Concerns**  
 3. **Dependency Injection** via FastAPI  
-4. **Stateless API** (future session caching in Redis optional)  
+4. **Single API process**, since the Hyundai session is kept in memory  
 5. **Migrations-driven DB evolution** using Alembic  
 6. **Docker-first deployment**  
 
@@ -193,16 +193,5 @@ Environment variables come from `.env`.
 - OAuth2/JWT authentication  
 - Redis caching  
 - WebSocket real-time events  
-- Bluelink telematics polling engine  
 - Notifications on status change  
-- Multi-user support  
-- Vehicle commands (lock/unlock, climate, charging)  
-
----
-
-If you'd like, I can also generate:
-
-- `docs/sequence_diagrams.md`  
-- UML diagrams  
-- Architecture PNG images  
-- A Mermaid diagram for GitHub rendering  
+- Multi-user support
