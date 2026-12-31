@@ -34,7 +34,7 @@ app.add_middleware(
         "http://localhost:9000",  # Quasar dev
         "http://127.0.0.1:9000",
     ],
-    allow_methods=["GET", "POST", "PUT"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["X-API-Key", "Content-Type"],
 )
 

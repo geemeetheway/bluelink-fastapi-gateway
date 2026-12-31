@@ -64,6 +64,9 @@ class VehicleConfig(BaseModel):
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
+    position_days: int | None = Field(
+        None, ge=1, le=3650, description="Conservation des positions. Nul : sans limite."
+    )
 
     @model_validator(mode="after")
     def _check(self) -> "VehicleConfig":
@@ -130,6 +133,22 @@ class BatteryMonth(BaseModel):
 class BatteryHealth(BaseModel):
     reference_kwh: float
     months: list[BatteryMonth]
+
+
+Point = Annotated[tuple[float, float] | None, Field(description="Latitude et longitude.")]
+
+
+class TripRead(BaseModel):
+    id: int
+    left_after: UtcDatetime = Field(description="Dernier relevé avant le départ.")
+    arrived_at: UtcDatetime
+    distance_km: float
+    from_level: int | None
+    to_level: int | None
+    energy_kwh: float | None = Field(description="Estimée par la baisse du niveau.")
+    origin: Point
+    arrival: Point
+    at_home: bool | None
 
 
 class TripEstimate(BaseModel):

@@ -1,17 +1,19 @@
-import { useState } from "react";
-import type { VehicleConfig } from "../types";
+import { useEffect, useRef, useState } from "react";
+import type { Settings } from "../hooks/useSettings";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
+import { TripsSection } from "./history/TripsSection";
 
 interface Props {
   vehicleId: number;
-  config: VehicleConfig | null;
+  settings: Settings;
   section: string;
 }
 
 const SECTIONS = [
   { id: "recharge", label: "Recharge", periods: true },
+  { id: "trajets", label: "Trajets", periods: true },
   { id: "consommation", label: "Consommation", periods: true },
   { id: "batterie", label: "Batterie", periods: false },
 ];
@@ -22,13 +24,21 @@ const PERIODS = [
   { days: 365, label: "1 an" },
 ];
 
-export function HistoryScreen({ vehicleId, config, section }: Props) {
+export function HistoryScreen({ vehicleId, settings, section }: Props) {
+  const { config } = settings;
   const [days, setDays] = useState(90);
   const current = SECTIONS.find(({ id }) => id === section) ?? SECTIONS[0];
+  const nav = useRef<HTMLElement>(null);
+
+  // Sur un petit écran, la section ouverte peut être hors de vue.
+  useEffect(() => {
+    const link = nav.current?.querySelector("[aria-current]");
+    link?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [current.id]);
 
   return (
     <div className="screen">
-      <nav className="subtabs" aria-label="Sections de l'historique">
+      <nav ref={nav} className="subtabs" aria-label="Sections de l'historique">
         {SECTIONS.map(({ id, label }) => (
           <a
             key={id}
@@ -62,6 +72,9 @@ export function HistoryScreen({ vehicleId, config, section }: Props) {
           days={days}
           homeKnown={config?.home_latitude != null}
         />
+      )}
+      {current.id === "trajets" && (
+        <TripsSection vehicleId={vehicleId} days={days} settings={settings} />
       )}
       {current.id === "consommation" && (
         <ConsumptionSection

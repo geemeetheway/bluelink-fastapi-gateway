@@ -3,11 +3,11 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import select
 
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
-from app.db.models.history import Event
+from app.db.models.history import Event, Trip
 from app.schemas.history import (
     BatteryHealth,
     ChargeHistory,
@@ -16,6 +16,7 @@ from app.schemas.history import (
     PushEndpoint,
     PushSubscriptionCreate,
     TripEstimate,
+    TripRead,
     VehicleConfig,
 )
 from app.services import (
@@ -23,6 +24,7 @@ from app.services import (
     history,
     notifications,
     trip_estimate,
+    trips,
     vehicle_settings,
 )
 from app.services import vehicles as vehicle_service
@@ -59,6 +61,53 @@ def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 def battery(vehicle: ExistingVehicle, db: Db, days: Days = 730):
     config = vehicle_settings.get_config(db, vehicle.id)
     return battery_health.battery_health(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/trips",
+    response_model=list[TripRead],
+    summary="Trajets, déduits de l'odomètre",
+)
+def list_trips(vehicle: ExistingVehicle, db: Db, days: Days = 90):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return trips.list_trips(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/trips/export",
+    summary="Trajets en format CSV",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {}}}},
+)
+def export_trips(vehicle: ExistingVehicle, db: Db, days: Days = 730):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    content = trips.to_csv(trips.list_trips(db, vehicle.id, config, days))
+    return Response(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="trajets.csv"'},
+    )
+
+
+@router.delete(
+    "/vehicles/{vehicle_id}/trips/{trip_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Effacer un trajet et son lieu d'arrivée",
+)
+def delete_trip(trip_id: int, vehicle: ExistingVehicle, db: Db):
+    trip = db.get(Trip, trip_id)
+    if trip is None or trip.vehicle_id != vehicle.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Trajet inconnu.")
+    trips.forget_trip(db, trip, vehicle_settings.get_config(db, vehicle.id))
+
+
+@router.delete(
+    "/vehicles/{vehicle_id}/trips",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Effacer tous les trajets et toutes les positions",
+)
+def delete_all_trips(vehicle: ExistingVehicle, db: Db):
+    trips.forget_all(db, vehicle.id, vehicle_settings.get_config(db, vehicle.id))
 
 
 @router.get(

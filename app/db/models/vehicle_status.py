@@ -8,6 +8,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
@@ -53,6 +54,11 @@ class VehicleStatus(Base):
 
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
+    # Position effacée à la demande de l'utilisateur : une nouvelle lecture du même
+    # relevé ne doit pas la remettre.
+    position_erased = Column(Boolean, nullable=False, default=False, server_default=false())
+    # Rempli seulement à l'effacement, pour le coût des recharges
+    at_home = Column(Boolean, nullable=True)
 
     # Réponse complète de Hyundai, pour diagnostic
     raw_payload = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)

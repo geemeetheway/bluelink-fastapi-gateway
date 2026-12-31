@@ -94,7 +94,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
         </>
       )}
       {tab === "historique" && (
-        <HistoryScreen vehicleId={vehicle.id} config={settings.config} section={section} />
+        <HistoryScreen vehicleId={vehicle.id} settings={settings} section={section} />
       )}
       {tab === "automatisations" && (
         <AutomationScreen vehicleId={vehicle.id} settings={settings} />

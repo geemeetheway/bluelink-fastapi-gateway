@@ -51,6 +51,17 @@ def local_today() -> date:
     return datetime.now(local_zone()).date()
 
 
+def last_place(
+    latest: VehicleStatus | None, config: VehicleConfig
+) -> tuple[float, float] | None:
+    """Dernière position connue de la voiture. Si elle manque ou a été effacée, la maison."""
+    if latest and latest.latitude is not None and latest.longitude is not None:
+        return latest.latitude, latest.longitude
+    if config.home_latitude is not None and config.home_longitude is not None:
+        return config.home_latitude, config.home_longitude
+    return None
+
+
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Distance à vol d'oiseau (formule de haversine)."""
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -117,7 +128,16 @@ def _session(readings: list[VehicleStatus], config: VehicleConfig) -> ChargeSess
 
 
 def _at_home(reading: VehicleStatus, config: VehicleConfig) -> bool | None:
-    here = (reading.latitude, reading.longitude)
+    if reading.position_erased:
+        return reading.at_home
+    return is_home(reading.latitude, reading.longitude, config)
+
+
+def is_home(
+    latitude: float | None, longitude: float | None, config: VehicleConfig
+) -> bool | None:
+    """Nul si la position ou la maison est inconnue."""
+    here = (latitude, longitude)
     home = (config.home_latitude, config.home_longitude)
     if None in here or None in home:
         return None

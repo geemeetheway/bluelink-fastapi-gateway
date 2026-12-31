@@ -34,10 +34,26 @@ export const oneDecimal = new Intl.NumberFormat("fr-CA", {
 });
 export const shortDay = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short" });
 
+export const hour = new Intl.DateTimeFormat("fr-CA", { hour: "numeric", minute: "2-digit" });
+
+const longDay = new Intl.DateTimeFormat("fr-CA", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+function capitalize(text: string): string {
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+/** « Mercredi 30 décembre » */
+export function dayName(iso: string): string {
+  return capitalize(longDay.format(new Date(iso)));
+}
+
 const monthYear = new Intl.DateTimeFormat("fr-CA", { month: "long", year: "numeric" });
 
 /** « 2026-12 » devient « Décembre 2026 ». */
 export function monthName(month: string): string {
-  const text = monthYear.format(new Date(`${month}-15T12:00`));
-  return text[0].toUpperCase() + text.slice(1);
+  return capitalize(monthYear.format(new Date(`${month}-15T12:00`)));
 }

@@ -26,8 +26,9 @@ def estimate(db: Session, vehicle_id: int, distance_km: float) -> TripEstimate:
     latest = vehicles.get_latest_status(db, vehicle_id)
     level = latest.battery_level if latest else None
     outside = None
-    if config.weather_enabled and latest and latest.latitude is not None:
-        outside = weather.current_temperature(latest.latitude, latest.longitude)
+    place = history.last_place(latest, config)
+    if config.weather_enabled and place:
+        outside = weather.current_temperature(*place)
 
     rows = _driving_days(db, vehicle_id)
     similar = [

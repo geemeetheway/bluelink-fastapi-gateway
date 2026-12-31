@@ -77,6 +77,8 @@ export interface VehicleConfig {
   alert_charge_stopped: boolean;
   destinations: Destination[];
   reserve_percent: number;
+  /** null = positions gardées sans limite */
+  position_days: number | null;
 }
 
 export interface Destination {
@@ -118,6 +120,23 @@ export interface ConsumptionHistory {
   per_100_km: number | null;
   days: { day: string; temperature_c: number | null }[];
   bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
+}
+
+/** Latitude, longitude */
+type Point = [number, number];
+
+export interface Trip {
+  id: number;
+  left_after: string;
+  arrived_at: string;
+  distance_km: number;
+  from_level: number | null;
+  to_level: number | null;
+  energy_kwh: number | null;
+  origin: Point | null;
+  /** null = position inconnue ou effacée */
+  arrival: Point | null;
+  at_home: boolean | null;
 }
 
 export interface BatteryHealth {

@@ -170,6 +170,8 @@ Design points:
 
 Charging sessions (`history.py`), trip estimates (`trip_estimate.py`) and battery capacity (`battery_health.py`) are computed on demand from the stored readings, not stored.
 
+Trips are the exception (`trips.py`): they are stored when a new reading arrives, so that one can be erased. Hyundai repeats the last position until the car moves, so an erased reading is marked `position_erased` and later reads never fill it again.
+
 ---
 
 # 📐 Architectural Principles

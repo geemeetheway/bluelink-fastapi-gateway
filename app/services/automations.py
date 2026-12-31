@@ -176,9 +176,8 @@ class Automations:
         )
 
     def _outside_temperature(self, latest: VehicleStatus | None) -> float | None:
-        if latest is None or latest.latitude is None or latest.longitude is None:
-            return None
-        return weather.current_temperature(latest.latitude, latest.longitude)
+        place = history.last_place(latest, self.config)
+        return weather.current_temperature(*place) if place else None
 
     def _low_battery(self, latest: VehicleStatus) -> None:
         rule = self.config.low_battery

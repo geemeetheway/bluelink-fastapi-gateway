@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.vehicle import VehicleCreate
-from app.services import history
+from app.services import history, trips
 from app.services.telematics.base import InvalidRequest, TelematicsProvider
 
 
@@ -113,10 +113,16 @@ def refresh_status(
             VehicleStatus.timestamp == timestamp,
         )
     ).first()
-    if status is None:
+    is_new = status is None
+    if is_new:
         status = VehicleStatus(vehicle_id=vehicle.id, timestamp=timestamp)
         db.add(status)
+    elif status.position_erased:
+        for name in ("latitude", "longitude", "raw_payload"):
+            del values[name]
     for name, value in values.items():
         setattr(status, name, value)
     db.commit()
+    if is_new:
+        trips.record(db, status)
     return status

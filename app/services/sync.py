@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 from starlette.concurrency import run_in_threadpool
 
 from app.db.session import SessionLocal
-from app.services import history, vehicle_settings
+from app.services import history, trips, vehicle_settings
 from app.services import vehicles as vehicle_service
 from app.services.automations import Automations
 from app.services.telematics.base import TelematicsError, TelematicsProvider
@@ -37,11 +37,11 @@ def sync_once(provider: TelematicsProvider, session_factory=SessionLocal, now=No
                 continue
             Automations(db, vehicle, provider, now).after_reading(latest)
             config = vehicle_settings.get_config(db, vehicle.id)
-            if config.weather_enabled and latest.latitude is not None:
-                today = now.astimezone(history.local_zone()).date()
-                history.fill_temperatures(
-                    db, vehicle.id, latest.latitude, latest.longitude, today
-                )
+            today = now.astimezone(history.local_zone()).date()
+            trips.forget_old_positions(db, vehicle.id, config, today)
+            place = history.last_place(latest, config)
+            if config.weather_enabled and place:
+                history.fill_temperatures(db, vehicle.id, *place, today)
 
 
 def run_timed_rules(

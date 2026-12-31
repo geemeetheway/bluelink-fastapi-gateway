@@ -41,6 +41,26 @@ class DailyDriving(Base):
     temperature_c = Column(Float, nullable=True)
 
 
+class Trip(Base):
+    """Distance parcourue entre deux relevés, et l'endroit où la voiture est arrivée."""
+
+    __tablename__ = "trips"
+    __table_args__ = (UniqueConstraint("vehicle_id", "arrived_at", name="uq_trips_arrival"),)
+
+    id = Column(Integer, primary_key=True)
+    vehicle_id = _vehicle_id()
+    # Relevés avant et après, en UTC. L'heure exacte du départ est inconnue.
+    left_after = Column(DateTime, nullable=False)
+    arrived_at = Column(DateTime, nullable=False)
+    distance_km = Column(Float, nullable=False)
+    from_level = Column(Integer, nullable=True)
+    to_level = Column(Integer, nullable=True)
+    from_latitude = Column(Float, nullable=True)
+    from_longitude = Column(Float, nullable=True)
+    to_latitude = Column(Float, nullable=True)
+    to_longitude = Column(Float, nullable=True)
+
+
 class VehicleSettings(Base):
     """Réglages choisis par l'utilisateur, et mémoire des automatisations."""
 
