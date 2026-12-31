@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+.history
+.venv
+data
+*.db
+**/__pycache__
+frontend-react

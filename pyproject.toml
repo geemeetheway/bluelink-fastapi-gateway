@@ -1,0 +1,11 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 95
+target-version = "py313"
+extend-exclude = [".history", "alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "I"]

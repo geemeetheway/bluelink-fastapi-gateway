@@ -6,8 +6,9 @@ services:
     container_name: bluelink-api
     depends_on:
       - db
+    # Accessible de cet ordinateur seulement : cette API peut déverrouiller une voiture.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     volumes:
@@ -28,7 +29,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: bluelink
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 

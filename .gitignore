@@ -1,8 +1,14 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 .env
 .env.*
+!.env.example
+# Données locales : base SQLite et session Hyundai (jeton d'accès à la voiture)
+*.db
+data/
 .history/
 .idea/
 .vscode/
