@@ -43,6 +43,11 @@ class UnlockedAlert(BaseModel):
     minutes: int = Field(10, ge=5, le=120)
 
 
+class Destination(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
+
+
 class VehicleConfig(BaseModel):
     """Tout ce qui agit ou alerte tout seul est désactivé au départ."""
 
@@ -56,6 +61,9 @@ class VehicleConfig(BaseModel):
     low_battery: LowBattery = LowBattery()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
+    destinations: list[Destination] = Field([], max_length=20)
+    # Niveau sous lequel on ne veut pas arriver.
+    reserve_percent: int = Field(10, ge=0, le=50)
 
     @model_validator(mode="after")
     def _check(self) -> "VehicleConfig":
@@ -109,6 +117,20 @@ class ConsumptionHistory(BaseModel):
     per_100_km: float | None
     days: list[ConsumptionDay]
     bands: list[ConsumptionBand]
+
+
+class TripEstimate(BaseModel):
+    """`verdict` est nul quand les données ne permettent pas d'estimer."""
+
+    verdict: Literal["enough", "tight", "short"] | None
+    distance_km: float
+    level: int | None
+    arrival_level: int | None = Field(None, description="Peut être négatif.")
+    per_100_km: float | None = None
+    temperature_c: float | None = None
+    basis: Literal["temperature", "average"] | None = Field(
+        None, description="Trajets faits à cette température, ou moyenne générale."
+    )
 
 
 class EventRead(BaseModel):

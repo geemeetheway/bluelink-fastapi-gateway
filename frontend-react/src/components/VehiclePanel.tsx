@@ -14,6 +14,7 @@ import { DoorsPanel } from "./DoorsPanel";
 import { ErrorMessage } from "./ErrorMessage";
 import { HistoryScreen } from "./HistoryScreen";
 import { TabBar } from "./TabBar";
+import { TripPanel } from "./TripPanel";
 import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
 import { WakeIndicator } from "./WakeIndicator";
@@ -81,6 +82,12 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
               <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
               <ClimatePanel on={status?.climate_on ?? null} command={command} />
               <ChargePanel status={status} command={command} />
+              <TripPanel
+                vehicleId={vehicle.id}
+                level={status?.battery_level ?? null}
+                settings={settings}
+                command={command}
+              />
             </div>
           )}
           {status && <VehicleFacts status={status} />}

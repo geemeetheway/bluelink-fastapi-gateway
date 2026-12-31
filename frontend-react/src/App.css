@@ -527,12 +527,12 @@ fieldset {
 }
 
 /* Le vrai champ reste en place, invisible, pour le clavier et les lecteurs d'écran */
-:is(.choices, .toggles) label {
+:is(.choices, .toggles, .chips) label {
   position: relative;
   cursor: pointer;
 }
 
-:is(.choices, .toggles) input {
+:is(.choices, .toggles, .chips) input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -542,7 +542,7 @@ fieldset {
   cursor: inherit;
 }
 
-:is(.choices, .toggles) label > span {
+:is(.choices, .toggles, .chips) label > span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -562,18 +562,18 @@ fieldset {
   white-space: nowrap;
 }
 
-:is(.choices, .toggles) label:hover > span {
+:is(.choices, .toggles, .chips) label:hover > span {
   border-color: var(--muted);
 }
 
-:is(.choices, .toggles) input:checked + span {
+:is(.choices, .toggles, .chips) input:checked + span {
   font-weight: 600;
   color: var(--accent);
   background: #123a5c;
   border-color: var(--accent);
 }
 
-:is(.choices, .toggles) input:focus-visible + span {
+:is(.choices, .toggles, .chips) input:focus-visible + span {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
@@ -586,8 +586,58 @@ fieldset:disabled .stepper button {
   opacity: 1;
 }
 
-fieldset:disabled :is(.choices, .toggles) label {
+fieldset:disabled :is(.choices, .toggles, .chips) label {
   cursor: not-allowed;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.verdict {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.verdict > .lucide {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--active);
+}
+
+.verdict[data-verdict="tight"] > .lucide {
+  color: var(--warn);
+}
+
+.verdict[data-verdict="short"] > .lucide {
+  color: var(--error);
+}
+
+.destination-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.destination-form label {
+  display: grid;
+  gap: 0.35rem;
+  color: var(--muted);
+}
+
+.destination-form input {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 0.875rem;
+  color: var(--text);
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+::placeholder {
+  color: var(--muted);
 }
 
 /* --- Autres données --------------------------------------------------- */
@@ -1068,8 +1118,14 @@ td {
   }
 
   .controls {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
+    display: block;
+    columns: 2;
+    column-gap: 0.75rem;
+  }
+
+  .controls .panel {
+    margin-bottom: 0.75rem;
+    break-inside: avoid;
   }
 
   .banner {
@@ -1078,12 +1134,6 @@ td {
 
   .actions button {
     padding-inline: 1rem;
-  }
-
-  /* Deux colonnes : la climatisation, plus haute, occupe la droite */
-  .controls:has(> :nth-child(3):last-child) > :nth-child(2) {
-    grid-column: 2;
-    grid-row: 1 / span 2;
   }
 
   .facts {

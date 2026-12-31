@@ -1,4 +1,10 @@
-import type { ChargeHistory, ConsumptionHistory, JournalEvent, VehicleConfig } from "../types";
+import type {
+  ChargeHistory,
+  ConsumptionHistory,
+  JournalEvent,
+  TripEstimate,
+  VehicleConfig,
+} from "../types";
 import { client } from "./client";
 
 const vehicle = (id: number) => `/vehicles/${id}`;
@@ -11,6 +17,13 @@ export const getConsumption = async (id: number, days: number) =>
   (
     await client.get<ConsumptionHistory>(`${vehicle(id)}/history/consumption`, {
       params: { days },
+    })
+  ).data;
+
+export const getTripEstimate = async (id: number, distanceKm: number) =>
+  (
+    await client.get<TripEstimate>(`${vehicle(id)}/trip-estimate`, {
+      params: { distance_km: distanceKm },
     })
   ).data;
 

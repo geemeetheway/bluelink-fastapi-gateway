@@ -75,6 +75,25 @@ export interface VehicleConfig {
   low_battery: { enabled: boolean; threshold: number };
   alert_unlocked: { enabled: boolean; minutes: number };
   alert_charge_stopped: boolean;
+  destinations: Destination[];
+  reserve_percent: number;
+}
+
+export interface Destination {
+  name: string;
+  /** Aller simple */
+  distance_km: number;
+}
+
+export interface TripEstimate {
+  /** null = pas assez de données */
+  verdict: "enough" | "tight" | "short" | null;
+  distance_km: number;
+  level: number | null;
+  arrival_level: number | null;
+  per_100_km: number | null;
+  temperature_c: number | null;
+  basis: "temperature" | "average" | null;
 }
 
 export interface ChargeSession {

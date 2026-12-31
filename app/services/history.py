@@ -47,6 +47,10 @@ def local_zone() -> ZoneInfo:
     return ZoneInfo(settings.TIMEZONE)
 
 
+def local_today() -> date:
+    return datetime.now(local_zone()).date()
+
+
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Distance à vol d'oiseau (formule de haversine)."""
     p1, p2 = math.radians(lat1), math.radians(lat2)
@@ -200,7 +204,7 @@ def fill_temperatures(
 
 
 def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionHistory:
-    since = datetime.now(local_zone()).date() - timedelta(days=days)
+    since = local_today() - timedelta(days=days)
     rows = list(
         db.scalars(
             select(DailyDriving)
@@ -224,19 +228,19 @@ def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionH
                     label=label,
                     days=len(inside),
                     distance_km=round(sum(r.distance_km for r in inside), 1),
-                    per_100_km=_per_100_km(inside),
+                    per_100_km=per_100_km(inside),
                 )
             )
     return ConsumptionHistory(
         distance_km=round(sum(r.distance_km for r in rows), 1),
         energy_kwh=round(sum(r.energy_kwh for r in rows), 1),
-        per_100_km=_per_100_km(rows) if rows else None,
+        per_100_km=per_100_km(rows) if rows else None,
         days=[
             ConsumptionDay(
                 day=r.day,
                 distance_km=round(r.distance_km, 1),
                 energy_kwh=round(r.energy_kwh, 1),
-                per_100_km=_per_100_km([r]),
+                per_100_km=per_100_km([r]),
                 temperature_c=r.temperature_c,
             )
             for r in rows
@@ -245,6 +249,6 @@ def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionH
     )
 
 
-def _per_100_km(rows: list[DailyDriving]) -> float:
+def per_100_km(rows: list[DailyDriving]) -> float:
     """Énergie totale sur distance totale : les longs trajets pèsent plus."""
     return round(sum(r.energy_kwh for r in rows) / sum(r.distance_km for r in rows) * 100, 1)

@@ -14,9 +14,10 @@ from app.schemas.history import (
     EventRead,
     PushEndpoint,
     PushSubscriptionCreate,
+    TripEstimate,
     VehicleConfig,
 )
-from app.services import history, notifications, vehicle_settings
+from app.services import history, notifications, trip_estimate, vehicle_settings
 from app.services import vehicles as vehicle_service
 
 router = APIRouter()
@@ -41,6 +42,17 @@ def charges(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 )
 def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
     return history.consumption_history(db, vehicle.id, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/trip-estimate",
+    response_model=TripEstimate,
+    summary="Estimer si la batterie suffit pour une distance",
+)
+def estimate_trip(
+    vehicle: ExistingVehicle, db: Db, distance_km: Annotated[float, Query(gt=0, le=4000)]
+):
+    return trip_estimate.estimate(db, vehicle.id, distance_km)
 
 
 @router.get(
