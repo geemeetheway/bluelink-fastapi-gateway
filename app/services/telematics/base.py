@@ -51,6 +51,8 @@ class Command(StrEnum):
     CHARGE_START = "charge_start"
     CHARGE_STOP = "charge_stop"
     CHARGE_LIMITS = "charge_limits"
+    # Plage de recharge gardée par la voiture : enabled, start, end
+    CHARGE_SCHEDULE = "charge_schedule"
 
 
 class CommandState(StrEnum):

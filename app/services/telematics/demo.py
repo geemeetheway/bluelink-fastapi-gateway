@@ -101,6 +101,7 @@ class DemoProvider(TelematicsProvider):
             Command.CLIMATE_STOP: {"climate_on": False},
             Command.CHARGE_START: {"is_charging": True, "remaining_charge_minutes": 95},
             Command.CHARGE_STOP: {"is_charging": False, "remaining_charge_minutes": None},
+            Command.CHARGE_SCHEDULE: {},
             Command.CHARGE_LIMITS: {
                 "charge_limit_ac": options.get("ac"),
                 "charge_limit_dc": options.get("dc"),

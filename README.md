@@ -21,7 +21,7 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Battery capacity followed month by month, as an estimate
 - Trip log with a map of the stops, CSV export, and erasing of one trip or all of them
 - Monthly report: distance, energy, cost, previous month, and savings compared with a gas car of your choice
-- Automations, all off by default: scheduled preheating, and charging below a chosen level
+- Automations, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
 - React dashboard, with a confirmation step before unlocking
@@ -106,6 +106,7 @@ The car never talks to your computer directly, even when it is parked next to it
 - **The monthly report** compares with gas once you enter the consumption of a gas car and the price per litre. Public charging has no known cost: the report says how many times it happened instead of guessing. The alert goes out on the 1st at 8:00, or up to the 7th if the server was off.
 - **The map** loads only when you ask for it. Its images come from [OpenStreetMap](https://www.openstreetmap.org/copyright), which then sees the area displayed and the address of your page. The trips themselves are not sent.
 - **Automations** run on the server, so it must be on. Preheating is tried once, within ten minutes of the chosen time. Everything done automatically leaves a line in the journal.
+- **Night charging** writes the hours into the car itself, so it still charges every night if the server is off. It replaces the schedule set in the car. When the night is too short to reach the limit before departure, the window grows, earlier first; the night hours come back once the car is unplugged. It only saves money with a time-of-use rate. The default hours, 23:00 to 6:00, are the night hours Hydro-Québec proposed for its *tarif D différencié dans le temps*; check whether that rate is offered before turning this on. If charging below a chosen level is also on, that rule starts right away, day or night.
 - **Alerts** need the `https` address given by Tailscale. The unlocked-doors alert depends on the automatic read, every 30 minutes by default, so it can come 10 to 40 minutes after you leave the car. It wakes the car once to check, at most 8 times a day.
 - **Weather** is optional. It sends the car's position, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0).
 

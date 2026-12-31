@@ -73,6 +73,14 @@ export interface VehicleConfig {
     heated_wheel: boolean;
   };
   low_battery: { enabled: boolean; threshold: number };
+  /** Heures en HH:MM:SS */
+  off_peak: {
+    enabled: boolean;
+    start: string;
+    end: string;
+    departure: string;
+    charger_kw: number;
+  };
   alert_unlocked: { enabled: boolean; minutes: number };
   alert_charge_stopped: boolean;
   destinations: Destination[];

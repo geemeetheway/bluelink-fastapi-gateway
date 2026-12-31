@@ -112,6 +112,8 @@ class FakeHyundai:
             case "drlck" | "drulck":
                 self.locked = path == "drlck"
                 return _ok(transactionId="tx-1")
+            case "v2/rc/ev/reschargeset":
+                return _ok(transactionId="tx-1")
             case "evc/rfon" | "evc/rfoff" | "evc/rcstrt" | "evc/rcstp" | "evc/setsoc":
                 return _ok(transactionId="tx-1")
             case "rmtsts":

@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Fan,
   House,
+  Moon,
   SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,6 +17,7 @@ import { usePush } from "../hooks/usePush";
 import type { Settings } from "../hooks/useSettings";
 import type { JournalEvent, VehicleConfig } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
+import { NightChargeSettings } from "./NightChargeSettings";
 import { PreheatSettings } from "./PreheatSettings";
 import { Panel } from "./Panel";
 import { Stepper } from "./Stepper";
@@ -78,6 +80,15 @@ export function AutomationScreen({ vehicleId, settings }: Props) {
               }
             />
           )}
+        </Panel>
+
+        <Panel
+          icon={Moon}
+          title="Recharge de nuit"
+          state={config.off_peak.enabled ? "Activée" : "Désactivée"}
+          tone={config.off_peak.enabled ? "active" : "neutral"}
+        >
+          <NightChargeSettings config={config} update={update} />
         </Panel>
 
         <AlertsPanel config={config} update={update} />

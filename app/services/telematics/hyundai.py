@@ -18,7 +18,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 import requests
-from hyundai_kia_connect_api import ClimateRequestOptions, VehicleManager
+from hyundai_kia_connect_api import (
+    ClimateRequestOptions,
+    ScheduleChargingClimateRequestOptions,
+    VehicleManager,
+)
 from hyundai_kia_connect_api import exceptions as lib
 from hyundai_kia_connect_api.const import ORDER_STATUS, OTP_NOTIFY_TYPE
 from hyundai_kia_connect_api.Token import Token
@@ -302,6 +306,16 @@ class HyundaiProvider(TelematicsProvider):
                     case Command.CHARGE_LIMITS:
                         action_id = manager.set_charge_limits(
                             external_id, ac=options["ac"], dc=options["dc"]
+                        )
+                    case Command.CHARGE_SCHEDULE:
+                        action_id = manager.schedule_charging_and_climate(
+                            external_id,
+                            ScheduleChargingClimateRequestOptions(
+                                charging_enabled=options["enabled"],
+                                off_peak_start_time=options["start"],
+                                off_peak_end_time=options["end"],
+                                off_peak_charge_only_enabled=True,
+                            ),
                         )
             if not action_id:
                 raise TelematicsError("Hyundai n'a pas confirmé la réception de la commande.")

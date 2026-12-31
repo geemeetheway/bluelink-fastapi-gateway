@@ -38,6 +38,25 @@ class LowBattery(BaseModel):
     threshold: int = Field(20, ge=10, le=50, description="En %.")
 
 
+class OffPeak(BaseModel):
+    """
+    Recharge de nuit. Au départ, les heures de nuit proposées par Hydro-Québec pour
+    son tarif D différencié dans le temps (dossier R-4270-2024).
+    """
+
+    enabled: bool = False
+    start: time = time(23, 0)
+    end: time = time(6, 0)
+    departure: time = time(7, 0)
+    charger_kw: float = Field(7.2, ge=1, le=20, description="Puissance de la borne.")
+
+    @model_validator(mode="after")
+    def _check(self) -> "OffPeak":
+        if self.start == self.end:
+            raise ValueError("Le début et la fin de la nuit doivent être différents.")
+        return self
+
+
 class UnlockedAlert(BaseModel):
     enabled: bool = False
     minutes: int = Field(10, ge=5, le=120)
@@ -59,6 +78,7 @@ class VehicleConfig(BaseModel):
     weather_enabled: bool = False
     preheat: Preheat = Preheat()
     low_battery: LowBattery = LowBattery()
+    off_peak: OffPeak = OffPeak()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
     destinations: list[Destination] = Field([], max_length=20)

@@ -16,6 +16,7 @@ import logging
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from datetime import time as clock
 from typing import Any
 
 from sqlalchemy.orm import Session
@@ -25,6 +26,7 @@ from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import VehicleConfig
 from app.services import (
+    charge_plan,
     history,
     notifications,
     reports,
@@ -35,6 +37,7 @@ from app.services import (
 from app.services.telematics.base import (
     Command,
     CommandState,
+    InvalidRequest,
     TelematicsError,
     TelematicsProvider,
 )
@@ -49,6 +52,10 @@ MAX_WAKES_PER_DAY = 8
 # Si l'ordinateur était éteint le 1er, le rapport part dans les jours suivants.
 REPORT_HOUR = 8
 REPORT_LAST_DAY = 7
+# Écritures de l'horaire dans la voiture
+MAX_SCHEDULES_PER_DAY = 10
+SCHEDULE_RETRY = timedelta(hours=1)
+REFUSED_RETRY = timedelta(hours=24)
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
 
@@ -80,11 +87,13 @@ class Automations:
             return
         self._preheat()
         self._unlocked()
+        self._off_peak_changed()
 
     def after_reading(self, latest: VehicleStatus) -> None:
         """Règles liées à un nouveau relevé."""
         self._low_battery(latest)
         self._charge_stopped(latest)
+        self._off_peak(latest)
 
     # ------------------------------------------------------------------
     # Outils
@@ -93,10 +102,11 @@ class Automations:
         vehicle_settings.update_state(self.db, self.vehicle.id, **changes)
         self.state = {**self.state, **changes}
 
-    def _log(self, kind: str, message: str) -> None:
+    def _log(self, kind: str, message: str, *, push: bool = True) -> None:
         self.db.add(Event(vehicle_id=self.vehicle.id, at=self.now, kind=kind, message=message))
         self.db.commit()
-        notifications.notify(self.db, self.vehicle.nickname or "Ma voiture", message)
+        if push:
+            notifications.notify(self.db, self.vehicle.nickname or "Ma voiture", message)
 
     def _latest(self) -> VehicleStatus | None:
         return vehicles.get_latest_status(self.db, self.vehicle.id)
@@ -106,6 +116,7 @@ class Automations:
         return (
             c.preheat.enabled
             or c.low_battery.enabled
+            or c.off_peak.enabled
             or c.alert_unlocked.enabled
             or c.alert_charge_stopped
         )
@@ -124,16 +135,21 @@ class Automations:
             )
         return False
 
-    def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> None:
+    def _send(self, command: Command, options: dict[str, Any]) -> CommandState:
+        """Envoie la commande, puis attend la confirmation de la voiture."""
         external_id = vehicles.external_id_of(self.vehicle)
+        action_id = self.provider.send_command(external_id, command, options)
+        state = CommandState.PENDING
+        for _ in range(CONFIRM_ATTEMPTS):
+            state = self.provider.command_state(external_id, action_id)
+            if state is not CommandState.PENDING:
+                break
+            self.sleep(CONFIRM_DELAY_SECONDS)
+        return state
+
+    def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> None:
         try:
-            action_id = self.provider.send_command(external_id, command, options)
-            state = CommandState.PENDING
-            for _ in range(CONFIRM_ATTEMPTS):
-                state = self.provider.command_state(external_id, action_id)
-                if state is not CommandState.PENDING:
-                    break
-                self.sleep(CONFIRM_DELAY_SECONDS)
+            state = self._send(command, options)
         except TelematicsError as exc:
             self._log("error", f"{label} : échec ({reason}). {exc}")
             return
@@ -239,6 +255,8 @@ class Automations:
             or latest.battery_level is None
         ):
             return
+        if self._waiting_for_the_night():
+            return
         limits = [x for x in (latest.charge_limit_ac, latest.charge_limit_dc) if x]
         limit = min(limits, default=100)
         if latest.battery_level >= limit - 1:
@@ -248,6 +266,122 @@ class Automations:
             f"La recharge s'est arrêtée à {latest.battery_level} %, "
             f"avant la limite de {limit} %.",
         )
+
+    def _off_peak_changed(self) -> None:
+        """
+        Applique un changement de réglages sans attendre un relevé, une fois qu'il
+        est stable depuis une minute : chaque écriture réveille la voiture.
+        """
+        rule = self.config.off_peak.model_dump(mode="json")
+        applied = self.state.get("charge_rule")
+        if applied == rule or (applied is None and not rule["enabled"]):
+            return
+        if self.state.get("charge_rule_seen") != rule:
+            self._remember(charge_rule_seen=rule)
+            return
+        self._remember(charge_rule=rule, charge_retry_at=None)
+        latest = self._latest()
+        if latest:
+            self._off_peak(latest)
+
+    def _off_peak(self, latest: VehicleStatus) -> None:
+        """
+        Garde la plage de nuit dans la voiture elle-même : si ce serveur tombe en
+        panne, elle recharge quand même chaque nuit.
+        """
+        rule = self.config.off_peak
+        written = self._written_window()
+        if not rule.enabled:
+            if written:
+                self._write_window(rule.start, rule.end, enabled=False)
+            return
+
+        local = self.now.astimezone(history.local_zone())
+        limit = latest.charge_limit_ac or 100
+        level = latest.battery_level
+        # À 1 % près : la jauge est arrondie.
+        if latest.is_plugged and level is not None and level < limit - 1:
+            plan = charge_plan.make_plan(rule, local, level, limit, self.config.battery_kwh)
+            if not plan.ready:
+                self._warn_not_ready(limit, local)
+            covered = written and charge_plan.covers(*written, plan, local)
+            # Ne pas toucher à une recharge en cours si elle finira à temps.
+            if covered and (plan.extended or latest.is_charging):
+                return
+            if plan.extended:
+                self._write_window(plan.start.time(), plan.end.time(), extended=True)
+                return
+        # Rien de spécial à prévoir : la plage choisie par l'utilisateur.
+        if written != (rule.start, rule.end):
+            self._write_window(rule.start, rule.end)
+
+    def _warn_not_ready(self, limit: int, local: datetime) -> None:
+        departure = charge_plan.next_time(self.config.off_peak.departure, local)
+        if self.state.get("charge_late_for") == departure.isoformat():
+            return
+        self._remember(charge_late_for=departure.isoformat())
+        self._log(
+            "alert",
+            f"La batterie n'atteindra pas {limit} % avant {_clock(departure.time())}, "
+            "même en chargeant dès maintenant.",
+        )
+
+    def _written_window(self) -> tuple[clock, clock] | None:
+        window = self.state.get("charge_window")
+        return tuple(clock.fromisoformat(value) for value in window) if window else None
+
+    def _waiting_for_the_night(self) -> bool:
+        window = self._written_window()
+        local = self.now.astimezone(history.local_zone())
+        return window is not None and not charge_plan.contains(*window, local)
+
+    def _write_window(
+        self, start: clock, end: clock, *, enabled: bool = True, extended: bool = False
+    ) -> None:
+        today = self.now.astimezone(history.local_zone()).date().isoformat()
+        writes = self.state.get("charge_writes") or {}
+        count = writes.get("count", 0) if writes.get("day") == today else 0
+        retry_at = self.state.get("charge_retry_at")
+        if retry_at and self.now < datetime.fromisoformat(retry_at):
+            return
+        if count >= MAX_SCHEDULES_PER_DAY:
+            if count == MAX_SCHEDULES_PER_DAY:
+                self._remember(charge_writes={"day": today, "count": count + 1})
+                self._log(
+                    "error",
+                    "Horaire de recharge changé trop souvent aujourd'hui. "
+                    "Le dernier changement sera appliqué demain.",
+                )
+            return
+        self._remember(
+            charge_writes={"day": today, "count": count + 1},
+            charge_retry_at=(self.now + SCHEDULE_RETRY).isoformat(),
+        )
+        options = {"enabled": enabled, "start": start, "end": end}
+        try:
+            confirmed = self._send(Command.CHARGE_SCHEDULE, options) is CommandState.SUCCESS
+            problem = "la voiture n'a pas confirmé."
+        except TelematicsError as exc:
+            confirmed, problem = False, str(exc)
+            if isinstance(exc, InvalidRequest):
+                # NIP refusé : insister verrouillerait le compte.
+                self._remember(charge_retry_at=(self.now + REFUSED_RETRY).isoformat())
+        if not confirmed:
+            self._log("error", f"Horaire de recharge non enregistré : {problem}")
+            return
+
+        window = [start.isoformat(), end.isoformat()] if enabled else None
+        self._remember(charge_window=window, charge_retry_at=None)
+        hours = f"de {_clock(start)} à {_clock(end)}"
+        if not enabled:
+            message = (
+                "Horaire de recharge retiré : la voiture charge dès qu'elle est branchée."
+            )
+        elif extended:
+            message = f"Recharge prévue {hours}, plus longue que la nuit pour finir à temps."
+        else:
+            message = f"Horaire de recharge enregistré dans la voiture : {hours}."
+        self._log("action", message, push=False)
 
     def _unlocked(self) -> None:
         """
@@ -290,6 +424,10 @@ class Automations:
             return False
         self._remember(wakes={"day": today, "count": count + 1})
         return True
+
+
+def _clock(at: clock) -> str:
+    return f"{at.hour} h {at.minute:02}" if at.minute else f"{at.hour} h"
 
 
 def _celsius(value: float) -> str:

@@ -2,7 +2,7 @@
 
 import json
 import stat
-from datetime import UTC, datetime
+from datetime import UTC, datetime, time
 
 import pytest
 from fake_hyundai import CAR_ID, CODE, PIN, VIN, FakeHyundai, _error
@@ -146,6 +146,20 @@ def test_charge_limits_are_not_swapped(server, connected):
     connected.send_command(CAR_ID, Command.CHARGE_LIMITS, {"ac": 90, "dc": 70})
     levels = {x["plugType"]: x["level"] for x in server.bodies["evc/setsoc"]["tsoc"]}
     assert levels == {0: 70, 1: 90}  # 0 = rapide (DC), 1 = lente (AC)
+
+
+def test_charge_window(server, connected):
+    options = {"enabled": True, "start": time(20, 15), "end": time(6, 0)}
+    action_id = connected.send_command(CAR_ID, Command.CHARGE_SCHEDULE, options)
+    assert connected.command_state(CAR_ID, action_id) is CommandState.SUCCESS
+    body = server.bodies["v2/rc/ev/reschargeset"]
+    assert (body["reservFlag"], body["offpeakPowerFlag"]) == (1, 1)
+    assert body["reservStartTime"] == {"time": "0815", "timeSection": 1}
+    assert body["reservEndTime"] == {"time": "0600", "timeSection": 0}
+    assert "v2/rc/ev/reshvacset" not in server.calls  # le chauffage programmé reste intact
+
+    connected.send_command(CAR_ID, Command.CHARGE_SCHEDULE, {**options, "enabled": False})
+    assert server.bodies["v2/rc/ev/reschargeset"]["reservFlag"] == 0
 
 
 def test_refused_password_is_never_retried(server, config, connected):

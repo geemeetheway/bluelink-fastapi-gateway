@@ -172,6 +172,8 @@ Charging sessions (`history.py`), trip estimates (`trip_estimate.py`) and batter
 
 Trips are the exception (`trips.py`): they are stored when a new reading arrives, so that one can be erased. Hyundai repeats the last position until the car moves, so an erased reading is marked `position_erased` and later reads never fill it again.
 
+Night charging (`charge_plan.py`) never starts or stops a charge. It writes a window into the car, always at least the night the user chose, and rewrites it only when that window is not enough: at most 10 times a day, one hour apart after a failure, 24 hours after a refused PIN.
+
 ---
 
 # 📐 Architectural Principles
