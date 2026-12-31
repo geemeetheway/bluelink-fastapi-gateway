@@ -45,6 +45,7 @@ This document describes the internal architecture of the **Bluelink FastAPI Gate
 ## `app/main.py`
 - Creates FastAPI application  
 - Registers routers  
+- Serves the compiled React page, on the same address as the API  
 - Starts the automatic status read  
 
 ---

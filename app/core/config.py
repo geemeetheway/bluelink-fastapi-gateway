@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Sans clé valide, toutes les routes protégées répondent 503.
     API_KEY: SecretStr | None = None
 
+    # Page React compilée, servie à la racine si ce dossier existe.
+    WEB_DIR: Path = Path("frontend-react/dist")
+
     DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/bluelink"
 
     # "mock" : voiture simulée. "python" : vraie voiture.

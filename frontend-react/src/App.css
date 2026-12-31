@@ -211,6 +211,13 @@ button.danger {
   border-color: #b91c1c;
 }
 
+button.quiet {
+  justify-self: center;
+  color: #9ca3af;
+  background: none;
+  border-color: transparent;
+}
+
 button:disabled,
 fieldset:disabled button,
 fieldset:disabled input,

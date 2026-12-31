@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
@@ -49,3 +50,8 @@ def telematics_error(_: Request, exc: TelematicsError) -> JSONResponse:
 
 
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+# En dernier : tout ce qui n'est pas une route de l'API vient de la page React.
+# Page et API partagent ainsi une seule adresse, utilisable à distance.
+if settings.WEB_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=settings.WEB_DIR, html=True), name="web")

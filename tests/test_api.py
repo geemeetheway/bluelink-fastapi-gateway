@@ -40,6 +40,10 @@ def test_refuses_everything_without_a_proper_key(client, monkeypatch, key):
     assert client.get("/vehicles", headers={"X-API-Key": sent}).status_code == 503
 
 
+def test_unknown_api_address_is_not_found(client):
+    assert client.get("/inexistant").status_code == 404
+
+
 # --- Réglages ---------------------------------------------------------
 def test_starts_without_bluelink_credentials(monkeypatch):
     monkeypatch.delenv("API_KEY")

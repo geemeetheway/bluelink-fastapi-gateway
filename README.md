@@ -49,15 +49,48 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"   # paste as API_KE
 
 Leave `BLUELINK_IMPL=mock` to try the simulated car.
 
-### 2. Start the API and the database
+### 2. Start
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
 
-Migrations run on startup. The API listens on http://localhost:8000 (docs at `/docs`, use **Authorize** to enter the key). Both ports are reachable from this computer only.
+Migrations run on startup. Open http://localhost:8000 and enter the `API_KEY`. With the simulated car, the verification code is `123456`.
 
-### 3. Start the dashboard
+The interactive API documentation is at `/docs` (use **Authorize** to enter the key). Both Docker ports are reachable from this computer only.
+
+### 3. Connect the real car
+
+In `.env`, set `BLUELINK_IMPL=python` and fill in `MYBLUELINK_USERNAME`, `MYBLUELINK_PASSWORD` and `MYBLUELINK_PIN`. Then run `docker compose up -d --force-recreate api` and sign in from the dashboard.
+
+Start by reading the status, then try **lock** before any other command. If Hyundai refuses the password or the PIN, fix `.env` before trying again: repeated failures lock the account.
+
+### 4. Use it from a phone, anywhere
+
+[Tailscale](https://tailscale.com) links your own devices in a private, encrypted network. Nothing is opened on the home router and nothing is published on the Internet.
+
+1. Install Tailscale on the computer that runs Docker, and sign in.
+2. On that computer, run `tailscale serve --bg 8000`. The first time, it gives a link to turn on HTTPS for your network. It then prints the address, such as `https://my-pc.example.ts.net`.
+3. Install Tailscale on the phone, sign in with the **same account**, and turn it on.
+4. Open that address on the phone and enter the `API_KEY`. Tick the box to keep the key on the phone, only if the phone is locked.
+
+Good to know:
+
+- The computer must be on, awake and online. The phone only displays the page.
+- `tailscale serve status` shows what is shared; `tailscale serve reset` stops it.
+- Never use `tailscale funnel` for this: it publishes the address to the whole Internet.
+- If the phone is lost, remove it in the Tailscale admin console, then change `API_KEY` in `.env` and run `docker compose up -d --force-recreate api`.
+
+```mermaid
+flowchart LR
+  phone[Phone] <-- "Tailscale, private" --> pc["Your computer<br/>page, API, database"]
+  pc <-- "Internet" --> hyundai[Hyundai servers]
+  hyundai <-- "Cellular network" --> car[Car]
+```
+
+The car never talks to your computer directly, even when it is parked next to it: Hyundai's servers always stand in between.
+
+### Working on the dashboard
 
 ```bash
 cd frontend-react
@@ -65,13 +98,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and enter the `API_KEY`. With the simulated car, the verification code is `123456`.
-
-### 4. Connect the real car
-
-In `.env`, set `BLUELINK_IMPL=python` and fill in `MYBLUELINK_USERNAME`, `MYBLUELINK_PASSWORD` and `MYBLUELINK_PIN`. Then run `docker compose up -d --force-recreate api` and sign in from the dashboard.
-
-Start by reading the status, then try **lock** before any other command. If Hyundai refuses the password or the PIN, fix `.env` before trying again: repeated failures lock the account.
+Vite serves the page at http://localhost:5173 and it calls the API on port 8000.
 
 ---
 

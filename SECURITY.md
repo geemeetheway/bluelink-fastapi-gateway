@@ -42,7 +42,7 @@ Current state:
 - Without an `API_KEY` of at least 16 characters, those routes answer 503.
 - Docker publishes the API and the database on `127.0.0.1` only.
 
-This protects a gateway used at home by one person. **Anyone with the key can unlock the car.** Do not expose the gateway to the Internet as is; for remote access, prefer a private VPN. A public deployment would also need HTTPS, per-user accounts and rate limiting.
+This protects a gateway used at home by one person. **Anyone with the key can unlock the car.** Do not expose the gateway to the Internet as is; for remote access, use a private network such as Tailscale (see the README), and never `tailscale funnel`. A public deployment would also need HTTPS, per-user accounts and rate limiting.
 
 ---
 

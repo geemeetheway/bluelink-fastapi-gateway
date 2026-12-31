@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { errorMessage, httpStatus, loadApiKey, saveApiKey } from "./api/client";
+import { clearApiKey, errorMessage, httpStatus, loadApiKey, saveApiKey } from "./api/client";
 import { getConnection, importVehicles, listVehicles } from "./api/gateway";
 import { ApiKeyForm } from "./components/ApiKeyForm";
 import { ConnectionCard } from "./components/ConnectionCard";
@@ -14,16 +14,21 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const forgetKey = useCallback(() => {
+    clearApiKey();
+    setApiKey("");
+    setConnection(null);
+    setVehicles([]);
+  }, []);
+
   const handleError = useCallback((cause: unknown) => {
     if (httpStatus(cause) === 401) {
-      saveApiKey("");
-      setApiKey("");
-      setConnection(null);
+      forgetKey();
     } else if (httpStatus(cause) === 409) {
       // Session Hyundai expirée : réafficher la connexion.
       getConnection().then(setConnection, (next) => setError(errorMessage(next)));
     }
-  }, []);
+  }, [forgetKey]);
 
   useEffect(() => {
     if (!apiKey) return;
@@ -89,8 +94,8 @@ export default function App() {
       {!apiKey && (
         <ApiKeyForm
           error={error}
-          onSubmit={(key) => {
-            saveApiKey(key);
+          onSubmit={(key, remember) => {
+            saveApiKey(key, remember);
             setApiKey(key);
           }}
         />
@@ -111,6 +116,11 @@ export default function App() {
           connected={connection.connected}
           onError={handleError}
         />
+      )}
+      {apiKey && (
+        <button type="button" className="quiet" onClick={forgetKey}>
+          Oublier la clé sur cet appareil
+        </button>
       )}
     </main>
   );

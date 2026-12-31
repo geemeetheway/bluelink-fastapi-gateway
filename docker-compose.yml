@@ -4,6 +4,7 @@ services:
   api:
     build: .
     container_name: bluelink-api
+    restart: unless-stopped
     depends_on:
       - db
     # Accessible de cet ordinateur seulement : cette API peut déverrouiller une voiture.

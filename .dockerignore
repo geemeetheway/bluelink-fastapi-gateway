@@ -6,4 +6,6 @@
 data
 *.db
 **/__pycache__
-frontend-react
+frontend-react/node_modules
+frontend-react/dist
+frontend-react/.env*
