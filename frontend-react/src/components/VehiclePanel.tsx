@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../api/client";
 import { getLatestStatus, refreshStatus } from "../api/gateway";
+import { useCommand } from "../hooks/useCommand";
 import { usePullDown } from "../hooks/usePullDown";
 import type { Vehicle, VehicleStatus } from "../types";
-import { CommandsCard } from "./CommandsCard";
-import { StatusCard } from "./StatusCard";
+import { ChargePanel } from "./ChargePanel";
+import { ClimatePanel } from "./ClimatePanel";
+import { CommandStatus } from "./CommandStatus";
+import { DoorsPanel } from "./DoorsPanel";
+import { ErrorMessage } from "./ErrorMessage";
+import { VehicleFacts } from "./VehicleFacts";
+import { VehicleHero } from "./VehicleHero";
 import { WakeIndicator } from "./WakeIndicator";
 
 interface Props {
@@ -16,14 +22,17 @@ interface Props {
 /** À monter avec key={vehicle.id} : changer de véhicule repart à neuf. */
 export function VehiclePanel({ vehicle, connected, onError }: Props) {
   const [status, setStatus] = useState<VehicleStatus | null>(null);
+  const [loading, setLoading] = useState(true);
   const [reading, setReading] = useState<"server" | "car" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const command = useCommand(vehicle.id, () => void refresh(false), onError);
 
   useEffect(() => {
     let cancelled = false;
     getLatestStatus(vehicle.id)
       .then((latest) => !cancelled && setStatus((current) => current ?? latest))
-      .catch((cause) => !cancelled && setError(errorMessage(cause)));
+      .catch((cause) => !cancelled && setError(errorMessage(cause)))
+      .finally(() => !cancelled && setLoading(false));
     return () => {
       cancelled = true;
     };
@@ -48,21 +57,23 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
   return (
     <>
       <WakeIndicator distance={distance} waking={reading === "car"} />
-      {error && <p className="error card">{error}</p>}
-      <StatusCard
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <VehicleHero
         status={status}
+        loading={loading}
         canRead={canRead}
         reading={reading}
         onRefresh={(wakeCar) => void refresh(wakeCar)}
       />
       {canRead && (
-        <CommandsCard
-          vehicleId={vehicle.id}
-          status={status}
-          onDone={() => void refresh(false)}
-          onError={onError}
-        />
+        <div className="controls">
+          <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
+          <ClimatePanel on={status?.climate_on ?? null} command={command} />
+          <ChargePanel status={status} command={command} />
+        </div>
       )}
+      {status && <VehicleFacts status={status} />}
+      <CommandStatus notice={command.notice} onDismiss={command.dismiss} />
     </>
   );
 }

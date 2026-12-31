@@ -1,4 +1,6 @@
+import { ArrowRight, KeyRound } from "lucide-react";
 import { useState } from "react";
+import { ErrorMessage } from "./ErrorMessage";
 
 interface Props {
   error: string | null;
@@ -11,36 +13,36 @@ export function ApiKeyForm({ error, onSubmit }: Props) {
 
   return (
     <form
-      className="card"
+      className="gate"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit(key.trim(), remember);
       }}
     >
-      <h2>Clé d'accès</h2>
+      <KeyRound className="gate-icon" />
+      <h2 id="key-title">Clé d'accès</h2>
       <p className="muted">C'est la valeur de API_KEY dans ton fichier .env.</p>
-      <div className="row">
-        <input
-          type="password"
-          aria-label="Clé d'accès"
-          autoComplete="off"
-          value={key}
-          onChange={(event) => setKey(event.target.value)}
-          required
-        />
-        <button type="submit" className="primary">
-          Continuer
-        </button>
-      </div>
+      <input
+        type="password"
+        aria-labelledby="key-title"
+        autoComplete="off"
+        value={key}
+        onChange={(event) => setKey(event.target.value)}
+        required
+      />
       <label className="check">
         <input
           type="checkbox"
           checked={remember}
           onChange={(event) => setRemember(event.target.checked)}
         />
-        Garder la clé sur cet appareil (seulement s'il est à toi et verrouillé)
+        Garder la clé sur cet appareil, s'il est à toi et verrouillé
       </label>
-      {error && <p className="error">{error}</p>}
+      <button type="submit" className="primary">
+        Continuer
+        <ArrowRight />
+      </button>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </form>
   );
 }

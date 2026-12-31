@@ -1,16 +1,18 @@
+import { LoaderCircle, LogIn, Mail, MessageSquare, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { errorMessage } from "../api/client";
 import { login, sendCode, verifyCode } from "../api/gateway";
 import type { CodeMethod, Connection } from "../types";
+import { ErrorMessage } from "./ErrorMessage";
 
 interface Props {
   connection: Connection;
   onChange: (connection: Connection) => void;
 }
 
-const METHOD_LABELS: Record<CodeMethod, string> = {
-  email: "Recevoir par courriel",
-  sms: "Recevoir par texto",
+const METHODS: Record<CodeMethod, { label: string; Icon: typeof Mail }> = {
+  email: { label: "Par courriel", Icon: Mail },
+  sms: { label: "Par texto", Icon: MessageSquare },
 };
 
 export function ConnectionCard({ connection, onChange }: Props) {
@@ -32,7 +34,8 @@ export function ConnectionCard({ connection, onChange }: Props) {
   }
 
   return (
-    <section className="card">
+    <section className="gate">
+      <ShieldCheck className="gate-icon" />
       <h2>Connexion à Hyundai</h2>
 
       {!connection.code_required && (
@@ -44,30 +47,35 @@ export function ConnectionCard({ connection, onChange }: Props) {
             disabled={busy}
             onClick={() => run(async () => onChange(await login()))}
           >
-            {busy ? "Connexion…" : "Se connecter"}
+            {busy ? <LoaderCircle className="spin" /> : <LogIn />}
+            {busy ? "Connexion en cours" : "Se connecter"}
           </button>
         </>
       )}
 
       {connection.code_required && !codeSent && (
         <>
-          <p>Hyundai demande un code de vérification.</p>
-          <div className="row">
-            {connection.code_methods.map((method) => (
-              <button
-                key={method}
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await sendCode(method);
-                    setCodeSent(true);
-                  })
-                }
-              >
-                {METHOD_LABELS[method]}
-              </button>
-            ))}
+          <p>Hyundai demande un code de vérification. Comment veux-tu le recevoir ?</p>
+          <div className="pair">
+            {connection.code_methods.map((method) => {
+              const { label, Icon } = METHODS[method];
+              return (
+                <button
+                  key={method}
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      await sendCode(method);
+                      setCodeSent(true);
+                    })
+                  }
+                >
+                  <Icon />
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </>
       )}
@@ -84,17 +92,19 @@ export function ConnectionCard({ connection, onChange }: Props) {
               ? "Mode simulé : entre 123456."
               : "Entre le code que tu viens de recevoir."}
           </p>
-          <div className="row">
-            <input
-              aria-label="Code de vérification"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              value={code}
-              onChange={(event) => setCode(event.target.value)}
-              required
-            />
+          <input
+            className="code"
+            aria-label="Code de vérification"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            autoFocus
+            required
+          />
+          <div className="pair">
             <button type="submit" className="primary" disabled={busy}>
-              {busy ? "Vérification…" : "Valider"}
+              {busy ? "Vérification" : "Valider"}
             </button>
             <button type="button" disabled={busy} onClick={() => setCodeSent(false)}>
               Renvoyer un code
@@ -103,7 +113,7 @@ export function ConnectionCard({ connection, onChange }: Props) {
         </form>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {error && <ErrorMessage>{error}</ErrorMessage>}
     </section>
   );
 }

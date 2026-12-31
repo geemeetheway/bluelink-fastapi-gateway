@@ -1,9 +1,37 @@
 :root {
+  /* Bleu nuit, teinté dans toutes les surfaces */
+  --ground: #06182b;
+  --surface: #0c2540;
+  --control: #15365a;
+  --control-hover: #1d4470;
+  --line: #28486c;
+
+  --text: #f1f7fc;
+  --muted: #a8c0d8;
+
+  /* Glace : action principale, sélection, niveau de batterie */
+  --accent: #7cd0f0;
+  --accent-hover: #a3e0f7;
+  --on-accent: #04203a;
+
+  /* États de la voiture */
+  --active: #7fe3b4;
+  --warn: #ffc95c;
+  --error: #ff9c8f;
+  --danger: #b8321f;
+  --danger-hover: #cd3f2a;
+
+  --radius: 4px;
+  --target: 3rem;
+
   color-scheme: dark;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  line-height: 1.5;
-  color: #e5e7eb;
-  background: #0f172a;
+  accent-color: var(--accent);
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--ground);
+  -webkit-text-size-adjust: 100%;
 }
 
 html,
@@ -14,4 +42,15 @@ body {
 
 body {
   margin: 0;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent);
 }

@@ -1,8 +1,10 @@
+import { FlaskConical, KeyRound, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { clearApiKey, errorMessage, httpStatus, loadApiKey, saveApiKey } from "./api/client";
 import { getConnection, importVehicles, listVehicles } from "./api/gateway";
 import { ApiKeyForm } from "./components/ApiKeyForm";
 import { ConnectionCard } from "./components/ConnectionCard";
+import { ErrorMessage } from "./components/ErrorMessage";
 import { VehiclePanel } from "./components/VehiclePanel";
 import type { Connection, Vehicle } from "./types";
 import "./App.css";
@@ -21,14 +23,17 @@ export default function App() {
     setVehicles([]);
   }, []);
 
-  const handleError = useCallback((cause: unknown) => {
-    if (httpStatus(cause) === 401) {
-      forgetKey();
-    } else if (httpStatus(cause) === 409) {
-      // Session Hyundai expirée : réafficher la connexion.
-      getConnection().then(setConnection, (next) => setError(errorMessage(next)));
-    }
-  }, [forgetKey]);
+  const handleError = useCallback(
+    (cause: unknown) => {
+      if (httpStatus(cause) === 401) {
+        forgetKey();
+      } else if (httpStatus(cause) === 409) {
+        // Session Hyundai expirée : réafficher la connexion.
+        getConnection().then(setConnection, (next) => setError(errorMessage(next)));
+      }
+    },
+    [forgetKey],
+  );
 
   useEffect(() => {
     if (!apiKey) return;
@@ -70,7 +75,7 @@ export default function App() {
 
   return (
     <main>
-      <header className="row spread">
+      <header className="top">
         <h1>{selected ? vehicleLabel(selected) : "Bluelink Gateway"}</h1>
         {vehicles.length > 1 && selected && (
           <select
@@ -88,7 +93,10 @@ export default function App() {
       </header>
 
       {connection?.mode === "mock" && (
-        <p className="banner">Mode simulé : aucune commande n'est envoyée à une vraie voiture.</p>
+        <p className="banner">
+          <FlaskConical />
+          Mode simulé : aucune commande n'est envoyée à une vraie voiture.
+        </p>
       )}
 
       {!apiKey && (
@@ -100,8 +108,13 @@ export default function App() {
           }}
         />
       )}
-      {apiKey && error && <p className="error card">{error}</p>}
-      {apiKey && !connection && !error && <p className="muted">Chargement…</p>}
+      {apiKey && error && <ErrorMessage>{error}</ErrorMessage>}
+      {apiKey && !connection && !error && (
+        <p className="loading" role="status">
+          <LoaderCircle className="spin" />
+          Chargement
+        </p>
+      )}
 
       {connection && !connection.connected && (
         <ConnectionCard
@@ -119,6 +132,7 @@ export default function App() {
       )}
       {apiKey && (
         <button type="button" className="quiet" onClick={forgetKey}>
+          <KeyRound />
           Oublier la clé sur cet appareil
         </button>
       )}
