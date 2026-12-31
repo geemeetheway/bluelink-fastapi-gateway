@@ -17,6 +17,8 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Live read on demand: pull the page down on a touch screen, or use the button
 - Commands with follow-up until the car confirms them
 - Charging history with estimated energy and cost, and real consumption by outside temperature
+- "Before leaving" check: is the charge enough for a saved destination, given your own consumption at this temperature
+- Battery capacity followed month by month, as an estimate
 - Automations, all off by default: scheduled preheating, and charging below a chosen level
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
@@ -96,6 +98,8 @@ The car never talks to your computer directly, even when it is parked next to it
 ### 5. History, automations and alerts
 
 - **History** fills up from the first reading. Bluelink Canada does not give the energy added while charging: it is estimated from the battery level, the capacity set in the app and 10 % of losses. Choose your battery capacity in **Automatisations**.
+- **Before leaving** answers only after three driving days and 100 km. It keeps the reserve set in the app, 10 % by default.
+- **Battery capacity** compares the energy used with the drop in level between two charges. A month appears once it has three drops of 20 % or more, outside deep cold. Hyundai's own battery health figure is not available in Canada: treat this one as a trend, not a diagnosis.
 - **Automations** run on the server, so it must be on. Preheating is tried once, within ten minutes of the chosen time. Everything done automatically leaves a line in the journal.
 - **Alerts** need the `https` address given by Tailscale. The unlocked-doors alert depends on the automatic read, every 30 minutes by default, so it can come 10 to 40 minutes after you leave the car. It wakes the car once to check, at most 8 times a day.
 - **Weather** is optional. It sends the car's position, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0).

@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.history import Event
 from app.schemas.history import (
+    BatteryHealth,
     ChargeHistory,
     ConsumptionHistory,
     EventRead,
@@ -17,7 +18,13 @@ from app.schemas.history import (
     TripEstimate,
     VehicleConfig,
 )
-from app.services import history, notifications, trip_estimate, vehicle_settings
+from app.services import (
+    battery_health,
+    history,
+    notifications,
+    trip_estimate,
+    vehicle_settings,
+)
 from app.services import vehicles as vehicle_service
 
 router = APIRouter()
@@ -42,6 +49,16 @@ def charges(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 )
 def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
     return history.consumption_history(db, vehicle.id, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/battery",
+    response_model=BatteryHealth,
+    summary="Capacité estimée de la batterie, par mois",
+)
+def battery(vehicle: ExistingVehicle, db: Db, days: Days = 730):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return battery_health.battery_health(db, vehicle.id, config, days)
 
 
 @router.get(

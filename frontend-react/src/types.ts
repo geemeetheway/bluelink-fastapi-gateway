@@ -120,6 +120,17 @@ export interface ConsumptionHistory {
   bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
 }
 
+export interface BatteryHealth {
+  reference_kwh: number;
+  months: {
+    month: string;
+    windows: number;
+    capacity_kwh: number;
+    margin_kwh: number;
+    percent: number;
+  }[];
+}
+
 export interface JournalEvent {
   id: number;
   at: string;

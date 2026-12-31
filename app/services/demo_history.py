@@ -1,5 +1,5 @@
 # app/services/demo_history.py
-"""Deux mois d'historique inventé pour la voiture simulée."""
+"""Cinq mois d'historique inventé pour la voiture simulée."""
 
 from __future__ import annotations
 
@@ -14,8 +14,10 @@ from app.db.models.history import DailyDriving
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 
-DAYS = 60
+DAYS = 150
 BATTERY_KWH = 77.4
+# Légère usure, pour que le suivi ait quelque chose à montrer
+REAL_KWH = 74.5
 HOME = (46.8139, -71.2080)
 PUBLIC_STATION = (46.7785, -71.2860)
 
@@ -26,7 +28,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
     if db.scalars(known).first() is not None:
         return
     rng = random.Random(5)
-    level, odometer = 80.0, 22_100.0
+    level, odometer = 80.0, 16_900.0
     today = datetime.now(UTC).date()
     for offset in range(DAYS, 0, -1):
         day = today - timedelta(days=offset)
@@ -46,7 +48,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
                 )
             )
         odometer += distance
-        level -= energy / BATTERY_KWH * 100
+        level -= energy / REAL_KWH * 100
         if level < 50:
             public = rng.random() < 0.25
             _charge(db, vehicle, day, round(level), 80, odometer, public)

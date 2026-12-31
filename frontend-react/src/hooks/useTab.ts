@@ -8,10 +8,12 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-function current(): Tab {
-  const name = window.location.hash.slice(1);
-  return TABS.find((tab) => tab === name) ?? "voiture";
+/**
+ * Écran et section affichés, gardés dans l'adresse (#historique/batterie) : le
+ * bouton Retour du téléphone fonctionne.
+ */
+export function useRoute(): { tab: Tab; section: string } {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  const [name, section = ""] = hash.slice(1).split("/");
+  return { tab: TABS.find((tab) => tab === name) ?? "voiture", section };
 }
-
-/** Écran affiché, gardé dans l'adresse : le bouton Retour du téléphone fonctionne. */
-export const useTab = () => useSyncExternalStore(subscribe, current);

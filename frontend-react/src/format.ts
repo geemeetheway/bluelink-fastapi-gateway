@@ -25,3 +25,19 @@ export function timeAgo(iso: string, now: number): string {
   if (minutes < 48 * 60) return relative.format(-Math.floor(minutes / 60), "hour");
   return relative.format(-Math.floor(minutes / 1440), "day");
 }
+
+export const money = new Intl.NumberFormat("fr-CA", { style: "currency", currency: "CAD" });
+export const whole = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 0 });
+export const oneDecimal = new Intl.NumberFormat("fr-CA", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+export const shortDay = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "short" });
+
+const monthYear = new Intl.DateTimeFormat("fr-CA", { month: "long", year: "numeric" });
+
+/** « 2026-12 » devient « Décembre 2026 ». */
+export function monthName(month: string): string {
+  const text = monthYear.format(new Date(`${month}-15T12:00`));
+  return text[0].toUpperCase() + text.slice(1);
+}

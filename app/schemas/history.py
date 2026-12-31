@@ -119,6 +119,19 @@ class ConsumptionHistory(BaseModel):
     bands: list[ConsumptionBand]
 
 
+class BatteryMonth(BaseModel):
+    month: str
+    windows: int = Field(description="Périodes entre deux recharges utilisées.")
+    capacity_kwh: float
+    margin_kwh: float = Field(description="Écart type des périodes du mois.")
+    percent: int = Field(description="Par rapport à la capacité d'origine.")
+
+
+class BatteryHealth(BaseModel):
+    reference_kwh: float
+    months: list[BatteryMonth]
+
+
 class TripEstimate(BaseModel):
     """`verdict` est nul quand les données ne permettent pas d'estimer."""
 

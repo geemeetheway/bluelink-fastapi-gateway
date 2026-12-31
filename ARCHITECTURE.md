@@ -168,7 +168,7 @@ Design points:
 - when in doubt (weather unavailable, unknown state), do nothing;
 - every action leaves a line in the `events` table.
 
-Charging sessions are computed on demand from the stored readings (`app/services/history.py`), not stored.
+Charging sessions (`history.py`), trip estimates (`trip_estimate.py`) and battery capacity (`battery_health.py`) are computed on demand from the stored readings, not stored.
 
 ---
 

@@ -50,6 +50,8 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 |---|---|
 | `GET /vehicles/{id}/history/charges?days=90` | Estimated charging sessions and monthly totals |
 | `GET /vehicles/{id}/history/consumption?days=90` | Consumption per day and by temperature |
+| `GET /vehicles/{id}/history/battery?days=730` | Estimated battery capacity per month |
+| `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
 | `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |
 | `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default |
 | `PUT /vehicles/{id}/settings` | Replace the settings |

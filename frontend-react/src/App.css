@@ -857,6 +857,40 @@ fieldset:disabled :is(.choices, .toggles, .chips) label {
   gap: 1.5rem;
 }
 
+.subtabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-inline: -1.125rem;
+  padding-inline: 1.125rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.subtabs a {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 0.875rem;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: var(--radius);
+}
+
+.subtabs a:hover {
+  color: var(--text);
+}
+
+.subtabs a[aria-current] {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--control);
+}
+
+.subtabs a:focus-visible {
+  outline-offset: -3px;
+}
+
 .screen > .choices {
   grid-template-columns: repeat(3, 1fr);
   width: 100%;
@@ -922,10 +956,6 @@ thead th {
 
 th:first-child {
   text-align: left;
-}
-
-tbody th::first-letter {
-  text-transform: uppercase;
 }
 
 td {
@@ -1091,9 +1121,13 @@ td {
     break-inside: avoid;
   }
 
+  .subtabs {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
   .history {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3.5rem;
+    max-width: 44rem;
   }
 
   main {

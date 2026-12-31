@@ -4,7 +4,7 @@ import { getLatestStatus, refreshStatus } from "../api/gateway";
 import { useCommand } from "../hooks/useCommand";
 import { usePullDown } from "../hooks/usePullDown";
 import { useSettings } from "../hooks/useSettings";
-import { useTab } from "../hooks/useTab";
+import { useRoute } from "../hooks/useTab";
 import type { Vehicle, VehicleStatus } from "../types";
 import { AutomationScreen } from "./AutomationScreen";
 import { ChargePanel } from "./ChargePanel";
@@ -31,7 +31,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
   const [loading, setLoading] = useState(true);
   const [reading, setReading] = useState<"server" | "car" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const tab = useTab();
+  const { tab, section } = useRoute();
   const settings = useSettings(vehicle.id);
   const command = useCommand(vehicle.id, () => void refresh(false), onError);
 
@@ -94,7 +94,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
         </>
       )}
       {tab === "historique" && (
-        <HistoryScreen vehicleId={vehicle.id} config={settings.config} />
+        <HistoryScreen vehicleId={vehicle.id} config={settings.config} section={section} />
       )}
       {tab === "automatisations" && (
         <AutomationScreen vehicleId={vehicle.id} settings={settings} />
