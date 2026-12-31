@@ -10,8 +10,10 @@ from hyundai_kia_connect_api import KiaUvoApiCA
 from hyundai_kia_connect_api.exceptions import RequestTimeoutError
 
 from app.core.config import Settings
+from app.db.models.history import Operation
 from app.db.models.vehicle import Vehicle
 from app.services import vehicles as vehicle_service
+from app.services.operations import RecordingProvider
 from app.services.sync import sync_once
 from app.services.telematics.base import (
     CarUnreachable,
@@ -174,6 +176,26 @@ def test_refused_password_is_never_retried(server, config, connected):
             connected.fetch_status(CAR_ID)
     assert server.count("v2/login") == 1
     assert not HyundaiProvider(config).connection().connected
+
+
+def test_operations_log_holds_no_secret(server, config, session_factory):
+    recorder = RecordingProvider(HyundaiProvider(config), session_factory)
+    recorder.login()
+    recorder.send_code(CodeMethod.EMAIL)
+    with pytest.raises(InvalidRequest):
+        recorder.verify_code("000111")
+    recorder.login()
+    recorder.send_code(CodeMethod.EMAIL)
+    recorder.verify_code(CODE)
+    server.overrides["vrfypin"] = _error("7312")
+    with pytest.raises(InvalidRequest):
+        recorder.send_command(CAR_ID, Command.LOCK, {})
+    with session_factory() as db:
+        rows = db.query(Operation).order_by(Operation.id).all()
+        assert [row.result for row in rows].count("failed") == 2
+        text = " ".join(str(value) for row in rows for value in vars(row).values())
+    for secret in (PIN, CODE, "000111", "secret-mdp", "acces", "renouvellement", VIN):
+        assert secret not in text
 
 
 def test_refused_pin_stops_the_command(server, connected):

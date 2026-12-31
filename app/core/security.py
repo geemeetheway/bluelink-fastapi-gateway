@@ -1,13 +1,23 @@
 # app/core/security.py
+"""
+Clés d'accès. Chacune ouvre le moins possible :
+
+- API_KEY : la page de tous les jours, déverrouillage compris;
+- ASSIST_API_KEY : raccourcis du téléphone, sans déverrouillage;
+- READ_API_KEY : widget, lecture seulement;
+- ADMIN_API_KEY : administration, sans commande de la voiture.
+"""
+
 import secrets
+from collections.abc import Callable
 
 from fastapi import HTTPException, Security, status
 from fastapi.security import APIKeyHeader
-from pydantic import SecretStr
 
 from app.core.config import settings
 
 MIN_API_KEY_LENGTH = 16
+KEY_NAMES = ("API_KEY", "ASSIST_API_KEY", "READ_API_KEY", "ADMIN_API_KEY")
 
 _api_key_header = APIKeyHeader(
     name="X-API-Key",
@@ -16,47 +26,40 @@ _api_key_header = APIKeyHeader(
 )
 
 
-def _usable(key: SecretStr | None) -> str | None:
+def _usable_key(name: str) -> str | None:
+    key = getattr(settings, name)
     value = key.get_secret_value() if key else ""
     return value if len(value) >= MIN_API_KEY_LENGTH else None
 
 
-def _matches(provided: str | None, expected: str) -> bool:
-    return bool(provided) and secrets.compare_digest(provided.encode(), expected.encode())
+def _unavailable(message: str) -> HTTPException:
+    return HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, message)
 
 
-def _not_configured(name: str) -> HTTPException:
-    return HTTPException(
-        status.HTTP_503_SERVICE_UNAVAILABLE,
-        f"{name} doit être définie dans .env (au moins {MIN_API_KEY_LENGTH} caractères).",
-    )
-
-
-def _refused() -> HTTPException:
-    return HTTPException(status.HTTP_401_UNAUTHORIZED, "Clé d'API absente ou invalide.")
-
-
-def require_api_key(provided: str | None = Security(_api_key_header)) -> None:
+def require_key(main: str, *others: str) -> Callable[..., None]:
     """
-    Exige la clé d'API. Ces routes peuvent déverrouiller une voiture : sans clé
-    configurée, on refuse tout plutôt que de laisser l'accès ouvert.
+    Accepte la clé `main`, ou une des `others` si elle est configurée. Sans clé
+    `main` configurée, on refuse tout plutôt que de laisser l'accès ouvert.
     """
-    expected = _usable(settings.API_KEY)
-    if expected is None:
-        raise _not_configured("API_KEY")
-    if not _matches(provided, expected):
-        raise _refused()
+
+    def check(provided: str | None = Security(_api_key_header)) -> None:
+        if _usable_key(main) is None:
+            raise _unavailable(
+                f"{main} doit être définie dans .env "
+                f"(au moins {MIN_API_KEY_LENGTH} caractères)."
+            )
+        configured = {name: key for name in KEY_NAMES if (key := _usable_key(name))}
+        if len(set(configured.values())) < len(configured):
+            # Deux clés pareilles : la plus limitée ouvrirait tout.
+            raise _unavailable("Les clés de .env doivent toutes être différentes.")
+        accepted = [configured[name] for name in (main, *others) if name in configured]
+        if not provided or not any(
+            secrets.compare_digest(provided.encode(), key.encode()) for key in accepted
+        ):
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Clé d'API absente ou invalide.")
+
+    return check
 
 
-def require_admin_key(provided: str | None = Security(_api_key_header)) -> None:
-    """La clé de tous les jours, gardée dans un téléphone, ne donne pas accès ici."""
-    expected = _usable(settings.ADMIN_API_KEY)
-    if expected is None:
-        raise _not_configured("ADMIN_API_KEY")
-    if expected == _usable(settings.API_KEY):
-        raise HTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "ADMIN_API_KEY et API_KEY doivent être différentes.",
-        )
-    if not _matches(provided, expected):
-        raise _refused()
+require_api_key = require_key("API_KEY")
+require_admin_key = require_key("ADMIN_API_KEY")

@@ -3,12 +3,13 @@ from fastapi import APIRouter, Depends
 
 from app.api.v1 import (
     routes_admin,
+    routes_assistant,
     routes_bluelink,
     routes_health,
     routes_history,
     routes_vehicles,
 )
-from app.core.security import require_admin_key, require_api_key
+from app.core.security import require_admin_key, require_api_key, require_key
 
 api_router = APIRouter()
 
@@ -21,6 +22,13 @@ protected.include_router(routes_vehicles.router, tags=["vehicles"])
 protected.include_router(routes_bluelink.router, tags=["bluelink"])
 protected.include_router(routes_history.router, tags=["history"])
 api_router.include_router(protected)
+
+# Accès limités : une clé perdue avec un raccourci ou un widget n'ouvre pas l'auto
+api_router.include_router(
+    routes_assistant.router,
+    tags=["assistant"],
+    dependencies=[Depends(require_key("API_KEY", "ASSIST_API_KEY"))],
+)
 
 # Et l'administration, sa propre clé
 api_router.include_router(

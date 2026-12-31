@@ -44,6 +44,16 @@ Each command answers `202` with an `action_id`. Follow it with `GET /vehicles/{i
 
 Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge limits: 50 to 100 %, in steps of 10.
 
+## Voice
+
+`POST /assistant/say` with `{"text": "verrouille l'auto", "vehicle_id": 1}` (`vehicle_id` is optional) understands the sentence, acts, and answers once the car has confirmed, up to about 90 seconds later:
+
+```json
+{"ok": true, "intent": "lock", "needs_confirmation": false, "message": "C'est fait, la voiture est verrouillée."}
+```
+
+It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried out: it answers `needs_confirmation: true`. When in doubt, it does nothing and asks to repeat.
+
 ## History, settings and alerts
 
 | Route | Purpose |
@@ -81,7 +91,7 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 | `GET /admin/retention`, `PUT /admin/retention` | Days kept: `operations_days`, `events_days`, `readings_days`; `null` keeps everything |
 | `GET /admin/export` | All data as a ZIP of JSON files |
 
-No route returns a password, a PIN, a token or a full serial number.
+No route returns a password, a PIN or a token. The export does contain the serial number and the positions: keep that file private.
 
 ## Errors
 
@@ -95,5 +105,5 @@ Errors use `{"detail": "..."}`.
 | 422 | Value out of range, wrong verification code, refused PIN, or unsupported command |
 | 429 | Hyundai limits requests, or another command is in progress |
 | 502 | Error or unexpected answer from Hyundai |
-| 503 | `API_KEY`, `ADMIN_API_KEY` or Bluelink credentials missing from `.env` |
+| 503 | A key or the Bluelink credentials are missing from `.env`, or two keys are identical |
 | 504 | No answer from the car; a command may still have run, so check the status first |

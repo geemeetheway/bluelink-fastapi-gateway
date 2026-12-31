@@ -260,6 +260,10 @@ function Data({ onRefused }: Props) {
         <Download />
         {exporting ? "Préparation" : "Télécharger toutes les données"}
       </button>
+      <p className="note">
+        Le fichier contient les positions et le numéro de série de la voiture. Garde-le pour
+        toi.
+      </p>
     </section>
   );
 }

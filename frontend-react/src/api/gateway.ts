@@ -5,6 +5,7 @@ import type {
   Connection,
   Vehicle,
   VehicleStatus,
+  Spoken,
 } from "../types";
 import { client, httpStatus } from "./client";
 
@@ -54,3 +55,7 @@ export async function waitForCommand(vehicleId: number, actionId: string) {
   }
   return "unknown" as const;
 }
+
+/** La réponse arrive une fois la commande confirmée par la voiture. */
+export const say = async (text: string, vehicleId: number) =>
+  (await client.post<Spoken>("/assistant/say", { text, vehicle_id: vehicleId })).data;

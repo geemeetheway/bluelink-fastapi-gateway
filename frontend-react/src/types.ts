@@ -43,6 +43,14 @@ export interface CommandResult {
   state: CommandState;
 }
 
+/** Réponse à une phrase dite au micro */
+export interface Spoken {
+  ok: boolean;
+  intent: string | null;
+  needs_confirmation: boolean;
+  message: string;
+}
+
 export type CommandPath =
   | "lock"
   | "unlock"

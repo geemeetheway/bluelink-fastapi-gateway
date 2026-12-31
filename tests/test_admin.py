@@ -49,12 +49,14 @@ def test_keys_do_not_replace_each_other(client):
     assert client.get("/admin/health", **ADMIN).status_code == 200
 
 
-@pytest.mark.parametrize("key", [None, "courte", "cle-de-test-assez-longue"])
-def test_admin_is_closed_without_its_own_key(client, monkeypatch, key):
+@pytest.mark.parametrize(
+    ("key", "everyday"), [(None, 200), ("courte", 200), ("cle-de-test-assez-longue", 503)]
+)
+def test_admin_is_closed_without_its_own_key(client, monkeypatch, key, everyday):
     monkeypatch.setattr(settings, "ADMIN_API_KEY", key and SecretStr(key))
     for headers in (API_HEADERS, ADMIN_HEADERS):
         assert client.get("/admin/health", headers=headers).status_code == 503
-    assert client.get("/vehicles").status_code == 200
+    assert client.get("/vehicles").status_code == everyday  # deux clés pareilles : fermé
 
 
 # --- Registre ---------------------------------------------------------

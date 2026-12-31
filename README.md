@@ -22,6 +22,7 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Trip log with a map of the stops, CSV export, and erasing of one trip or all of them
 - Monthly report: distance, energy, cost, previous month, and savings compared with a gas car of your choice
 - Automations, all off by default: scheduled preheating, charging below a chosen level, and night charging
+- Voice commands in French, from the page or from a home screen shortcut; unlocking always needs a tap
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
 - Administration page with dashboards: health, activity, car, full journal, data export and retention
@@ -113,7 +114,22 @@ The car never talks to your computer directly, even when it is parked next to it
 
 These rules are tested against a simulated car, not yet on a real one.
 
-### 6. Administration
+### 6. Voice and home screen shortcuts
+
+**In the page**, **À la voix** listens, sends the command, and says the result once the car has confirmed it. It understands locking, climate, battery level and the state of the doors, in everyday Quebec French. It needs the `https` address and a browser with speech recognition, such as Chrome, which sends your voice to Google for transcription. The sentence itself is interpreted on your server.
+
+**From the home screen**, an app that sends HTTP requests, such as the open-source [HTTP Shortcuts](https://github.com/Waboodoo/HTTP-Shortcuts), can place a button on the phone. Set `ASSIST_API_KEY` in `.env`, different from the other keys, then create a shortcut:
+
+- Method and address: `POST https://my-pc.example.ts.net/api/v1/assistant/say`
+- Headers: `X-API-Key` with that key, and `Content-Type: application/json`
+- Body: `{"text": "verrouille l'auto"}`
+- Timeout: two minutes, since the answer waits for the car
+
+The answer is `{"ok": true, "message": "..."}`. This key can read, lock and control the climate. It cannot unlock.
+
+**"Hey Google"** is not supported. Google retired Assistant from Android phones in September 2026 in favour of Gemini, and an official integration would mean opening this gateway to the Internet.
+
+### 7. Administration
 
 Set `ADMIN_API_KEY` in `.env`, different from `API_KEY`, then run `docker compose up -d --force-recreate api`. The page opens from **Administration**, at the bottom of the screen.
 

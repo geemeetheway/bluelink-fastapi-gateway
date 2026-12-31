@@ -4,6 +4,7 @@ import { getLatestStatus, refreshStatus } from "../api/gateway";
 import { useCommand } from "../hooks/useCommand";
 import { usePullDown } from "../hooks/usePullDown";
 import { useSettings } from "../hooks/useSettings";
+import { canListen } from "../hooks/useSpeech";
 import { useRoute } from "../hooks/useTab";
 import type { Vehicle, VehicleStatus } from "../types";
 import { AutomationScreen } from "./AutomationScreen";
@@ -17,6 +18,7 @@ import { TabBar } from "./TabBar";
 import { TripPanel } from "./TripPanel";
 import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
+import { VoicePanel } from "./VoicePanel";
 import { WakeIndicator } from "./WakeIndicator";
 
 interface Props {
@@ -80,6 +82,13 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
           {canRead && (
             <div className="controls">
               <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
+              {canListen && (
+                <VoicePanel
+                  vehicleId={vehicle.id}
+                  command={command}
+                  onDone={() => void refresh(false)}
+                />
+              )}
               <ClimatePanel on={status?.climate_on ?? null} command={command} />
               <ChargePanel status={status} command={command} />
               <TripPanel

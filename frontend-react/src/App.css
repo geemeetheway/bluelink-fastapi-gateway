@@ -618,6 +618,21 @@ fieldset:disabled :is(.choices, .toggles, .chips) label {
   gap: 0.375rem;
 }
 
+.heard {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.spoken {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.spoken .lucide {
+  margin-top: 0.1rem;
+  color: var(--accent);
+}
+
 .verdict {
   display: flex;
   gap: 0.75rem;

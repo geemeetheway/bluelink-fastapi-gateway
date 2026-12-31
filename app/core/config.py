@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     # Clé de l'administration, différente de API_KEY. Elle ne commande pas la voiture.
     ADMIN_API_KEY: SecretStr | None = None
 
+    # Clé des raccourcis vocaux : lire, verrouiller et climatiser. Jamais déverrouiller.
+    ASSIST_API_KEY: SecretStr | None = None
+
+    # Clé du widget : lecture seulement.
+    READ_API_KEY: SecretStr | None = None
+
     # Page React compilée, servie à la racine si ce dossier existe.
     WEB_DIR: Path = Path("frontend-react/dist")
 
