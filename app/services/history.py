@@ -5,11 +5,11 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.core.config import settings
 from app.db.models.history import DailyDriving
@@ -49,6 +49,11 @@ def local_zone() -> ZoneInfo:
 
 def local_today() -> date:
     return datetime.now(local_zone()).date()
+
+
+def local_midnight(day: date) -> datetime:
+    """Début de la journée locale, en UTC et sans fuseau, comme les relevés."""
+    return datetime.combine(day, time(), local_zone()).astimezone(UTC).replace(tzinfo=None)
 
 
 def last_place(
@@ -144,32 +149,53 @@ def is_home(
     return distance_km(*here, *home) <= HOME_RADIUS_KM
 
 
-def charge_history(
-    db: Session, vehicle_id: int, config: VehicleConfig, days: int
-) -> ChargeHistory:
-    since = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
+def charge_sessions(
+    db: Session, vehicle_id: int, config: VehicleConfig, first: date
+) -> list[ChargeSession]:
+    """Séances terminées depuis cette date locale, de la plus récente à la plus ancienne."""
+    start = local_midnight(first)
     readings = db.scalars(
         select(VehicleStatus)
-        .where(VehicleStatus.vehicle_id == vehicle_id, VehicleStatus.timestamp >= since)
+        .where(
+            VehicleStatus.vehicle_id == vehicle_id,
+            # Une recharge peut avoir commencé la veille.
+            VehicleStatus.timestamp >= start - timedelta(days=2),
+        )
+        .options(defer(VehicleStatus.raw_payload))
         .order_by(VehicleStatus.timestamp)
     )
     sessions = find_sessions(list(readings), config)[::-1]
+    return [s for s in sessions if s.ended_at.replace(tzinfo=None) >= start]
 
+
+def charge_history(
+    db: Session, vehicle_id: int, config: VehicleConfig, days: int
+) -> ChargeHistory:
+    first = local_today() - timedelta(days=days)
+    # Les mois sont complets, même si la période commence au milieu de l'un d'eux.
+    sessions = charge_sessions(db, vehicle_id, config, first.replace(day=1))
+    start = local_midnight(first)
+    return ChargeHistory(
+        sessions=[s for s in sessions if s.ended_at.replace(tzinfo=None) >= start],
+        months=charge_months(sessions),
+    )
+
+
+def charge_months(sessions: list[ChargeSession]) -> list[ChargeMonth]:
     months: dict[str, list[ChargeSession]] = defaultdict(list)
     for session in sessions:
         months[session.ended_at.astimezone(local_zone()).strftime("%Y-%m")].append(session)
-    return ChargeHistory(
-        sessions=sessions,
-        months=[
-            ChargeMonth(
-                month=month,
-                sessions=len(items),
-                energy_kwh=round(sum(s.energy_kwh for s in items), 1),
-                cost=round(sum(s.cost or 0 for s in items), 2),
-            )
-            for month, items in months.items()
-        ],
-    )
+    return [
+        ChargeMonth(
+            month=month,
+            sessions=len(items),
+            energy_kwh=round(sum(s.energy_kwh for s in items), 1),
+            cost=round(sum(s.cost or 0 for s in items), 2),
+            public_sessions=sum(s.at_home is False for s in items),
+            public_energy_kwh=round(sum(s.energy_kwh for s in items if s.at_home is False), 1),
+        )
+        for month, items in months.items()
+    ]
 
 
 # ----------------------------------------------------------------------
@@ -224,23 +250,13 @@ def fill_temperatures(
 
 
 def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionHistory:
-    since = local_today() - timedelta(days=days)
-    rows = list(
-        db.scalars(
-            select(DailyDriving)
-            .where(
-                DailyDriving.vehicle_id == vehicle_id,
-                DailyDriving.day >= since,
-                DailyDriving.distance_km >= MIN_DISTANCE_KM,
-                DailyDriving.energy_kwh > 0,
-            )
-            .order_by(DailyDriving.day)
-        )
-    )
+    rows = driving_days(db, vehicle_id, local_today() - timedelta(days=days))
+    # Une journée très courte compte dans les totaux, mais fausserait le graphique.
+    typical = [r for r in rows if r.distance_km >= MIN_DISTANCE_KM]
     bands = []
     for low, high, label in TEMPERATURE_BANDS:
         inside = [
-            r for r in rows if r.temperature_c is not None and low <= r.temperature_c < high
+            r for r in typical if r.temperature_c is not None and low <= r.temperature_c < high
         ]
         if inside:
             bands.append(
@@ -263,9 +279,24 @@ def consumption_history(db: Session, vehicle_id: int, days: int) -> ConsumptionH
                 per_100_km=per_100_km([r]),
                 temperature_c=r.temperature_c,
             )
-            for r in rows
+            for r in typical
         ],
         bands=bands,
+    )
+
+
+def driving_days(db: Session, vehicle_id: int, first: date) -> list[DailyDriving]:
+    return list(
+        db.scalars(
+            select(DailyDriving)
+            .where(
+                DailyDriving.vehicle_id == vehicle_id,
+                DailyDriving.day >= first,
+                DailyDriving.distance_km > 0,
+                DailyDriving.energy_kwh > 0,
+            )
+            .order_by(DailyDriving.day)
+        )
     )
 
 

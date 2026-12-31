@@ -24,7 +24,14 @@ from app.db.models.history import Event
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import VehicleConfig
-from app.services import history, notifications, vehicle_settings, vehicles, weather
+from app.services import (
+    history,
+    notifications,
+    reports,
+    vehicle_settings,
+    vehicles,
+    weather,
+)
 from app.services.telematics.base import (
     Command,
     CommandState,
@@ -39,6 +46,9 @@ PREHEAT_WINDOW = timedelta(minutes=10)
 LOW_BATTERY_COOLDOWN = timedelta(hours=6)
 # Réveiller la voiture use sa batterie 12 V.
 MAX_WAKES_PER_DAY = 8
+# Si l'ordinateur était éteint le 1er, le rapport part dans les jours suivants.
+REPORT_HOUR = 8
+REPORT_LAST_DAY = 7
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
 
@@ -65,6 +75,7 @@ class Automations:
     # ------------------------------------------------------------------
     def every_minute(self) -> None:
         """Règles liées à l'heure."""
+        self._monthly_report()
         if not self._session_alive():
             return
         self._preheat()
@@ -174,6 +185,23 @@ class Automations:
             ),
             reason,
         )
+
+    def _monthly_report(self) -> None:
+        local = self.now.astimezone(history.local_zone())
+        month = reports.first_of_month(local.date(), 1).strftime("%Y-%m")
+        if (
+            not self.config.monthly_report
+            or local.day > REPORT_LAST_DAY
+            or local.hour < REPORT_HOUR
+            or self.state.get("report_month") == month
+        ):
+            return
+        self._remember(report_month=month)
+        for report in reports.monthly_reports(
+            self.db, self.vehicle.id, self.config, 2, local.date()
+        ):
+            if report.month == month:
+                self._log("action", reports.summary(report))
 
     def _outside_temperature(self, latest: VehicleStatus | None) -> float | None:
         place = history.last_place(latest, self.config)

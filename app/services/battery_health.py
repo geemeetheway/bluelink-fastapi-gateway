@@ -14,7 +14,7 @@ from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.db.models.history import DailyDriving
 from app.db.models.vehicle_status import VehicleStatus
@@ -44,6 +44,7 @@ def battery_health(
                 VehicleStatus.battery_level.is_not(None),
                 VehicleStatus.odometer_km.is_not(None),
             )
+            .options(defer(VehicleStatus.raw_payload))
             .order_by(VehicleStatus.timestamp)
         )
     )

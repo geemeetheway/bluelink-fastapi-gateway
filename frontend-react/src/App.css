@@ -947,7 +947,7 @@ table {
   border-top: 1px solid var(--line);
 }
 
-thead th {
+thead :is(th, td) {
   padding-top: 0;
   font-size: 0.9375rem;
   color: var(--muted);
@@ -1037,6 +1037,36 @@ td {
   justify-self: end;
   font-size: 0.9375rem;
   color: var(--muted);
+}
+
+.month-nav {
+  display: grid;
+  grid-template-columns: var(--target) 1fr var(--target);
+  align-items: center;
+  text-align: center;
+}
+
+.month-nav button {
+  padding: 0;
+}
+
+.flag {
+  display: flex;
+  gap: 0.6rem;
+  color: var(--warn);
+}
+
+.report-settings {
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+}
+
+.report-settings h3 {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-top: 0;
 }
 
 .trip-day h3 {

@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models.history import DailyDriving
@@ -63,13 +62,5 @@ def estimate(db: Session, vehicle_id: int, distance_km: float) -> TripEstimate:
 
 def _driving_days(db: Session, vehicle_id: int) -> list[DailyDriving]:
     since = history.local_today() - timedelta(days=HISTORY_DAYS)
-    return list(
-        db.scalars(
-            select(DailyDriving).where(
-                DailyDriving.vehicle_id == vehicle_id,
-                DailyDriving.day >= since,
-                DailyDriving.distance_km >= history.MIN_DISTANCE_KM,
-                DailyDriving.energy_kwh > 0,
-            )
-        )
-    )
+    rows = history.driving_days(db, vehicle_id, since)
+    return [row for row in rows if row.distance_km >= history.MIN_DISTANCE_KM]

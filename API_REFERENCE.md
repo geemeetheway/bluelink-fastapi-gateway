@@ -52,6 +52,7 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 | `GET /vehicles/{id}/history/consumption?days=90` | Consumption per day and by temperature |
 | `GET /vehicles/{id}/history/battery?days=730` | Estimated battery capacity per month |
 | `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
+| `GET /vehicles/{id}/reports?months=13` | One report per month, newest first |
 | `GET /vehicles/{id}/trips?days=90` | Trips deduced from the odometer, newest first |
 | `GET /vehicles/{id}/trips/export?days=730` | The same as CSV, for a French Excel: `;` and decimal comma |
 | `DELETE /vehicles/{id}/trips/{trip_id}` | Erase one trip and the position where it ended |

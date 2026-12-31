@@ -48,10 +48,13 @@ This protects a gateway used at home by one person. **Anyone with the key can un
 
 ## Personal Data
 
-The database keeps the car's positions, which reveal where you live and your habits. It stays on your computer. Two things leave it, only if you turn them on:
+The database keeps the car's positions, which reveal where you live and your habits. It stays on your computer. Three things leave it, only if you turn them on or ask for them:
 
 - the position rounded to about 10 km, sent to Open-Meteo for the weather;
-- alerts, encrypted for your device, through its browser's push service (Google for Chrome).
+- alerts, encrypted for your device, through its browser's push service (Google for Chrome);
+- the area shown on the trip map, since its images are requested from OpenStreetMap by your browser.
+
+Erase one trip or all of them from **Historique → Trajets**, or set how long positions are kept. This also removes them from the stored readings, together with Hyundai's raw answer. Database backups you made yourself are not touched.
 
 `data/push_key.pem` identifies this server to that service. It is ignored by Git and readable by its owner only.
 

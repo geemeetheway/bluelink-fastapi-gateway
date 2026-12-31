@@ -93,8 +93,9 @@ def test_consumption_by_temperature(client, session_factory, monkeypatch):
         history.save_daily(db, vehicle, stats)  # une deuxième lecture ne double rien
         history.fill_temperatures(db, vehicle, 46.8, -71.2, today)
     data = client.get(f"/vehicles/{vehicle}/history/consumption").json()
-    assert data["distance_km"] == 150
-    assert data["per_100_km"] == 20
+    assert data["distance_km"] == 152  # comme l'odomètre, courtes journées comprises
+    assert data["per_100_km"] == 20.4
+    assert len(data["days"]) == 2  # mais pas dans le graphique
     assert [(b["label"], b["per_100_km"]) for b in data["bands"]] == [
         ("Sous −10 °C", 28),
         ("10 à 20 °C", 16),
@@ -133,7 +134,7 @@ def test_demo_car_has_a_history(client):
     car = client.post("/bluelink/vehicles/import").json()[0]["id"]
     charges = client.get(f"/vehicles/{car}/history/charges").json()
     assert charges["sessions"]
-    assert sum(m["sessions"] for m in charges["months"]) == len(charges["sessions"])
+    assert sum(m["sessions"] for m in charges["months"]) >= len(charges["sessions"])
     count = len(client.get(f"/vehicles/{car}/history/consumption").json()["days"])
     client.post("/bluelink/vehicles/import")
     assert len(client.get(f"/vehicles/{car}/history/consumption").json()["days"]) == count

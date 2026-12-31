@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -70,11 +70,10 @@ def list_trips(
     db: Session, vehicle_id: int, config: VehicleConfig, days: int
 ) -> list[TripRead]:
     """Du plus récent au plus ancien."""
-    first = history.local_today() - timedelta(days=days)
-    since = datetime.combine(first, time(), history.local_zone()).astimezone(UTC)
+    since = history.local_midnight(history.local_today() - timedelta(days=days))
     rows = db.scalars(
         select(Trip)
-        .where(Trip.vehicle_id == vehicle_id, Trip.arrived_at >= since.replace(tzinfo=None))
+        .where(Trip.vehicle_id == vehicle_id, Trip.arrived_at >= since)
         .order_by(Trip.arrived_at.desc())
     )
     return [_read(row, config) for row in rows]
@@ -138,9 +137,7 @@ def forget_old_positions(
     """Applique la durée de conservation : les distances restent, pas les lieux."""
     if config.position_days is None:
         return
-    first_kept = today - timedelta(days=config.position_days)
-    limit = datetime.combine(first_kept, time(), history.local_zone())
-    limit = limit.astimezone(UTC).replace(tzinfo=None)
+    limit = history.local_midnight(today - timedelta(days=config.position_days))
     _erase_positions(
         db, config, VehicleStatus.vehicle_id == vehicle_id, VehicleStatus.timestamp < limit
     )

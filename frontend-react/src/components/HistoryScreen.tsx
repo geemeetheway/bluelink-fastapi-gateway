@@ -3,6 +3,7 @@ import type { Settings } from "../hooks/useSettings";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
+import { ReportSection } from "./history/ReportSection";
 import { TripsSection } from "./history/TripsSection";
 
 interface Props {
@@ -16,6 +17,7 @@ const SECTIONS = [
   { id: "trajets", label: "Trajets", periods: true },
   { id: "consommation", label: "Consommation", periods: true },
   { id: "batterie", label: "Batterie", periods: false },
+  { id: "rapport", label: "Rapport", periods: false },
 ];
 
 const PERIODS = [
@@ -84,6 +86,7 @@ export function HistoryScreen({ vehicleId, settings, section }: Props) {
         />
       )}
       {current.id === "batterie" && <BatterySection vehicleId={vehicleId} />}
+      {current.id === "rapport" && <ReportSection vehicleId={vehicleId} settings={settings} />}
     </div>
   );
 }

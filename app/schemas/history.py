@@ -64,6 +64,10 @@ class VehicleConfig(BaseModel):
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
+    # Voiture à essence qui sert de comparaison
+    gas_l_per_100_km: float | None = Field(None, gt=0, le=50)
+    gas_price: float | None = Field(None, gt=0, le=10, description="En dollars par litre.")
+    monthly_report: bool = Field(False, description="Envoyer le rapport le 1er du mois.")
     position_days: int | None = Field(
         None, ge=1, le=3650, description="Conservation des positions. Nul : sans limite."
     )
@@ -91,7 +95,9 @@ class ChargeMonth(BaseModel):
     month: str
     sessions: int
     energy_kwh: float
-    cost: float
+    cost: float = Field(description="Sans les bornes publiques, dont le prix est inconnu.")
+    public_sessions: int
+    public_energy_kwh: float
 
 
 class ChargeHistory(BaseModel):
@@ -120,6 +126,19 @@ class ConsumptionHistory(BaseModel):
     per_100_km: float | None
     days: list[ConsumptionDay]
     bands: list[ConsumptionBand]
+
+
+class MonthlyReport(BaseModel):
+    month: str
+    complete: bool = Field(description="Faux pour le mois en cours.")
+    distance_km: float
+    per_100_km: float | None
+    charged_kwh: float
+    cost: float = Field(description="Sans les bornes publiques, dont le prix est inconnu.")
+    public_sessions: int
+    public_energy_kwh: float
+    gas_cost: float | None = Field(description="Ce qu'aurait coûté l'essence.")
+    savings: float | None
 
 
 class BatteryMonth(BaseModel):

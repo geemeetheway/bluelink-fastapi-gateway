@@ -77,6 +77,10 @@ export interface VehicleConfig {
   alert_charge_stopped: boolean;
   destinations: Destination[];
   reserve_percent: number;
+  /** Voiture à essence comparée; null = non précisé */
+  gas_l_per_100_km: number | null;
+  gas_price: number | null;
+  monthly_report: boolean;
   /** null = positions gardées sans limite */
   position_days: number | null;
 }
@@ -120,6 +124,21 @@ export interface ConsumptionHistory {
   per_100_km: number | null;
   days: { day: string; temperature_c: number | null }[];
   bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
+}
+
+export interface MonthlyReport {
+  /** AAAA-MM */
+  month: string;
+  complete: boolean;
+  distance_km: number;
+  per_100_km: number | null;
+  charged_kwh: number;
+  /** Sans les bornes publiques */
+  cost: number;
+  public_sessions: number;
+  public_energy_kwh: number;
+  gas_cost: number | null;
+  savings: number | null;
 }
 
 /** Latitude, longitude */

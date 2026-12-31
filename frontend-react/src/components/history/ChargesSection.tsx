@@ -24,8 +24,8 @@ export function ChargesSection({ vehicleId, days, homeKnown }: Props) {
 function Charges({ charges, homeKnown }: { charges: ChargeHistory; homeKnown: boolean }) {
   const [showAll, setShowAll] = useState(false);
   const { months, sessions } = charges;
-  const cost = months.reduce((sum, month) => sum + month.cost, 0);
-  const energy = months.reduce((sum, month) => sum + month.energy_kwh, 0);
+  const cost = sessions.reduce((sum, session) => sum + (session.cost ?? 0), 0);
+  const energy = sessions.reduce((sum, session) => sum + session.energy_kwh, 0);
   const visible = showAll ? sessions : sessions.slice(0, FIRST_SESSIONS);
 
   return (

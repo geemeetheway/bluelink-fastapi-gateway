@@ -3,6 +3,7 @@ import type {
   ChargeHistory,
   ConsumptionHistory,
   JournalEvent,
+  MonthlyReport,
   Trip,
   TripEstimate,
   VehicleConfig,
@@ -24,6 +25,9 @@ export const getConsumption = async (id: number, days: number) =>
 
 export const getBattery = async (id: number) =>
   (await client.get<BatteryHealth>(`${vehicle(id)}/history/battery`)).data;
+
+export const getReports = async (id: number) =>
+  (await client.get<MonthlyReport[]>(`${vehicle(id)}/reports`)).data;
 
 export const getTrips = async (id: number, days: number) =>
   (await client.get<Trip[]>(`${vehicle(id)}/trips`, { params: { days } })).data;

@@ -13,6 +13,7 @@ from app.schemas.history import (
     ChargeHistory,
     ConsumptionHistory,
     EventRead,
+    MonthlyReport,
     PushEndpoint,
     PushSubscriptionCreate,
     TripEstimate,
@@ -23,6 +24,7 @@ from app.services import (
     battery_health,
     history,
     notifications,
+    reports,
     trip_estimate,
     trips,
     vehicle_settings,
@@ -61,6 +63,18 @@ def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 def battery(vehicle: ExistingVehicle, db: Db, days: Days = 730):
     config = vehicle_settings.get_config(db, vehicle.id)
     return battery_health.battery_health(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/reports",
+    response_model=list[MonthlyReport],
+    summary="Rapports mensuels, du plus récent au plus ancien",
+)
+def monthly_reports(
+    vehicle: ExistingVehicle, db: Db, months: Annotated[int, Query(ge=1, le=36)] = 13
+):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return reports.monthly_reports(db, vehicle.id, config, months, history.local_today())
 
 
 @router.get(
