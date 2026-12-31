@@ -54,6 +54,10 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 
 It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried out: it answers `needs_confirmation: true`. When in doubt, it does nothing and asks to repeat.
 
+## Widget
+
+`GET /widget` returns the last stored status: `name`, `battery_level`, `range_km`, `doors_locked`, `is_charging` and `read_at`. It makes no call to Hyundai, and accepts `API_KEY`, `ASSIST_API_KEY` or `READ_API_KEY`. The last one opens no other route.
+
 ## History, settings and alerts
 
 | Route | Purpose |

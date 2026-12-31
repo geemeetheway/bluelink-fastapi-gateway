@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Widget auto</string>
+    <string name="widget_name">Batterie et portes</string>
+    <string name="refresh">Actualiser</string>
+    <string name="setup">Touche ici pour configurer</string>
+    <string name="updating">Mise à jour</string>
+
+    <string name="setup_title">Relier le widget à ton serveur</string>
+    <string name="setup_url">Adresse de la page</string>
+    <string name="setup_url_hint">https://mon-pc.exemple.ts.net</string>
+    <string name="setup_key">Clé de lecture (READ_API_KEY)</string>
+    <string name="setup_note">Tailscale doit être actif sur ce téléphone. Cette clé peut seulement lire la batterie et les portes.</string>
+    <string name="setup_save">Vérifier et enregistrer</string>
+    <string name="setup_checking">Vérification</string>
+
+    <!-- Les mêmes couleurs que la page -->
+    <color name="ground">#06182b</color>
+    <color name="surface">#0c2540</color>
+    <color name="control">#15365a</color>
+    <color name="text">#f1f7fc</color>
+    <color name="muted">#a8c0d8</color>
+    <color name="accent">#7cd0f0</color>
+    <color name="on_accent">#04203a</color>
+    <color name="warn">#ffc95c</color>
+    <color name="error">#ff9c8f</color>
+
+    <style name="Setup" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+    </style>
+</resources>

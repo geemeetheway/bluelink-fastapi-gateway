@@ -41,6 +41,7 @@ Current state:
 - Every route except `/api/v1/health` requires the `X-API-Key` header.
 - Routes under `/api/v1/admin` require `ADMIN_API_KEY`, which does not command the car.
 - `ASSIST_API_KEY`, meant for phone shortcuts, only opens `/assistant/say`: read, lock and climate, never unlock.
+- `READ_API_KEY`, meant for the widget, only opens `/widget`: battery, range and doors, without the position.
 - If two keys are identical, everything answers 503.
 - Without an `API_KEY` of at least 16 characters, those routes answer 503.
 - Docker publishes the API and the database on `127.0.0.1` only.

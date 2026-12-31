@@ -23,6 +23,7 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Monthly report: distance, energy, cost, previous month, and savings compared with a gas car of your choice
 - Automations, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Voice commands in French, from the page or from a home screen shortcut; unlocking always needs a tap
+- Android home screen widget, with a key that can only read
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
 - Administration page with dashboards: health, activity, car, full journal, data export and retention
@@ -126,6 +127,8 @@ These rules are tested against a simulated car, not yet on a real one.
 - Timeout: two minutes, since the answer waits for the car
 
 The answer is `{"ok": true, "message": "..."}`. This key can read, lock and control the climate. It cannot unlock.
+
+**A widget** for Android shows the battery, range and doors on the home screen: see [android/README.md](android/README.md).
 
 **"Hey Google"** is not supported. Google retired Assistant from Android phones in September 2026 in favour of Gemini, and an official integration would mean opening this gateway to the Internet.
 

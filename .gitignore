@@ -13,3 +13,5 @@ data/
 .idea/
 .vscode/
 *Zone.Identifier
+# Widget compilé, et la clé qui le signe
+android/build/

@@ -8,6 +8,7 @@ from app.api.v1 import (
     routes_health,
     routes_history,
     routes_vehicles,
+    routes_widget,
 )
 from app.core.security import require_admin_key, require_api_key, require_key
 
@@ -28,6 +29,11 @@ api_router.include_router(
     routes_assistant.router,
     tags=["assistant"],
     dependencies=[Depends(require_key("API_KEY", "ASSIST_API_KEY"))],
+)
+api_router.include_router(
+    routes_widget.router,
+    tags=["widget"],
+    dependencies=[Depends(require_key("API_KEY", "ASSIST_API_KEY", "READ_API_KEY"))],
 )
 
 # Et l'administration, sa propre clé

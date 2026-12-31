@@ -50,3 +50,14 @@ class VehicleStatusRead(BaseModel):
     longitude: float | None = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class WidgetRead(BaseModel):
+    """Ni position, ni numéro de série : cette réponse sort d'une clé très limitée."""
+
+    name: str
+    battery_level: int | None
+    range_km: float | None
+    doors_locked: bool | None
+    is_charging: bool | None
+    read_at: UtcDatetime

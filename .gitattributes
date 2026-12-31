@@ -1,0 +1,2 @@
+# Sous Windows, une fin de ligne CRLF empêcherait ce script de fonctionner dans Docker
+*.sh text eol=lf
