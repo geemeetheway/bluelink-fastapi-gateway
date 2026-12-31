@@ -14,6 +14,7 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 
 - Sign-in with Hyundai's verification code (email or text message); the session survives restarts
 - Status history, with an automatic read every 30 minutes that does not wake the car
+- Live read on demand: pull the page down on a touch screen, or use the button
 - Commands with follow-up until the car confirms them
 - API key required on every route except the health check
 - React dashboard, with a confirmation step before unlocking

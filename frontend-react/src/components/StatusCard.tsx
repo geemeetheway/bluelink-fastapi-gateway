@@ -2,7 +2,7 @@ import type { VehicleStatus } from "../types";
 
 interface Props {
   status: VehicleStatus | null;
-  connected: boolean;
+  canRead: boolean;
   /** Lecture en cours, s'il y en a une */
   reading: "server" | "car" | null;
   onRefresh: (wakeCar: boolean) => void;
@@ -29,8 +29,8 @@ function chargeState(status: VehicleStatus) {
   return either(status.is_plugged, "Branchée, en attente", "Débranchée");
 }
 
-export function StatusCard({ status, connected, reading, onRefresh }: Props) {
-  const disabled = !connected || reading !== null;
+export function StatusCard({ status, canRead, reading, onRefresh }: Props) {
+  const disabled = !canRead || reading !== null;
 
   return (
     <section className="card">
@@ -50,6 +50,12 @@ export function StatusCard({ status, connected, reading, onRefresh }: Props) {
           </button>
         </div>
       </div>
+
+      {canRead && (
+        <p className="muted touch-only">
+          Tire la page vers le bas pour obtenir l'état actuel de la voiture.
+        </p>
+      )}
 
       {!status && <p className="muted">Aucun état enregistré pour l'instant.</p>}
 

@@ -6,6 +6,12 @@
   background: #0f172a;
 }
 
+html,
+body {
+  /* Le geste « tirer vers le bas » interroge la voiture au lieu de recharger la page */
+  overscroll-behavior-y: contain;
+}
+
 body {
   margin: 0;
 }

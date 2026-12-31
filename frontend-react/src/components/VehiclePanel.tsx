@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { errorMessage } from "../api/client";
 import { getLatestStatus, refreshStatus } from "../api/gateway";
+import { usePullDown } from "../hooks/usePullDown";
 import type { Vehicle, VehicleStatus } from "../types";
 import { CommandsCard } from "./CommandsCard";
 import { StatusCard } from "./StatusCard";
+import { WakeIndicator } from "./WakeIndicator";
 
 interface Props {
   vehicle: Vehicle;
@@ -40,16 +42,20 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
     }
   }
 
+  const canRead = connected && vehicle.external_id !== null;
+  const distance = usePullDown(canRead && reading === null, () => void refresh(true));
+
   return (
     <>
+      <WakeIndicator distance={distance} waking={reading === "car"} />
       {error && <p className="error card">{error}</p>}
       <StatusCard
         status={status}
-        connected={connected}
+        canRead={canRead}
         reading={reading}
         onRefresh={(wakeCar) => void refresh(wakeCar)}
       />
-      {connected && vehicle.external_id && (
+      {canRead && (
         <CommandsCard
           vehicleId={vehicle.id}
           status={status}
