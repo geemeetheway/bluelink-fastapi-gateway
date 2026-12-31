@@ -24,6 +24,7 @@ It reads the car's status (battery, range, doors, charging, location), keeps a h
 - Automations, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
+- Administration page with dashboards: health, activity, car, full journal, data export and retention
 - React dashboard, with a confirmation step before unlocking
 
 Not available through Bluelink Canada in this library: windows, charge port door, hazard lights and horn.
@@ -111,6 +112,17 @@ The car never talks to your computer directly, even when it is parked next to it
 - **Weather** is optional. It sends the car's position, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0).
 
 These rules are tested against a simulated car, not yet on a real one.
+
+### 6. Administration
+
+Set `ADMIN_API_KEY` in `.env`, different from `API_KEY`, then run `docker compose up -d --force-recreate api`. The page opens from **Administration**, at the bottom of the screen.
+
+- **Santé** says whether everything works and, if not, why.
+- **Activité** and **Voiture** chart reads, wakes, commands, charging, cost, consumption and the 12 V battery.
+- **Journal** lists everything asked of Hyundai and everything done automatically, with filters.
+- **Gestion** renames, hides or deletes vehicles, removes alert devices, sets how long data is kept, and downloads everything as a ZIP file.
+
+The two keys never replace each other: the everyday key, kept on a phone, cannot delete data, and the administration key cannot command the car. The page forgets its key when the tab is closed. By default, requests to Hyundai are kept 90 days, the journal of automations one year, and readings forever.
 
 ### Working on the dashboard
 

@@ -5,9 +5,12 @@ Centralisation des modèles SQLAlchemy pour qu'Alembic puisse les détecter.
 
 from app.db.base_class import Base  # noqa: F401
 from app.db.models.history import (  # noqa: F401
+    AppSettings,
     DailyDriving,
     Event,
+    Operation,
     PushSubscription,
+    Trip,
     VehicleSettings,
 )
 

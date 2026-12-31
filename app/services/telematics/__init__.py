@@ -8,6 +8,12 @@ from app.services.telematics.base import TelematicsProvider
 @lru_cache(maxsize=1)
 def get_provider() -> TelematicsProvider:
     """Fournisseur unique : la session Hyundai vit en mémoire dans ce processus."""
+    from app.services.operations import RecordingProvider
+
+    return RecordingProvider(_real_provider())
+
+
+def _real_provider() -> TelematicsProvider:
     if settings.BLUELINK_IMPL == "python":
         from app.services.telematics.hyundai import HyundaiProvider
 

@@ -39,6 +39,7 @@ The file `data/bluelink_session.json` holds the Hyundai session token. It gives 
 Current state:
 
 - Every route except `/api/v1/health` requires the `X-API-Key` header.
+- Routes under `/api/v1/admin` require `ADMIN_API_KEY`, which must be different. Neither key works in place of the other.
 - Without an `API_KEY` of at least 16 characters, those routes answer 503.
 - Docker publishes the API and the database on `127.0.0.1` only.
 

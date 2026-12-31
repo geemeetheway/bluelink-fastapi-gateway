@@ -6,11 +6,12 @@ Base SQLite en mémoire par défaut. Pour tester sur PostgreSQL :
 import os
 
 os.environ["API_KEY"] = "cle-de-test-assez-longue"
+os.environ["ADMIN_API_KEY"] = "cle-admin-de-test-longue"
 os.environ["BLUELINK_IMPL"] = "mock"
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -21,6 +22,7 @@ from app.services.telematics import get_provider
 from app.services.telematics.demo import DemoProvider
 
 API_HEADERS = {"X-API-Key": "cle-de-test-assez-longue"}
+ADMIN_HEADERS = {"X-API-Key": "cle-admin-de-test-longue"}
 
 
 @pytest.fixture
@@ -35,6 +37,11 @@ def session_factory():
             poolclass=StaticPool,
         )
     )
+    if not url:
+        # Comme PostgreSQL : clés étrangères vérifiées, suppressions en cascade.
+        event.listen(
+            engine, "connect", lambda c, _: c.execute("PRAGMA foreign_keys=ON").close()
+        )
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     yield sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

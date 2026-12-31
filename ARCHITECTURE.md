@@ -159,6 +159,8 @@ Design points:
 - When Hyundai refuses a sign-in, the session is dropped and nothing retries by itself, to avoid locking the account.
 - The automatic read uses Hyundai's cached status and never wakes the car.
 
+Every call goes through `RecordingProvider` (`app/services/operations.py`), a wrapper that writes the time, duration and result of each read, wake, command and sign-in to the `operations` table. The rest of the code does not log anything itself. If the log cannot be written, the command still goes through.
+
 # ⏱ Background task
 
 `app/services/sync.py` runs every minute inside the API process: timed rules first, then the periodic read. The rules live in `app/services/automations.py` and follow four principles:

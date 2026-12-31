@@ -3,7 +3,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
@@ -187,8 +187,10 @@ def push_key() -> dict[str, str]:
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Abonner cet appareil aux alertes",
 )
-def subscribe(payload: PushSubscriptionCreate, db: Db):
-    notifications.subscribe(db, payload)
+def subscribe(
+    payload: PushSubscriptionCreate, db: Db, user_agent: Annotated[str, Header()] = ""
+):
+    notifications.subscribe(db, payload, user_agent)
 
 
 @router.post(

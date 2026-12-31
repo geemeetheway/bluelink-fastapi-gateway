@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.models.history import PushSubscription
 from app.schemas.history import PushSubscriptionCreate
+from app.services.operations import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -43,14 +44,37 @@ def public_key() -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
 
-def subscribe(db: Session, data: PushSubscriptionCreate) -> None:
+def device_label(user_agent: str) -> str:
+    """« Chrome sur Android », à partir de ce que le navigateur annonce."""
+    browsers = (
+        ("Edg", "Edge"),
+        ("SamsungBrowser", "Samsung Internet"),
+        ("Firefox", "Firefox"),
+        ("Chrome", "Chrome"),
+        ("Safari", "Safari"),
+    )
+    systems = (
+        ("Android", "Android"),
+        ("iPhone", "iPhone"),
+        ("iPad", "iPad"),
+        ("Windows", "Windows"),
+        ("Macintosh", "Mac"),
+        ("Linux", "Linux"),
+    )
+    browser = next((name for mark, name in browsers if mark in user_agent), "Navigateur")
+    system = next((name for mark, name in systems if mark in user_agent), None)
+    return f"{browser} sur {system}" if system else browser
+
+
+def subscribe(db: Session, data: PushSubscriptionCreate, user_agent: str = "") -> None:
     row = db.scalars(
         select(PushSubscription).where(PushSubscription.endpoint == data.endpoint)
     ).first()
     if row is None:
-        row = PushSubscription(endpoint=data.endpoint)
+        row = PushSubscription(endpoint=data.endpoint, created_at=utcnow())
         db.add(row)
     row.p256dh, row.auth = data.keys.p256dh, data.keys.auth
+    row.label = device_label(user_agent)
     db.commit()
 
 
@@ -78,6 +102,8 @@ def notify(db: Session, title: str, body: str) -> int:
                 timeout=10,
             )
             sent += 1
+            row.last_sent_at = utcnow()
+            db.commit()
         except WebPushException as exc:
             gone = exc.response is not None and exc.response.status_code in (404, 410)
             if gone:

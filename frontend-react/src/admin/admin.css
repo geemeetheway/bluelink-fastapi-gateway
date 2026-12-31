@@ -1,0 +1,356 @@
+.admin {
+  /* Bleu et corail validés sur ce fond, daltonisme compris */
+  --chart: #4aa8d0;
+  --chart-failed: #e8705f;
+  max-width: 80rem;
+}
+
+.back {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: var(--target);
+}
+
+.admin-body,
+.admin-screen {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.admin-screen {
+  gap: 2rem;
+  align-content: start;
+}
+
+.admin-screen section {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.admin .subtabs a {
+  gap: 0.55rem;
+}
+
+/* --- Santé --- */
+.admin-screen .health {
+  --state: var(--active);
+  display: flex;
+  gap: 1rem;
+}
+
+.health[data-verdict="warn"] {
+  --state: var(--warn);
+}
+
+.health[data-verdict="down"] {
+  --state: var(--error);
+}
+
+.health > .lucide {
+  width: 3rem;
+  height: 3rem;
+  color: var(--state);
+}
+
+.health h2 {
+  font-size: 2.25rem;
+  line-height: 3rem;
+  letter-spacing: -0.02em;
+}
+
+.health p {
+  max-width: 60ch;
+}
+
+/* --- Graphiques --- */
+.dashboard {
+  display: grid;
+  gap: 1.5rem;
+  transition: opacity 160ms ease-out;
+}
+
+.dashboard[data-stale="true"] {
+  opacity: 0.55;
+}
+
+.choices.periods {
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  max-width: 27rem;
+}
+
+.charts {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.chart {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 1.125rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.chart figcaption h3 {
+  margin: 0;
+}
+
+.chart figcaption strong {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.legend {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.key {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--chart);
+  border-radius: 2px;
+}
+
+.key.failed {
+  margin-left: 0.75rem;
+  background: var(--chart-failed);
+}
+
+.chart-frame {
+  position: relative;
+  min-width: 0;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.chart .grid line {
+  stroke: var(--line);
+}
+
+.chart text {
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  fill: var(--muted);
+}
+
+.chart .mark {
+  fill: var(--chart);
+}
+
+.chart .mark.failed {
+  fill: var(--chart-failed);
+}
+
+.chart .active .mark {
+  filter: brightness(1.25);
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--chart);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart .dot {
+  fill: var(--chart);
+  stroke: var(--surface);
+  stroke-width: 2px;
+}
+
+.chart .cursor {
+  stroke: var(--muted);
+}
+
+.tooltip {
+  position: absolute;
+  bottom: calc(100% - 0.25rem);
+  z-index: 1;
+  display: grid;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transform: translateX(-50%);
+}
+
+.chart summary {
+  padding: 0.4rem 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.chart summary:hover {
+  color: var(--text);
+}
+
+.numbers {
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+/* --- Journal --- */
+.filters {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.filters input[type="date"] {
+  width: 10.5rem;
+}
+
+.entries,
+.managed {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entries li {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.entries time {
+  min-width: 4.25rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.entries time.long {
+  min-width: 8.5rem;
+}
+
+.entries .lucide {
+  margin-top: 0.1rem;
+  color: var(--active);
+}
+
+.entries [data-state="failed"] .lucide {
+  color: var(--error);
+}
+
+.entries [data-state="alert"] .lucide {
+  color: var(--warn);
+}
+
+.entries [data-state="unknown"] .lucide {
+  color: var(--muted);
+}
+
+.entries li > span {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.entries small {
+  display: block;
+  font-size: 0.875rem;
+}
+
+/* --- Gestion --- */
+.managed li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.managed .name {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.row-actions,
+.rename {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rename {
+  flex: 1;
+}
+
+.rename input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 0.875rem;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.admin .field select,
+.vehicle-select {
+  width: auto;
+}
+
+.vehicle-select {
+  justify-self: start;
+}
+
+@media (min-width: 46rem) {
+  .admin-body {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 3rem;
+  }
+
+  .admin .subtabs {
+    position: sticky;
+    top: 1rem;
+    flex-direction: column;
+    align-self: start;
+  }
+
+  .charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters {
+    grid-template-columns: repeat(3, auto);
+    gap: 0.75rem 2rem;
+    justify-content: start;
+  }
+
+  .filters .chips {
+    grid-column: 1 / -1;
+  }
+}

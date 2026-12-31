@@ -83,6 +83,38 @@ class Event(Base):
     message = Column(String, nullable=False)
 
 
+class Operation(Base):
+    """Une demande faite à Hyundai : lecture, réveil, commande ou connexion."""
+
+    __tablename__ = "operations"
+
+    id = Column(Integer, primary_key=True)
+    vehicle_id = Column(
+        Integer, ForeignKey("vehicles.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    # En UTC
+    at = Column(DateTime, nullable=False, index=True)
+    kind = Column(String(16), nullable=False)
+    name = Column(String(32), nullable=True)
+    # "manual" ou "auto"
+    source = Column(String(8), nullable=False)
+    # "success", "failed", "pending" ou "unknown"
+    result = Column(String(8), nullable=False)
+    duration_ms = Column(Integer, nullable=True)
+    error = Column(String, nullable=True)
+    # Suivi d'une commande en attente
+    action_id = Column(String, nullable=True, index=True)
+
+
+class AppSettings(Base):
+    """Réglages de l'administration. Une seule ligne, id = 1."""
+
+    __tablename__ = "app_settings"
+
+    id = Column(Integer, primary_key=True, autoincrement=False)
+    config = Column(Json, nullable=False, default=dict)
+
+
 class PushSubscription(Base):
     """Un appareil qui reçoit les alertes."""
 
@@ -92,3 +124,7 @@ class PushSubscription(Base):
     endpoint = Column(String, nullable=False, unique=True)
     p256dh = Column(String, nullable=False)
     auth = Column(String, nullable=False)
+    # Pour reconnaître l'appareil dans l'administration
+    label = Column(String(60), nullable=True)
+    created_at = Column(DateTime, nullable=True)
+    last_sent_at = Column(DateTime, nullable=True)

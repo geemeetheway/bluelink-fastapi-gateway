@@ -8,7 +8,7 @@ import type {
   TripEstimate,
   VehicleConfig,
 } from "../types";
-import { client } from "./client";
+import { client, downloadFrom } from "./client";
 
 const vehicle = (id: number) => `/vehicles/${id}`;
 
@@ -38,18 +38,7 @@ export const deleteTrip = (id: number, tripId: number) =>
 export const deleteAllTrips = (id: number) => client.delete(`${vehicle(id)}/trips`);
 
 export const exportTrips = (id: number) =>
-  download(`${vehicle(id)}/trips/export`, "trajets.csv");
-
-/** La clé d'accès voyage dans un en-tête : un simple lien ne suffirait pas. */
-async function download(url: string, filename: string): Promise<void> {
-  const { data } = await client.get<Blob>(url, { responseType: "blob" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(data);
-  link.download = filename;
-  link.click();
-  // Laisse au navigateur le temps de lire le fichier.
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-}
+  downloadFrom(client, `${vehicle(id)}/trips/export`, "trajets.csv");
 
 export const getTripEstimate = async (id: number, distanceKm: number) =>
   (

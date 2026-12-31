@@ -1,4 +1,4 @@
-import axios from "axios";
+import axios, { type AxiosInstance } from "axios";
 
 const STORAGE_KEY = "bluelink-api-key";
 
@@ -43,11 +43,30 @@ function forgetStoredKey() {
 const DEFAULT_BASE_URL = import.meta.env.DEV ? "http://localhost:8000/api/v1" : "/api/v1";
 
 // Le réveil de la voiture peut prendre plus d'une minute.
-export const client = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
-  timeout: 120_000,
-});
+export function createClient(): AxiosInstance {
+  return axios.create({
+    baseURL: import.meta.env.VITE_API_BASE_URL ?? DEFAULT_BASE_URL,
+    timeout: 120_000,
+  });
+}
+
+export const client = createClient();
 client.defaults.headers.common["X-API-Key"] = loadApiKey();
+
+/** La clé d'accès voyage dans un en-tête : un simple lien ne suffirait pas. */
+export async function downloadFrom(
+  source: AxiosInstance,
+  url: string,
+  filename: string,
+): Promise<void> {
+  const { data } = await source.get<Blob>(url, { responseType: "blob" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(data);
+  link.download = filename;
+  link.click();
+  // Laisse au navigateur le temps de lire le fichier.
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+}
 
 export function httpStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined;

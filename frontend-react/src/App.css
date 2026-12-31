@@ -111,6 +111,28 @@ button.danger:hover:enabled {
   background: var(--danger-hover);
 }
 
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: center;
+}
+
+a.quiet {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+a.quiet:hover {
+  color: var(--text);
+}
+
 button.quiet {
   justify-self: center;
   font-weight: 500;

@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     # Sans clé valide, toutes les routes protégées répondent 503.
     API_KEY: SecretStr | None = None
 
+    # Clé de l'administration, différente de API_KEY. Elle ne commande pas la voiture.
+    ADMIN_API_KEY: SecretStr | None = None
+
     # Page React compilée, servie à la racine si ce dossier existe.
     WEB_DIR: Path = Path("frontend-react/dist")
 

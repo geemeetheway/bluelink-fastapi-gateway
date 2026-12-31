@@ -1,4 +1,4 @@
-import { FlaskConical, KeyRound, LoaderCircle } from "lucide-react";
+import { FlaskConical, Gauge, KeyRound, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { clearApiKey, errorMessage, httpStatus, loadApiKey, saveApiKey } from "./api/client";
 import { getConnection, importVehicles, listVehicles } from "./api/gateway";
@@ -131,10 +131,16 @@ export default function App() {
         />
       )}
       {apiKey && (
-        <button type="button" className="quiet" onClick={forgetKey}>
-          <KeyRound />
-          Oublier la clé sur cet appareil
-        </button>
+        <footer className="foot">
+          <a className="quiet" href="#admin">
+            <Gauge />
+            Administration
+          </a>
+          <button type="button" className="quiet" onClick={forgetKey}>
+            <KeyRound />
+            Oublier la clé sur cet appareil
+          </button>
+        </footer>
       )}
     </main>
   );

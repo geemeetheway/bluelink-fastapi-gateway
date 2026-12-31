@@ -2,7 +2,7 @@
 
 Base URL (local): `http://localhost:8000/api/v1`. Interactive documentation: `http://localhost:8000/docs`.
 
-Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`.
+Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`. Routes under `/admin` require `ADMIN_API_KEY` instead.
 
 ## Connection to Hyundai
 
@@ -66,6 +66,23 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 | `POST /push/subscriptions/remove` | Unsubscribe a device |
 | `POST /push/test` | Send a test alert |
 
+## Administration
+
+| Route | Purpose |
+|---|---|
+| `GET /admin/health` | Verdict (`ok`, `warn`, `down`), the reasons, and recent errors |
+| `GET /admin/activity?days=30` | Reads, wakes and commands per day, with failures |
+| `GET /admin/vehicles/{id}/days?days=90` | Charging, cost, distance, consumption and 12 V battery per day |
+| `GET /admin/journal` | Requests and automations merged. Filters: `kind` (repeatable), `failed`, `since`, `until`; next page: `before` |
+| `GET /admin/vehicles` | Every vehicle, hidden ones included |
+| `PATCH /admin/vehicles/{id}` | `{"nickname": "...", "is_active": true}`, both optional |
+| `DELETE /admin/vehicles/{id}` | Delete a vehicle and all its data |
+| `GET /admin/devices`, `DELETE /admin/devices/{id}` | Devices that receive alerts |
+| `GET /admin/retention`, `PUT /admin/retention` | Days kept: `operations_days`, `events_days`, `readings_days`; `null` keeps everything |
+| `GET /admin/export` | All data as a ZIP of JSON files |
+
+No route returns a password, a PIN, a token or a full serial number.
+
 ## Errors
 
 Errors use `{"detail": "..."}`.
@@ -78,5 +95,5 @@ Errors use `{"detail": "..."}`.
 | 422 | Value out of range, wrong verification code, refused PIN, or unsupported command |
 | 429 | Hyundai limits requests, or another command is in progress |
 | 502 | Error or unexpected answer from Hyundai |
-| 503 | `API_KEY` or Bluelink credentials missing from `.env` |
+| 503 | `API_KEY`, `ADMIN_API_KEY` or Bluelink credentials missing from `.env` |
 | 504 | No answer from the car; a command may still have run, so check the status first |

@@ -7,15 +7,16 @@ import math
 import random
 from datetime import UTC, date, datetime, time, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from sqlalchemy.orm import Session
 
-from app.db.models.history import DailyDriving
+from app.db.models.history import DailyDriving, Operation
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.services import trips
 
 DAYS = 150
+OPERATION_DAYS = 30
 BATTERY_KWH = 77.4
 # Légère usure, pour que le suivi ait quelque chose à montrer
 REAL_KWH = 74.5
@@ -75,7 +76,43 @@ def seed(db: Session, vehicle: Vehicle) -> None:
         if level < 50:
             _charge(db, vehicle, day, round(level), 80, odometer, public)
             level = 80.0
+    _operations(db, vehicle, rng)
     db.commit()
+
+
+def _operations(db: Session, vehicle: Vehicle, rng: random.Random) -> None:
+    """Un mois de lectures et de commandes, avec quelques échecs."""
+    now = datetime.now(UTC).replace(tzinfo=None)
+    rows = []
+
+    def add(at: datetime, kind: str, duration: int, chance: float, **values) -> None:
+        failed = rng.random() < chance
+        rows.append(
+            {
+                "vehicle_id": vehicle.id,
+                "at": at,
+                "kind": kind,
+                "name": None,
+                "source": "auto",
+                "result": "failed" if failed else "success",
+                "duration_ms": duration,
+                "error": "La voiture ne répond pas." if failed else None,
+                **values,
+            }
+        )
+
+    for half_hour in range(48 * OPERATION_DAYS, 0, -1):
+        at = now - timedelta(minutes=30 * half_hour)
+        add(at, "read", rng.randint(600, 2400), 0.01)
+        if rng.random() < 0.05:
+            wake = rng.randint(14_000, 45_000)
+            add(at + timedelta(minutes=3), "wake", wake, 0.08, source="manual")
+        if rng.random() < 0.06:
+            name = rng.choice(("lock", "lock", "unlock", "climate_start", "charge_start"))
+            at += timedelta(minutes=7)
+            duration = rng.randint(9_000, 38_000)
+            add(at, "command", duration, 0.05, name=name, source="manual")
+    db.execute(insert(Operation), rows)
 
 
 def _outside(day: date, rng: random.Random) -> float:
@@ -96,6 +133,8 @@ def _reading(
         vehicle_id=vehicle.id,
         timestamp=at,
         battery_level=level,
+        # Baisse un peu quand l'auto a dormi au froid
+        battery_12v_level=80 + at.toordinal() * 7 % 13,
         odometer_km=odometer,
         doors_locked=True,
         climate_on=False,

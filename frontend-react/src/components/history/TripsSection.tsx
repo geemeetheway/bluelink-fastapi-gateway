@@ -5,6 +5,7 @@ import { deleteAllTrips, deleteTrip, exportTrips, getTrips } from "../../api/ins
 import { dayName, hour, oneDecimal, whole } from "../../format";
 import type { Settings } from "../../hooks/useSettings";
 import type { Trip } from "../../types";
+import { Confirm } from "../Confirm";
 import { ErrorMessage } from "../ErrorMessage";
 import { Loaded } from "./Loaded";
 
@@ -258,28 +259,5 @@ function TripRow({ trip, pressed, onShow, onDelete }: RowProps) {
         <Trash2 />
       </button>
     </>
-  );
-}
-
-interface ConfirmProps {
-  question: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}
-
-function Confirm({ question, onConfirm, onCancel }: ConfirmProps) {
-  return (
-    <div className="confirm-block">
-      <p className="confirm">{question}</p>
-      <div className="pair">
-        <button type="button" className="danger" onClick={onConfirm}>
-          <Trash2 />
-          Effacer
-        </button>
-        <button type="button" autoFocus onClick={onCancel}>
-          Annuler
-        </button>
-      </div>
-    </div>
   );
 }
