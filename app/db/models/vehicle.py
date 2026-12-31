@@ -1,7 +1,7 @@
 # app/db/models/vehicle.py
-from datetime import datetime
+from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, Column, DateTime, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, Integer, String, true
 from sqlalchemy.orm import relationship
 
 from app.db.base_class import Base
@@ -12,35 +12,21 @@ class Vehicle(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
-    # Identifiant externe (par ex. id BlueLink, ou id télémétrie)
+    # Identifiant chez Hyundai
     external_id = Column(String, index=True, nullable=True, unique=True)
-
-    # VIN du véhicule (facultatif, mais généralement unique)
     vin = Column(String(32), nullable=True, unique=True, index=True)
 
-    # Nom ou surnom donné au véhicule (ex.: "Ioniq 5 familiale")
+    # Surnom (ex. : "Ioniq 5 familiale")
     nickname = Column(String, nullable=True)
 
-    # Indique si le véhicule est actif dans le système
-    is_active = Column(
-        Boolean,
-        nullable=False,
-        default=True,
-        server_default="true",
-    )
-
-    # Date de création de l’enregistrement
+    is_active = Column(Boolean, nullable=False, default=True, server_default=true())
     created_at = Column(
-        DateTime,
-        nullable=False,
-        default=datetime.utcnow,
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
     )
 
-    # Relation avec les statuts télémétriques
-    # back_populates doit correspondre au "vehicle" défini dans VehicleStatus
     statuses = relationship(
         "VehicleStatus",
         back_populates="vehicle",
         cascade="all, delete-orphan",
-        lazy="selectin",
+        passive_deletes=True,
     )

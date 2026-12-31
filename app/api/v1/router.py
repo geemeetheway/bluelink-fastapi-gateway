@@ -1,16 +1,16 @@
-from fastapi import APIRouter
+# app/api/v1/router.py
+from fastapi import APIRouter, Depends
 
-from app.api.v1 import routes_vehicles
-from app.api.v1.routes_health import router as health_router
-from app.api.v1.routes_vehicles import router as vehicles_router
+from app.api.v1 import routes_bluelink, routes_health, routes_vehicles
+from app.core.security import require_api_key
 
-# Routeur global pour /api/v1
 api_router = APIRouter()
 
-# On monte les sous-routeurs.
-# ATTENTION :
-# - Ici on suppose que routes_health.py et routes_vehicles.py
-#   définissent chacun `router = APIRouter()` *sans* prefix.
-# - Les préfixes sont donc centralisés ici.
-api_router.include_router(health_router,            tags=["health"],    prefix="/health")
-api_router.include_router(routes_vehicles.router,   tags=["vehicles"],  prefix="")
+# Seule route publique
+api_router.include_router(routes_health.router, tags=["health"])
+
+# Tout le reste exige la clé d'API
+protected = APIRouter(dependencies=[Depends(require_api_key)])
+protected.include_router(routes_vehicles.router, tags=["vehicles"])
+protected.include_router(routes_bluelink.router, tags=["bluelink"])
+api_router.include_router(protected)

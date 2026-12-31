@@ -1,13 +1,13 @@
 # app/db/models/vehicle_status.py
-from datetime import datetime
-
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
     DateTime,
     Float,
     ForeignKey,
     Integer,
+    UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
@@ -16,10 +16,18 @@ from app.db.base_class import Base
 
 
 class VehicleStatus(Base):
+    """
+    État d'un véhicule à un moment donné. Une valeur NULL signifie « non fournie
+    par Hyundai », à ne pas confondre avec « non ».
+    """
+
     __tablename__ = "vehicle_status"
+    __table_args__ = (
+        # Un même relevé de la voiture n'est conservé qu'une fois.
+        UniqueConstraint("vehicle_id", "timestamp", name="uq_vehicle_status_reading"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-
     vehicle_id = Column(
         Integer,
         ForeignKey("vehicles.id", ondelete="CASCADE"),
@@ -27,49 +35,26 @@ class VehicleStatus(Base):
         index=True,
     )
 
-    # Timestamp du statut (par défaut maintenant)
-    timestamp = Column(
-        DateTime,
-        nullable=False,
-        default=datetime.utcnow,
-    )
+    # Moment du relevé, en UTC
+    timestamp = Column(DateTime, nullable=False)
 
-    # Niveau de batterie en pourcentage (0–100)
     battery_level = Column(Integer, nullable=True)
-
-    # Odomètre en km (si disponible dans BlueLink)
+    battery_12v_level = Column(Integer, nullable=True)
     odometer_km = Column(Float, nullable=True)
+    doors_locked = Column(Boolean, nullable=True)
+    climate_on = Column(Boolean, nullable=True)
 
-    # Champs de localisation BlueLink
+    is_charging = Column(Boolean, nullable=True)
+    is_plugged = Column(Boolean, nullable=True)
+    total_range_km = Column(Float, nullable=True)
+    remaining_charge_minutes = Column(Integer, nullable=True)
+    charge_limit_ac = Column(Integer, nullable=True)
+    charge_limit_dc = Column(Integer, nullable=True)
+
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 
-    # Statut de recharge
-    is_charging = Column(
-        Boolean,
-        nullable=False,
-        default=False,
-        server_default="false",
-    )
-    is_plugged = Column(
-        Boolean,
-        nullable=False,
-        default=False,
-        server_default="false",
-    )
+    # Réponse complète de Hyundai, pour diagnostic
+    raw_payload = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
 
-    # Autonomie estimée en km
-    total_range_km = Column(Float, nullable=True)
-
-    # Temps restant pour la recharge (minutes)
-    remaining_charge_minutes = Column(Integer, nullable=True)
-
-    # Payload brut BlueLink (JSON complet de la réponse)
-    raw_payload = Column(JSONB, nullable=True)
-
-    # Relation inverse vers Vehicle
-    vehicle = relationship(
-        "Vehicle",
-        back_populates="statuses",
-        lazy="joined",
-    )
+    vehicle = relationship("Vehicle", back_populates="statuses")

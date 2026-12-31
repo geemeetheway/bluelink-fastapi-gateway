@@ -4,33 +4,14 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 
-# Pour SQLite, on a besoin de ce paramètre pour le multithreading de SQLAlchemy
-connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
-    connect_args = {"check_same_thread": False}
+# pool_pre_ping : la base peut redémarrer sans faire échouer la requête suivante.
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
 
-engine = create_engine(
-    settings.DATABASE_URL,
-    future=True,
-    echo=False,  # tu peux passer à True pour voir les requêtes SQL en dev
-    connect_args=connect_args,
-)
-
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
-    future=True,
-)
+# expire_on_commit=False : les objets restent lisibles après l'enregistrement.
+SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def get_db():
-    """
-    Dépendance FastAPI qui fournit une session DB
-    et s'assure qu'elle est fermée après usage.
-    """
-    db = SessionLocal()
-    try:
+    """Session de base de données, fermée à la fin de la requête."""
+    with SessionLocal() as db:
         yield db
-    finally:
-        db.close()

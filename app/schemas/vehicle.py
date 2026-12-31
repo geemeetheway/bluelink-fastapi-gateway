@@ -1,82 +1,52 @@
 # app/schemas/vehicle.py
-from datetime import datetime
-from typing import Optional
+from datetime import UTC, datetime
+from typing import Annotated
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 
-# -----------------
-# Schémas Véhicule
-# -----------------
+def _as_utc(value: datetime) -> datetime:
+    """La base stocke de l'UTC sans fuseau : on le précise dans la réponse."""
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
-class VehicleBase(BaseModel):
-    """
-    Base commune pour les véhicules (création / lecture).
 
-    On garde `name` mais on le rend optionnel pour rester compatible avec
-    les anciens enregistrements / anciens modèles, même si la colonne
-    SQLAlchemy a changé ou si la valeur est NULL.
-    """
-    external_id: Optional[str] = Field(
-        None,
-        description="Identifiant externe (MyBlueLink, etc.).",
+UtcDatetime = Annotated[datetime, AfterValidator(_as_utc)]
+
+
+class VehicleCreate(BaseModel):
+    external_id: str | None = Field(None, description="Identifiant chez Hyundai.")
+    vin: str | None = Field(
+        None, description="Numéro de série du véhicule.", min_length=1, max_length=32
     )
-    name: Optional[str] = Field(
-        None,
-        description="Nom convivial du véhicule (optionnel).",
-    )
-    vin: Optional[str] = Field(
-        None,
-        description="Numéro de série du véhicule (VIN).",
-        min_length=1,
-        max_length=64,
-    )
-
-class VehicleCreate(VehicleBase):
-    """
-    Schéma utilisé à la création d'un véhicule.
-    Pour l'instant identique à VehicleBase, mais prêt pour évoluer.
-    """
-    pass
+    nickname: str | None = Field(None, description="Surnom, ex. « Ioniq 5 familiale ».")
 
 
-class VehicleRead(VehicleBase):
-    """
-    Schéma renvoyé lorsqu'on lit un véhicule.
-    """
+class VehicleRead(VehicleCreate):
     id: int
     is_active: bool
+    created_at: UtcDatetime
 
-    # Pydantic v2 : remplace l'ancien `class Config: orm_mode = True`
     model_config = ConfigDict(from_attributes=True)
 
-
-# -------------------------
-# Schémas Statut Véhicule
-# -------------------------
 
 class VehicleStatusRead(BaseModel):
+    """Une valeur nulle signifie que Hyundai ne l'a pas fournie."""
+
     id: int
     vehicle_id: int
-    timestamp: datetime
-    battery_level: Optional[float] = None
+    timestamp: UtcDatetime
+    battery_level: int | None = None
+    battery_12v_level: int | None = None
+    odometer_km: float | None = None
     doors_locked: bool | None = None
-    odometer_km: Optional[float] = None
+    climate_on: bool | None = None
+    is_charging: bool | None = None
+    is_plugged: bool | None = None
+    total_range_km: float | None = None
+    remaining_charge_minutes: int | None = None
+    charge_limit_ac: int | None = None
+    charge_limit_dc: int | None = None
+    latitude: float | None = None
+    longitude: float | None = None
 
-    # Pydantic v2 : idem, permet la conversion depuis un objet SQLAlchemy
     model_config = ConfigDict(from_attributes=True)
-
-
-class VehicleStatusCreate(BaseModel):
-    battery_level: Optional[float] = Field(
-        None,
-        description="Niveau de batterie en pourcentage.",
-    )
-    doors_locked: bool = Field(
-        True,
-        description="True si les portes sont verrouillées.",
-    )
-    odometer_km: Optional[float] = Field(
-        None,
-        description="Odomètre en kilomètres.",
-    )

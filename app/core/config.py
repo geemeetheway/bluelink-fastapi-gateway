@@ -1,107 +1,61 @@
 # app/core/config.py
+from pathlib import Path
+from typing import Literal
 
-from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _bluelink_env(name: str) -> AliasChoices:
+    """Accepte MYBLUELINK_X (nom d'origine du .env) ou BLUELINK_X."""
+    return AliasChoices(f"MYBLUELINK_{name}", f"BLUELINK_{name}")
 
 
 class Settings(BaseSettings):
     """
-    Paramètres principaux de l'application.
-    Chargés depuis le fichier .env ou les variables d'environnement.
+    Paramètres de l'application, lus dans les variables d'environnement ou .env.
+
+    Tout a une valeur par défaut : l'application démarre en mode simulé même
+    sans identifiants Bluelink.
     """
 
-    # =====================================================
-    # API
-    # =====================================================
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        env_ignore_empty=True,
+        populate_by_name=True,
+    )
+
     API_V1_STR: str = "/api/v1"
 
-    # =====================================================
-    # Base de données
-    # =====================================================
-    # La valeur par défaut est sqlite pour du dev local,
-    # mais en pratique, on la surchargera via la variable d'env DATABASE_URL.
-    DATABASE_URL: str = Field(
-        default="sqlite:///./bluelink.db",
-        env="DATABASE_URL",
-    )
+    # Sans clé valide, toutes les routes protégées répondent 503.
+    API_KEY: SecretStr | None = None
 
-    # =====================================================
-    # BlueLink - Activation et implémentation
-    # =====================================================
-    # Permettra plus tard de choisir entre "mock", "python", "node", etc.
-    BLUELINK_ENABLED: bool = Field(
-        default=True,
-        env="BLUELINK_ENABLED",
-    )
-    BLUELINK_IMPL: str = Field(
-        default="mock",  # valeurs possibles : "mock", "python", "node"
-        env="BLUELINK_IMPL",
-    )
+    DATABASE_URL: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/bluelink"
 
-    # =====================================================
-    # BlueLink - Identifiants utilisateur
-    # =====================================================
-    # On lit les variables déjà présentes dans ton .env :
-    #   MYBLUELINK_USERNAME, MYBLUELINK_PASSWORD, MYBLUELINK_PIN
-    BLUELINK_USERNAME: str | None = Field(
-        default=None,
-        env="MYBLUELINK_USERNAME",
-    )
-    BLUELINK_PASSWORD: str | None = Field(
-        default=None,
-        env="MYBLUELINK_PASSWORD",
-    )
-    BLUELINK_PIN: str | None = Field(
-        default=None,
-        env="MYBLUELINK_PIN",
-    )
+    # "mock" : voiture simulée. "python" : vraie voiture.
+    BLUELINK_IMPL: Literal["mock", "python"] = "mock"
 
-    # =====================================================
-    # BlueLink - Paramètres véhicule
-    # =====================================================
-    # VIN de la voiture (issu de MYBLUELINK_VIN dans ton .env)
-    BLUELINK_VIN: str | None = Field(
-        default=None,
-        env="MYBLUELINK_VIN",
+    BLUELINK_USERNAME: str | None = Field(None, validation_alias=_bluelink_env("USERNAME"))
+    BLUELINK_PASSWORD: SecretStr | None = Field(
+        None, validation_alias=_bluelink_env("PASSWORD")
     )
+    BLUELINK_PIN: SecretStr | None = Field(None, validation_alias=_bluelink_env("PIN"))
+    BLUELINK_VIN: str | None = Field(None, validation_alias=_bluelink_env("VIN"))
 
-    # Marque & région (au besoin plus tard)
-    BLUELINK_BRAND: str = Field(
-        default="hyundai",
-        env="BLUELINK_BRAND",
-    )
-    BLUELINK_REGION: str = Field(
-        default="CA",
-        env="BLUELINK_REGION",
-    )
+    # Session Hyundai, conservée pour éviter un code de vérification à chaque démarrage.
+    BLUELINK_TOKEN_FILE: Path = Path("data/bluelink_session.json")
 
-    # =====================================================
-    # BlueLink - API HTTP
-    # =====================================================
-    # Client HTTP principal : on mappe BLUELINK_BASE_URL sur
-    # ta variable existante MYBLUELINK_BASE_URL dans .env
-    #   MYBLUELINK_BASE_URL="https://mybluelink.ca"
-    BLUELINK_BASE_URL: str = Field(
-        default="https://mybluelink.ca",
-        env="MYBLUELINK_BASE_URL",
-    )
+    # 0 = pas de lecture automatique.
+    BLUELINK_SYNC_MINUTES: int = 30
 
-    # Clé API (si nécessaire)
-    BLUELINK_API_KEY: str | None = Field(
-        default=None,
-        env="MYBLUELINK_API_KEY",
-    )
-
-    class Config:
-        # Pydantic Settings lira automatiquement ce fichier .env
-        env_file = ".env"
-        env_file_encoding = "utf-8"
-
-        # IMPORTANT :
-        # On demande à Pydantic d'IGNORER les variables d'env qui ne
-        # correspondent pas à un champ du modèle (par ex. BLUELINK_API_BASE_URL).
-        extra = "ignore"
+    @field_validator("BLUELINK_SYNC_MINUTES")
+    @classmethod
+    def _check_sync_minutes(cls, value: int) -> int:
+        if value != 0 and value < 5:
+            raise ValueError("BLUELINK_SYNC_MINUTES doit être 0 ou au moins 5")
+        return value
 
 
-# Instance globale utilisée dans le reste du code
 settings = Settings()

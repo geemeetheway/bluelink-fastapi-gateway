@@ -3,7 +3,7 @@
 Centralisation des modèles SQLAlchemy pour qu'Alembic puisse les détecter.
 """
 
-from app.db.base_class import Base
+from app.db.base_class import Base  # noqa: F401
 
 # Imports "pour effets de bord" : ils enregistrent les modèles auprès de Base
 from app.db.models.vehicle import Vehicle  # noqa: F401

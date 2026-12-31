@@ -1,233 +1,96 @@
 # app/api/v1/routes_vehicles.py
+from typing import Annotated
 
-from typing import List
-
-import os
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.db.models.vehicle import Vehicle
 from app.db.session import get_db
-from app.schemas.vehicle import (
-    VehicleCreate,
-    VehicleRead,
-    VehicleStatusRead,
-    VehicleStatusCreate,
-)
+from app.schemas.vehicle import VehicleCreate, VehicleRead, VehicleStatusRead
 from app.services import vehicles as vehicle_service
-from app.integrations.mybluelink.client import MyBlueLinkClient, MyBlueLinkError
+from app.services.telematics import get_provider
+from app.services.telematics.base import TelematicsProvider
 
 router = APIRouter()
 
-# Client MyBlueLink "global" très simple.
-# Tu peux remplacer par une dépendance FastAPI si tu préfères.
-BLUELINK_client = MyBlueLinkClient(
-    base_url=os.getenv("BLUELINK_BASE_URL", "https://mybluelink.ca"),
-    username=os.getenv("BLUELINK_USERNAME", ""),
-    password=os.getenv("BLUELINK_PASSWORD", ""),
-    pin=os.getenv("BLUELINK_PIN", ""),
-)
+Db = Annotated[Session, Depends(get_db)]
+Provider = Annotated[TelematicsProvider, Depends(get_provider)]
 
 
-#------------------ ENDPOINTS VEHICLES ET STATUSES ------------------
-#------------------------------------------------------------
-# /vehicles [post]
+def _existing_vehicle(vehicle_id: int, db: Db) -> Vehicle:
+    vehicle = vehicle_service.get_vehicle(db, vehicle_id)
+    if vehicle is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Véhicule introuvable.")
+    return vehicle
+
+
+ExistingVehicle = Annotated[Vehicle, Depends(_existing_vehicle)]
+
+
 @router.post(
     "/vehicles",
     response_model=VehicleRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Créer un nouveau véhicule",
+    summary="Ajouter un véhicule à la main",
 )
-def create_vehicle_endpoint(
-    payload: VehicleCreate,
-    db: Session = Depends(get_db),
-):
-    """
-    Crée un véhicule à partir des données fournies.
-    """
-    v = vehicle_service.create_vehicle(db, data=payload)
-    return v
+def create_vehicle(payload: VehicleCreate, db: Db):
+    try:
+        return vehicle_service.create_vehicle(db, payload)
+    except vehicle_service.DuplicateVehicle as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Un véhicule existe déjà avec ce numéro de série ou cet identifiant.",
+        ) from exc
 
-#------------------------------------------------------------
-# /vehicles [get]
-@router.get(
-    "/vehicles",
-    response_model=List[VehicleRead],
-    summary="Lister les véhicules",
-)
-def list_vehicles_endpoint(
-    db: Session = Depends(get_db),
-):
-    """
-    Liste tous les véhicules actifs.
-    """
+
+@router.get("/vehicles", response_model=list[VehicleRead], summary="Lister les véhicules")
+def list_vehicles(db: Db):
     return vehicle_service.list_vehicles(db)
 
-#------------------------------------------------------------
-# /vehicles/{vehicle_id} [get]
-@router.get(
-    "/vehicles/{vehicle_id}",
-    response_model=VehicleRead,
-    summary="Obtenir un véhicule par son ID",
-)
-def get_vehicle_endpoint(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
-):
-    """
-    Récupère un véhicule à partir de son identifiant interne.
-    """
-    v = vehicle_service.get_vehicle(db, vehicle_id=vehicle_id)
-    if not v:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vehicle not found",
-        )
-    return v
 
-#------------------------------------------------------------
-# /vehicles/{vehicle_id}/status [post]
-@router.get(
-    "/vehicles/{vehicle_id}/status",
-    response_model=VehicleStatusRead,
-)
-def get_vehicle_status(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
-):
-    """
-    Retourne le DERNIER état connu du véhicule depuis la BD.
-    Ne déclenche PAS de nouvel appel MyBlueLink.
-    """
-    vs = vehicle_service.get_latest_status(db, vehicle_id)
-    if not vs:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No status found for this vehicle",
-        )
-    return vs
+@router.get("/vehicles/{vehicle_id}", response_model=VehicleRead, summary="Lire un véhicule")
+def get_vehicle(vehicle: ExistingVehicle):
+    return vehicle
 
-#------------------------------------------------------------
-# /vehicles/{vehicle_id}/status/sync [post]
-@router.post(
-    "/vehicles/{vehicle_id}/status/sync",
-    response_model=VehicleStatusRead,
-)
-async def sync_vehicle_status(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
-):
-    """
-    1. Appelle MyBlueLink pour le VIN correspondant.
-    2. Enregistre un nouveau VehicleStatus dans la BD.
-    3. Retourne ce nouveau status.
-    """
-    try:
-        vs = await vehicle_service.sync_vehicle_status_from_bluelink(db, vehicle_id)
-    except ValueError as e:
-        # Vehicle not found ou VIN manquant
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        ) from e
-    except Exception as e:
-        # Autres erreurs (réseau, parsing, etc.)
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Error while fetching data from MyBlueLink: {e}",
-        ) from e
 
-    return vs
-
-#------------------------------------------------------------
-# /vehicles/{vehicle_id}/statuses [get]
-@router.get(
-    "/vehicles/{vehicle_id}/statuses",
-    response_model=List[VehicleStatusRead],
-    summary="Lister les statuts d'un véhicule",
-)
-def list_statuses_endpoint(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
-):
-    """
-    Retourne l'historique des statuts pour un véhicule donné,
-    du plus récent au plus ancien.
-    """
-    v = vehicle_service.get_vehicle(db, vehicle_id=vehicle_id)
-    if not v:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vehicle not found",
-        )
-
-    return vehicle_service.list_statuses(db, vehicle_id=vehicle_id)
-
-#------------------------------------------------------------
-# /vehicles/{vehicle_id}/status/latest [get]
 @router.get(
     "/vehicles/{vehicle_id}/status/latest",
     response_model=VehicleStatusRead,
-    summary="Obtenir le dernier statut d'un véhicule",
+    summary="Dernier état enregistré, sans appeler Hyundai",
 )
-def get_latest_status_endpoint(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
-):
-    """
-    Retourne le dernier statut connu pour un véhicule donné.
-    """
-    status_obj = vehicle_service.get_latest_status(db, vehicle_id=vehicle_id)
-    if not status_obj:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="No status found for this vehicle",
-        )
-    return status_obj
+def get_latest_status(vehicle: ExistingVehicle, db: Db):
+    latest = vehicle_service.get_latest_status(db, vehicle.id)
+    if latest is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Aucun état enregistré.")
+    return latest
 
-#------------------------------------------------------------
-# /vehicles/{vehicle_id}/status/refresh [post]
+
+@router.get(
+    "/vehicles/{vehicle_id}/statuses",
+    response_model=list[VehicleStatusRead],
+    summary="Historique des états, du plus récent au plus ancien",
+)
+def list_statuses(
+    vehicle: ExistingVehicle, db: Db, limit: Annotated[int, Query(ge=1, le=1000)] = 100
+):
+    return vehicle_service.list_statuses(db, vehicle.id, limit)
+
+
 @router.post(
     "/vehicles/{vehicle_id}/status/refresh",
     response_model=VehicleStatusRead,
-    summary="Rafraîchir le statut d'un véhicule via MyBlueLink",
+    summary="Lire l'état chez Hyundai et l'enregistrer",
 )
-def refresh_status_from_BLUELINK_endpoint(
-    vehicle_id: int,
-    db: Session = Depends(get_db),
+def refresh_status(
+    vehicle: ExistingVehicle,
+    db: Db,
+    provider: Provider,
+    wake_car: Annotated[
+        bool,
+        Query(
+            description="Interroger la voiture elle-même. Plus lent, et sollicite la "
+            "batterie 12 V : à utiliser avec modération."
+        ),
+    ] = False,
 ):
-    """
-    Récupère le statut temps réel du véhicule via l’API MyBlueLink,
-    le transforme en VehicleStatus, le sauvegarde dans la base,
-    et retourne ce dernier statut.
-    """
-
-    vehicle = vehicle_service.get_vehicle(db, vehicle_id=vehicle_id)
-    if not vehicle:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Vehicle not found",
-        )
-
-    # On suppose que tu as un champ 'vin' dans ton modèle Vehicle.
-    vin = getattr(vehicle, "vin", None)
-    if not vin:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Vehicle does not have a VIN configured for MyBlueLink.",
-        )
-
-    try:
-        bluelink_json = BLUELINK_client.get_realtime_status(vin=vin)
-    except MyBlueLinkError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"MyBlueLink error: {exc}",
-        )
-
-    status_obj = vehicle_service.refresh_status_from_mybluelink(
-        db=db,
-        vehicle=vehicle,
-        bluelink_payload=bluelink_json,
-    )
-
-    return status_obj
+    return vehicle_service.refresh_status(db, vehicle, provider, wake_car=wake_car)

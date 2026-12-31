@@ -1,66 +1,51 @@
 # app/main.py
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.core.config import settings
 from app.api.v1.router import api_router
+from app.core.config import settings
+from app.services.sync import sync_forever
+from app.services.telematics import get_provider
+from app.services.telematics.base import TelematicsError
 
 
-# =====================================================================
-# Création de l'application FastAPI
-# =====================================================================
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    task = None
+    if settings.BLUELINK_IMPL == "python" and settings.BLUELINK_SYNC_MINUTES:
+        task = asyncio.create_task(
+            sync_forever(get_provider(), settings.BLUELINK_SYNC_MINUTES)
+        )
+    yield
+    if task:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
-app = FastAPI(
-    title=getattr(settings, "PROJECT_NAME", "Bluelink FastAPI Gateway"),
-    version=getattr(settings, "VERSION", "0.1.0"),
-    docs_url="/docs",
-    redoc_url="/redoc",
-)
 
+app = FastAPI(title="Bluelink FastAPI Gateway", version="0.2.0", lifespan=lifespan)
 
-# =====================================================================
-# Configuration CORS
-# =====================================================================
-
-# Origines autorisées en développement.
-# A ajuster plus tard / restreindre en prod (par ex. vrai domaine).
-origins = [
-    "http://localhost:5173",    # React (Vite)
-    "http://127.0.0.1:5173",
-    "http://localhost:9000",    # Quasar dev
-    "http://127.0.0.1:9000",
-]
-
+# Pages autorisées à appeler l'API depuis un navigateur (développement local)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[
+        "http://localhost:5173",  # React (Vite)
+        "http://127.0.0.1:5173",
+        "http://localhost:9000",  # Quasar dev
+        "http://127.0.0.1:9000",
+    ],
+    allow_methods=["GET", "POST"],
+    allow_headers=["X-API-Key", "Content-Type"],
 )
 
 
-# =====================================================================
-# Routes de base
-# =====================================================================
-
-@app.get("/api/v1/health", tags=["health"])
-def health_check():
-    """
-    Endpoint de santé simple pour vérifier que l'API répond.
-    Utilisé aussi bien par Docker que par les frontends.
-    """
-    return {"status": "ok"}
+@app.exception_handler(TelematicsError)
+def telematics_error(_: Request, exc: TelematicsError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=exc.http_status)
 
 
-# =====================================================================
-# Inclusion du router principal (versionnée)
-# =====================================================================
-
-# Si dans app/core/config.py tu as quelque chose comme :
-# API_V1_STR = "/api/v1"
-# on l'utilise, sinon on retombe sur "/api/v1" par défaut.
-api_prefix = getattr(settings, "API_V1_STR", "/api/v1")
-
-app.include_router(api_router, prefix=api_prefix)
+app.include_router(api_router, prefix=settings.API_V1_STR)

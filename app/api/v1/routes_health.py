@@ -4,10 +4,6 @@ from fastapi import APIRouter
 router = APIRouter()
 
 
-@router.get("/", tags=["health"])
+@router.get("/health", summary="Vérifier que l'API répond")
 def health_check():
-    """
-    Endpoint de vérification de l'état de l'API.
-    Séparé dans un router dédié pour illustrer l'architecture modulaire.
-    """
     return {"status": "ok"}
