@@ -5,7 +5,7 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 95
 target-version = "py313"
-extend-exclude = [".history", "alembic/versions"]
+extend-exclude = [".history", "alembic"]
 
 [tool.ruff.lint]
 select = ["E", "F", "B", "UP", "I"]

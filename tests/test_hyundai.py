@@ -39,7 +39,7 @@ def server(monkeypatch):
 def config(tmp_path):
     return Settings(
         _env_file=None,
-        BLUELINK_USERNAME="j@x.ca",
+        BLUELINK_USERNAME="j@example.com",
         BLUELINK_PASSWORD="secret-mdp",
         BLUELINK_PIN=PIN,
         BLUELINK_TOKEN_FILE=tmp_path / "data" / "session.json",
@@ -82,7 +82,7 @@ def test_session_survives_a_restart_without_storing_secrets(server, config, conn
 
 
 def test_session_of_another_account_is_ignored(config, connected):
-    other = config.model_copy(update={"BLUELINK_USERNAME": "autre@x.ca"})
+    other = config.model_copy(update={"BLUELINK_USERNAME": "autre@example.com"})
     assert not HyundaiProvider(other).connection().connected
 
 

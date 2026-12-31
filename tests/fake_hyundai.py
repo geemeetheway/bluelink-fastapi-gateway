@@ -62,7 +62,9 @@ class FakeHyundai:
             case "v2/login":
                 return _error("7110")
             case "mfa/selverifmeth":
-                return _ok({"userInfoUuid": "u", "emailList": ["j@x.ca"], "userPhone": "418"})
+                return _ok(
+                    {"userInfoUuid": "u", "emailList": ["j@example.com"], "userPhone": "418"}
+                )
             case "mfa/sendotp":
                 return _ok({"otpKey": "cle"})
             case "mfa/validateotp":
