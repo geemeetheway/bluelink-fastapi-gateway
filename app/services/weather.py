@@ -9,7 +9,7 @@ dixième de degré, soit environ 10 km.
 from __future__ import annotations
 
 import logging
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 import requests
 
@@ -47,6 +47,28 @@ def current_temperature(latitude: float, longitude: float) -> float | None:
         return float(data["current"]["temperature_2m"]) if data else None
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def lowest_until(
+    latitude: float, longitude: float, now: datetime, end: datetime
+) -> float | None:
+    """La température la plus basse prévue d'ici `end`. Nul si la prévision manque."""
+    data = _get(latitude, longitude, hourly="temperature_2m", forecast_days=2)
+    try:
+        hourly = data["hourly"] if data else {"time": [], "temperature_2m": []}
+        # Les heures sont locales, avec un décalage fixe, même s'il change cette nuit-là.
+        offset = timedelta(seconds=data["utc_offset_seconds"] if data else 0)
+        ahead = [
+            float(value)
+            for hour, value in zip(hourly["time"], hourly["temperature_2m"], strict=True)
+            if value is not None
+            and now - timedelta(hours=1)
+            < (datetime.fromisoformat(hour) - offset).replace(tzinfo=UTC)
+            <= end
+        ]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return min(ahead, default=None)
 
 
 def daily_means(latitude: float, longitude: float, days: int) -> dict[date, float]:

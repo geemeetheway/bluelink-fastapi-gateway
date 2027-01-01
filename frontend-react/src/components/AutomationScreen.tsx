@@ -18,6 +18,7 @@ import type { Settings } from "../hooks/useSettings";
 import type { JournalEvent, VehicleConfig } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
 import { NightChargeSettings } from "./NightChargeSettings";
+import { PlugReminderSettings } from "./PlugReminderSettings";
 import { PreheatSettings } from "./PreheatSettings";
 import { Panel } from "./Panel";
 import { Stepper } from "./Stepper";
@@ -181,6 +182,7 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         checked={config.alert_charge_stopped}
         onChange={(alert_charge_stopped) => update({ alert_charge_stopped })}
       />
+      <PlugReminderSettings config={config} update={update} />
       <Switch
         label="Branchée, mais ne charge pas"
         checked={config.alert_not_charging.enabled}
@@ -323,7 +325,10 @@ function DataPanel({ vehicleId, config, settings }: DataPanelProps) {
           settings.update({
             weather_enabled,
             // Sans météo, la condition de température ne peut pas être vérifiée.
-            preheat: weather_enabled ? config.preheat : { ...config.preheat, below_c: null },
+            ...(!weather_enabled && {
+              preheat: { ...config.preheat, below_c: null },
+              plug_reminder: { ...config.plug_reminder, below_c: null },
+            }),
           })
         }
       >

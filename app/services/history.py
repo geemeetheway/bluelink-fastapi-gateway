@@ -121,7 +121,7 @@ def _session(readings: list[VehicleStatus], config: VehicleConfig) -> ChargeSess
     if gain < (1 if plugged else MIN_UNPLUGGED_GAIN):
         return None
     energy = gain / 100 * config.battery_kwh / CHARGE_EFFICIENCY
-    at_home = _at_home(last, config)
+    at_home = is_home_reading(last, config)
     return ChargeSession(
         ended_at=last.timestamp,
         from_level=first.battery_level,
@@ -132,7 +132,8 @@ def _session(readings: list[VehicleStatus], config: VehicleConfig) -> ChargeSess
     )
 
 
-def _at_home(reading: VehicleStatus, config: VehicleConfig) -> bool | None:
+def is_home_reading(reading: VehicleStatus, config: VehicleConfig) -> bool | None:
+    """Comme `is_home`, même si la position du relevé a été effacée."""
     if reading.position_erased:
         return reading.at_home
     return is_home(reading.latitude, reading.longitude, config)

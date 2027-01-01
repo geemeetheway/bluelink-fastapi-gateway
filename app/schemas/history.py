@@ -57,6 +57,17 @@ class OffPeak(BaseModel):
         return self
 
 
+class PlugReminder(BaseModel):
+    """Le soir, si la voiture est à la maison, débranchée et basse."""
+
+    enabled: bool = False
+    at: time = time(20, 0)
+    threshold: int = Field(50, ge=10, le=100, description="Sous ce niveau, en %.")
+    below_c: float | None = Field(
+        -15, ge=-40, le=15, description="Si la nuit descend plus bas. Nul : tous les soirs."
+    )
+
+
 class UnlockedAlert(BaseModel):
     enabled: bool = False
     minutes: int = Field(10, ge=5, le=120)
@@ -134,6 +145,7 @@ class VehicleConfig(BaseModel):
     preheat: Preheat = Preheat()
     low_battery: LowBattery = LowBattery()
     off_peak: OffPeak = OffPeak()
+    plug_reminder: PlugReminder = PlugReminder()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
     alert_not_charging: NotChargingAlert = NotChargingAlert()
@@ -155,8 +167,8 @@ class VehicleConfig(BaseModel):
     def _check(self) -> "VehicleConfig":
         if (self.home_latitude is None) != (self.home_longitude is None):
             raise ValueError("La maison demande une latitude et une longitude.")
-        if self.preheat.enabled and self.preheat.below_c is not None:
-            if not self.weather_enabled:
+        for rule in (self.preheat, self.plug_reminder):
+            if rule.enabled and rule.below_c is not None and not self.weather_enabled:
                 raise ValueError("La condition de température demande d'activer la météo.")
         return self
 

@@ -90,6 +90,8 @@ export interface VehicleConfig {
     charger_kw: number;
   };
   alert_unlocked: { enabled: boolean; minutes: number };
+  /** below_c null = tous les soirs, sans météo */
+  plug_reminder: { enabled: boolean; at: string; threshold: number; below_c: number | null };
   alert_charge_stopped: boolean;
   alert_not_charging: { enabled: boolean; minutes: number };
   /** Batterie 12 V, seuil en % */

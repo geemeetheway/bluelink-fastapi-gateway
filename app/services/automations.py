@@ -51,6 +51,9 @@ logger = logging.getLogger(__name__)
 
 # Si l'ordinateur se réveille en retard, on ne préchauffe plus après ce délai.
 PREHEAT_WINDOW = timedelta(minutes=10)
+# Le rappel du soir attend jusque-là une voiture qui rentre plus tard.
+REMINDER_WINDOW = timedelta(hours=2)
+MORNING = clock(8, 0)
 LOW_BATTERY_COOLDOWN = timedelta(hours=6)
 # Réveiller la voiture use sa batterie 12 V.
 MAX_WAKES_PER_DAY = 8
@@ -100,6 +103,7 @@ class Automations:
         self._unlocked()
         self._off_peak_changed()
         self._not_charging()
+        self._plug_reminder()
 
     def after_reading(self, latest: VehicleStatus) -> None:
         """Règles liées à un nouveau relevé."""
@@ -131,6 +135,7 @@ class Automations:
             c.preheat.enabled
             or c.low_battery.enabled
             or c.off_peak.enabled
+            or c.plug_reminder.enabled
             or c.alert_unlocked.enabled
             or c.alert_charge_stopped
             or c.alert_not_charging.enabled
@@ -485,6 +490,63 @@ class Automations:
                 f"Les portes sont déverrouillées depuis plus de {rule.minutes} minutes.",
             )
 
+    def _plug_reminder(self) -> None:
+        """
+        « Branche ton auto » : une décision par soir, sans jamais réveiller la
+        voiture. On relit seulement ce que Hyundai sait déjà, juste avant.
+        """
+        rule = self.config.plug_reminder
+        local = self.now.astimezone(history.local_zone())
+        evening = charge_plan.last_time(rule.at, local)
+        key = evening.date().isoformat()
+        if (
+            not rule.enabled
+            or local - evening >= REMINDER_WINDOW
+            or self.state.get("plug_reminder_on") == key
+            or not self._should_be_plugged(self._latest())
+        ):
+            return
+        self._remember(plug_reminder_on=key)
+        try:
+            latest = vehicles.refresh_status(self.db, self.vehicle, self.provider)
+        except TelematicsError as exc:
+            logger.warning("Rappel de brancher : %s", exc)
+            latest = self._latest()
+        if not self._should_be_plugged(latest):
+            return
+
+        cold = ""
+        if rule.below_c is not None:
+            lowest = self._lowest_tonight(latest, local)
+            if lowest is None:
+                cold = " La prévision de la nuit n'est pas disponible."
+            elif lowest >= rule.below_c:
+                return
+            else:
+                cold = f" {_celsius(lowest)} prévus cette nuit."
+        self._log(
+            "alert",
+            f"Branche ton auto : la batterie est à {latest.battery_level} %.{cold} "
+            f"Relevé {_reading_time(latest, local)}.",
+            url="/#voiture",
+        )
+
+    def _should_be_plugged(self, latest: VehicleStatus | None) -> bool:
+        """Faux dans le doute : branchement, niveau ou lieu inconnu."""
+        return (
+            latest is not None
+            and latest.is_plugged is False
+            and latest.battery_level is not None
+            and latest.battery_level < self.config.plug_reminder.threshold
+            and history.is_home_reading(latest, self.config) is True
+        )
+
+    def _lowest_tonight(self, latest: VehicleStatus, local: datetime) -> float | None:
+        place = history.last_place(latest, self.config)
+        if place is None:
+            return None
+        return weather.lowest_until(*place, self.now, charge_plan.next_time(MORNING, local))
+
     # ------------------------------------------------------------------
     # Branchée, mais ne charge pas
     # ------------------------------------------------------------------
@@ -689,6 +751,15 @@ class Automations:
 
 def _clock(at: clock) -> str:
     return f"{at.hour} h {at.minute:02}" if at.minute else f"{at.hour} h"
+
+
+def _reading_time(reading: VehicleStatus, local: datetime) -> str:
+    """« de 18 h 40 », ou « du 27 décembre à 18 h 40 » s'il n'est pas d'aujourd'hui."""
+    at = reading.timestamp.replace(tzinfo=UTC).astimezone(history.local_zone())
+    if at.date() == local.date():
+        return f"de {_clock(at.time())}"
+    day = "1er" if at.day == 1 else at.day
+    return f"du {day} {reports.MONTHS[at.month - 1]} à {_clock(at.time())}"
 
 
 def _celsius(value: float) -> str:
