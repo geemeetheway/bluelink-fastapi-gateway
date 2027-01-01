@@ -62,9 +62,11 @@ The database keeps the car's positions, which reveal where you live and your hab
 
 - the position rounded to about 10 km, sent to Open-Meteo for the weather;
 - alerts, encrypted for your device, through its browser's push service (Google for Chrome);
-- the area shown on the trip map, since its images are requested from OpenStreetMap by your browser.
+- the area shown on the maps of trips and zones, since their images are requested from OpenStreetMap by your browser.
 
 The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
+
+Watched zones are places you saved, like your home: they are kept until you remove them, whatever the retention. The alert, the journal and the state of the rule hold the name of the zone and the time, never a position.
 
 A saved parking spot is erased when the car leaves. Its position and note are never written in the journal. The note is part of the alert, so it can show on a locked screen. Opening the walking directions sends the spot to Google Maps.
 

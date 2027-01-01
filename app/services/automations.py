@@ -42,6 +42,7 @@ from app.services import (
     vehicle_settings,
     vehicles,
     weather,
+    zones,
 )
 from app.services.operations import was_sent
 from app.services.telematics.base import (
@@ -75,6 +76,8 @@ DAY_HOURS = range(8, 21)
 MAX_SCHEDULES_PER_DAY = 10
 SCHEDULE_RETRY = timedelta(hours=1)
 REFUSED_RETRY = timedelta(hours=24)
+# Une sortie de zone que personne n'a reçue est renvoyée jusque-là.
+ZONE_RETRY = timedelta(hours=2)
 PARKING_URL = "/#voiture/stationnement"
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
@@ -104,6 +107,7 @@ class Automations:
         """Règles liées à l'heure."""
         # D'abord : une contravention n'attend pas la fin d'une commande.
         self._parking()
+        self._zones()
         self._monthly_report()
         self._recalls()
         self._maintenance()
@@ -151,6 +155,7 @@ class Automations:
             or c.alert_charge_stopped
             or c.alert_not_charging.enabled
             or c.watch_12v.enabled
+            or c.zones.enabled
         )
 
     def _session_alive(self) -> bool:
@@ -711,6 +716,72 @@ class Automations:
 
     def _has_devices(self) -> bool:
         return self.db.scalars(select(PushSubscription.id).limit(1)).first() is not None
+
+    def _zones(self) -> None:
+        """
+        Sortie d'une zone surveillée, selon les relevés déjà enregistrés. Ne réveille
+        jamais la voiture. Aucune position n'est gardée ici, ni écrite au journal.
+        """
+        rule = self.config.zones
+        known = self.state.get("zones_inside") or {}
+        told = self.state.get("zone_exit")
+        if not rule.enabled:
+            if known or told:
+                self._remember(zones_inside=None, zone_exit=None)
+            return
+        latest = self._latest()
+        inside, left = zones.follow(rule.places, known, latest)
+        if inside != known:
+            self._remember(zones_inside=inside)
+        if left and zones.is_watched(rule, latest.timestamp):
+            self._zone_left([zone.name for zone in left], latest)
+        elif told and (back := self._back_inside(told, inside)):
+            self._remember(zone_exit=None)
+            self._log("action", f"La voiture est de retour : {back}.", push=False)
+        self._send_zone_exit()
+
+    def _zone_left(self, names: list[str], latest: VehicleStatus) -> None:
+        local = self.now.astimezone(history.local_zone())
+        message = (
+            f"La voiture est sortie {zones.names_text(names)}. "
+            f"Relevé {_reading_time(latest, local)}."
+        )
+        self._remember(
+            zone_exit={
+                "names": names,
+                "at": latest.timestamp.replace(tzinfo=UTC).isoformat(),
+                "found": self.now.isoformat(),
+                "message": message,
+                "sent": False,
+            }
+        )
+        self._log("alert", message, push=False)
+
+    def _send_zone_exit(self) -> None:
+        """Renvoyée chaque minute tant qu'aucun appareil n'est joint."""
+        told = self.state.get("zone_exit")
+        if (
+            not told
+            or told["sent"]
+            or self.now - datetime.fromisoformat(told["found"]) >= ZONE_RETRY
+        ):
+            return
+        sent = notifications.notify(
+            self.db,
+            self.vehicle.nickname or "Ma voiture",
+            f"{told['message']} Touche pour voir où elle est.",
+            "/#voiture",
+            tag="zone",
+        )
+        if sent:
+            self._remember(zone_exit={**told, "sent": True})
+
+    def _back_inside(self, told: dict[str, Any], inside: dict[str, Any]) -> str | None:
+        """Nom de la zone retrouvée, parmi celles que la voiture avait quittées."""
+        for zone in self.config.zones.places:
+            if zone.name in told["names"] and zones.zone_key(zone) in inside:
+                return f"zone « {zone.name} »"
+        return None
 
     def _unlocked(self) -> None:
         """

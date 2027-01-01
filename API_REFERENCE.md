@@ -111,6 +111,12 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 
 If the parking is shorter than twice `lead_minutes`, the alert comes halfway through. `position_source` says whether the position comes from the `phone` or the `car`, and `position_at` gives its time.
 
+## Zones
+
+Zones are part of `GET` and `PUT /vehicles/{id}/settings`, under `zones`: `enabled`, `places` (`name`, `latitude`, `longitude`, `radius_m`), `all_day`, `start`, `end`, `days` (0 is Monday, the day the watch begins), `paused_until` and `acknowledged`.
+
+`GET /vehicles/{id}/zones` returns the names of the zones the car is `inside`, the current or next watch (`window_start`, `window_end`), the `exit` to show (`names`, and `at`, the time of the reading) and `sync_minutes`. To pause, write `window_end` in `paused_until`. To dismiss an exit, write its `at` in `acknowledged`.
+
 ## Administration
 
 | Route | Purpose |

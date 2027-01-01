@@ -126,6 +126,20 @@ export interface VehicleConfig {
   recalls: { enabled: boolean; model: string | null; year: number | null };
   /** Dates du rappel des pneus, MM-JJ */
   maintenance: { enabled: boolean; winter_on: string; summer_on: string };
+  zones: {
+    enabled: boolean;
+    places: Zone[];
+    /** Sans tenir compte des heures */
+    all_day: boolean;
+    /** HH:MM:SS */
+    start: string;
+    end: string;
+    /** 0 = lundi; jour où la surveillance commence */
+    days: number[];
+    paused_until: string | null;
+    /** Heure de la sortie déjà vue */
+    acknowledged: string | null;
+  };
   /** Délai proposé pour le rappel de stationnement */
   parking_lead_minutes: number;
   destinations: Destination[];
@@ -136,6 +150,24 @@ export interface VehicleConfig {
   monthly_report: boolean;
   /** null = positions gardées sans limite */
   position_days: number | null;
+}
+
+export interface Zone {
+  name: string;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+}
+
+export interface ZoneState {
+  /** Zones où se trouve la voiture */
+  inside: string[];
+  /** Surveillance en cours ou à venir */
+  window_start: string | null;
+  window_end: string | null;
+  exit: { names: string[]; at: string } | null;
+  /** 0 = aucune lecture automatique */
+  sync_minutes: number;
 }
 
 export interface Destination {

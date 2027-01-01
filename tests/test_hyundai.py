@@ -122,6 +122,44 @@ def test_schedule_set_in_the_car(server, connected, flag, on):
     )
 
 
+def _place(status):
+    return status.latitude, status.longitude
+
+
+def test_position_follows_the_odometer(server, connected):
+    connected.fetch_status(CAR_ID)
+    server.position = {"lat": 46.9, "lon": -71.3}
+    # Remorquée : l'odomètre n'a pas avancé, la position n'est pas relue.
+    assert _place(connected.fetch_status(CAR_ID)) == (46.8, -71.2)
+    server.odometer += 12
+    assert _place(connected.fetch_status(CAR_ID)) == (46.9, -71.3)
+    assert server.count("fndmcr") == 2
+
+
+def test_a_failed_position_is_unknown_then_read_again(server, connected):
+    connected.fetch_status(CAR_ID)
+    server.position = {"lat": 46.9, "lon": -71.3}
+    server.odometer += 12
+    server.overrides["fndmcr"] = _error("9999")
+    assert _place(connected.fetch_status(CAR_ID)) == (None, None)
+    del server.overrides["fndmcr"]
+    assert _place(connected.fetch_status(CAR_ID)) == (46.9, -71.3)
+
+
+def test_a_position_that_keeps_failing_is_not_insisted_on(server, connected):
+    connected.fetch_status(CAR_ID)
+    server.calls.clear()
+    server.overrides["fndmcr"] = _error("9999")
+    server.odometer += 12
+    for _ in range(5):
+        assert _place(connected.fetch_status(CAR_ID)) == (None, None)
+    assert server.count("fndmcr") == server.count("vrfypin") == 2
+    # Au trajet suivant, elle est redemandée.
+    server.odometer += 5
+    del server.overrides["fndmcr"]
+    assert _place(connected.fetch_status(CAR_ID)) == (46.8, -71.2)
+
+
 def test_daily_consumption(connected):
     [day] = connected.fetch_status(CAR_ID).daily  # la journée sans distance est ignorée
     assert (day.day.isoformat(), day.distance_km) == ("2026-12-29", 48)

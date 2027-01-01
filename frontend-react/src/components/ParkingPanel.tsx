@@ -17,7 +17,7 @@ import {
   setParkingReminder,
   writeParkingNote,
 } from "../api/insights";
-import { hour } from "../format";
+import { hour, when } from "../format";
 import { useAction } from "../hooks/useAction";
 import { useNow } from "../hooks/useNow";
 import { usePush } from "../hooks/usePush";
@@ -331,19 +331,6 @@ function sourceText({ position_source, position_at, accuracy_m }: Parking, now: 
 function alertText({ alert_at, alerted }: Parking, now: number): string {
   if (alerted) return "L'alerte est partie.";
   return alert_at ? `Alerte ${when(alert_at, now)}.` : "";
-}
-
-const day = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "long" });
-
-/** « à 15 h 30 », « demain à 1 h 00 » ou « le 3 janvier à 9 h 00 » */
-function when(iso: string, now: number, today = "à "): string {
-  const date = new Date(iso);
-  const time = `à ${hour.format(date)}`;
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  if (date.toDateString() === new Date(now).toDateString()) return today + hour.format(date);
-  if (date.toDateString() === tomorrow.toDateString()) return `demain ${time}`;
-  return `le ${day.format(date).replace(/^1 /, "1er ")} ${time}`;
 }
 
 /** Position de l'appareil. Nulle si elle est refusée, absente ou trop lente à venir. */

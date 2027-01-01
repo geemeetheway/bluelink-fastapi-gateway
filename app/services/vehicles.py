@@ -143,4 +143,6 @@ def refresh_status(
     db.commit()
     if is_new:
         trips.record(db, status)
+    else:
+        trips.complete_arrival(db, status)
     return status

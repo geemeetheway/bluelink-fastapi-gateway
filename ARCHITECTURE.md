@@ -146,6 +146,11 @@ Stores time‑series status snapshots:
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
 
+### Zones
+Zones live in the settings of the vehicle. `app/services/zones.py` computes the watched hours and the position of the car; the rule in `automations.py` remembers, for each zone the car is in, the odometer of the last reading inside. It compares the latest stored reading every minute, so a position filled in later for the same reading still counts.
+
+The Canadian client of `hyundai_kia_connect_api` asks for the position only when the odometer has grown, and keeps the old one if that request fails. `HyundaiProvider` then reports the position as unknown and allows one more attempt, no more, because each attempt sends the PIN.
+
 ### FamilyAccess
 A person who can see the car and nothing else. `routes_family.py` has its own key check and does not receive the Hyundai provider, so this page cannot reach the car even by mistake. `tests/test_family.py` tries a family key on every route of the API: a new route is covered without changing the test.
 

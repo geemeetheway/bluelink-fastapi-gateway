@@ -33,6 +33,8 @@ class FakeHyundai:
         self.locked = True
         self.schedule = None  # horaire de recharge réglé dans la voiture
         self.status_date = "20261230150000"
+        self.odometer = 24310
+        self.position = {"lat": 46.8, "lon": -71.2}
 
     def count(self, path):
         return self.calls.count(path)
@@ -89,10 +91,15 @@ class FakeHyundai:
                 return _ok({"status": self._status()})
             case "nxtsvc":
                 return _ok(
-                    {"maintenanceInfo": {"currentOdometer": 24310, "currentOdometerUnit": 1}}
+                    {
+                        "maintenanceInfo": {
+                            "currentOdometer": self.odometer,
+                            "currentOdometerUnit": 1,
+                        }
+                    }
                 )
             case "fndmcr":
-                return _ok({"coord": {"lat": 46.8, "lon": -71.2}, "time": self.status_date})
+                return _ok({"coord": self.position, "time": self.status_date})
             case "evc/selsoc":
                 levels = [{"plugType": 0, "level": 80}, {"plugType": 1, "level": 90}]
                 return {"responseHeader": {"responseCode": 0}, "result": levels}, {}

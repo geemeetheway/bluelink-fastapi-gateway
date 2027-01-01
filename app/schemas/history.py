@@ -3,7 +3,15 @@ from datetime import date, time
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from app.schemas.vehicle import UtcDatetime
 
@@ -142,6 +150,45 @@ class MaintenanceWatch(BaseModel):
         return self
 
 
+class Zone(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    radius_m: int = Field(300, ge=200, le=50_000)
+
+
+class ZoneWatch(BaseModel):
+    """
+    Alerte quand la voiture quitte une zone. Le jour est celui où la surveillance
+    commence : la nuit de vendredi à samedi compte pour vendredi.
+    """
+
+    enabled: bool = False
+    places: list[Zone] = Field([], max_length=10)
+    all_day: bool = False
+    start: time = time(23, 0)
+    end: time = time(6, 0)
+    days: list[Weekday] = [0, 1, 2, 3, 4, 5, 6]
+    paused_until: AwareDatetime | None = None
+    acknowledged: AwareDatetime | None = Field(
+        None, description="Sortie déjà vue : son `at`, pour ne plus l'afficher."
+    )
+
+    @field_validator("days")
+    @classmethod
+    def _unique_days(cls, value: list[int]) -> list[int]:
+        return sorted(set(value))
+
+    @model_validator(mode="after")
+    def _check(self) -> "ZoneWatch":
+        names = [zone.name.casefold() for zone in self.places]
+        if len(set(names)) < len(names):
+            raise ValueError("Deux zones portent le même nom.")
+        if self.start == self.end and not self.all_day:
+            raise ValueError("Le début et la fin doivent être différents.")
+        return self
+
+
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
@@ -170,6 +217,7 @@ class VehicleConfig(BaseModel):
     watch_12v: Watch12V = Watch12V()
     recalls: RecallWatch = RecallWatch()
     maintenance: MaintenanceWatch = MaintenanceWatch()
+    zones: ZoneWatch = ZoneWatch()
     parking_lead_minutes: int = Field(15, ge=5, le=60, description="Choix proposé.")
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
@@ -328,6 +376,19 @@ class StormPlan(BaseModel):
     snow_cm: float
     ice: bool
     lowest: float
+
+
+class ZoneExit(BaseModel):
+    names: list[str]
+    at: UtcDatetime = Field(description="Heure du relevé où la voiture était dehors.")
+
+
+class ZoneState(BaseModel):
+    inside: list[str] = Field(description="Zones où se trouve la voiture.")
+    window_start: UtcDatetime | None = Field(description="Surveillance en cours ou à venir.")
+    window_end: UtcDatetime | None
+    exit: ZoneExit | None = Field(description="Sortie signalée, pas encore vue.")
+    sync_minutes: int = Field(description="Entre deux lectures. 0 : aucune lecture.")
 
 
 class ChargeAlert(BaseModel):

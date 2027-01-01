@@ -8,6 +8,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
+from app.core.config import settings
 from app.db.models.history import Event, Trip
 from app.schemas.history import (
     Battery12V,
@@ -23,6 +24,8 @@ from app.schemas.history import (
     TripEstimate,
     TripRead,
     VehicleConfig,
+    ZoneExit,
+    ZoneState,
 )
 from app.services import (
     battery_12v,
@@ -35,6 +38,7 @@ from app.services import (
     trip_estimate,
     trips,
     vehicle_settings,
+    zones,
 )
 from app.services import vehicles as vehicle_service
 
@@ -202,6 +206,28 @@ def charge_alert(vehicle: ExistingVehicle, db: Db):
         expected_at=datetime.fromisoformat(told["expected"]),
         planned=told["planned"],
         schedule_known=latest.charge_schedule_on is not None,
+    )
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/zones",
+    response_model=ZoneState,
+    summary="Zones surveillées : où est la voiture, et la sortie à signaler",
+)
+def zone_state(vehicle: ExistingVehicle, db: Db):
+    rule = vehicle_settings.get_config(db, vehicle.id).zones
+    state = vehicle_settings.get_row(db, vehicle.id).state
+    now = datetime.now(UTC)
+    inside = state.get("zones_inside") or {}
+    told = state.get("zone_exit")
+    window = zones.next_window(rule, now.astimezone(history.local_zone()))
+    seen = told and rule.acknowledged == datetime.fromisoformat(told["at"])
+    return ZoneState(
+        inside=[zone.name for zone in rule.places if zones.zone_key(zone) in inside],
+        window_start=window and window[0],
+        window_end=window and window[1],
+        exit=ZoneExit(names=told["names"], at=told["at"]) if told and not seen else None,
+        sync_minutes=settings.BLUELINK_SYNC_MINUTES,
     )
 
 

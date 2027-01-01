@@ -109,6 +109,8 @@ class HyundaiProvider(TelematicsProvider):
         # Les routes tournent dans plusieurs fils; la session Hyundai est unique.
         self._lock = threading.RLock()
         self._manager: VehicleManager | None = None
+        # Voitures dont la position a déjà eu sa deuxième chance
+        self._position_retried: set[str] = set()
         token = self._load_token()
         if token is not None:
             self._manager = self._new_manager(token)
@@ -272,7 +274,25 @@ class HyundaiProvider(TelematicsProvider):
                     manager.force_refresh_vehicle_state(external_id)
                 else:
                     manager.update_vehicle_with_cached_state(external_id)
-                return _snapshot(manager.get_vehicle(external_id))
+                car = manager.get_vehicle(external_id)
+                self._forget_stale_position(external_id, car)
+                return _snapshot(car)
+
+    def _forget_stale_position(self, external_id: str, car: Any) -> None:
+        """
+        La bibliothèque relit la position seulement quand l'odomètre a avancé. Si cette
+        lecture échoue, elle garde l'ancienne, et la voiture semble encore à son point
+        de départ jusqu'au trajet suivant. Une position inconnue vaut mieux qu'une fausse.
+
+        Une seule nouvelle tentative, à la prochaine lecture : chacune envoie le NIP, et
+        un NIP refusé à répétition pourrait bloquer le compte.
+        """
+        if (car.data or {}).get("vehicleLocation", "jamais lue") is not None:
+            self._position_retried.discard(external_id)
+            return
+        car.location = (None, None, None)
+        car._location_fetch_attempted = external_id in self._position_retried
+        self._position_retried.add(external_id)
 
     # ------------------------------------------------------------------
     # Commandes

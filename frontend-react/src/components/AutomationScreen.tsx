@@ -6,6 +6,7 @@ import {
   CircleCheck,
   Fan,
   House,
+  MapPinned,
   Moon,
   SlidersHorizontal,
 } from "lucide-react";
@@ -15,7 +16,7 @@ import { getEvents, sendTestAlert, setHomeHere } from "../api/insights";
 import { fullDate } from "../format";
 import { usePush } from "../hooks/usePush";
 import type { Settings } from "../hooks/useSettings";
-import type { JournalEvent, VehicleConfig } from "../types";
+import type { JournalEvent, VehicleConfig, VehicleStatus } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
 import { NightChargeSettings } from "./NightChargeSettings";
 import { PlugReminderSettings } from "./PlugReminderSettings";
@@ -23,13 +24,15 @@ import { PreheatSettings } from "./PreheatSettings";
 import { Panel } from "./Panel";
 import { Stepper } from "./Stepper";
 import { Switch } from "./Switch";
+import { ZoneSettings } from "./ZoneSettings";
 
 interface Props {
   vehicleId: number;
+  status: VehicleStatus | null;
   settings: Settings;
 }
 
-export function AutomationScreen({ vehicleId, settings }: Props) {
+export function AutomationScreen({ vehicleId, status, settings }: Props) {
   const { config, update } = settings;
   if (!config) {
     return settings.error ? <ErrorMessage>{settings.error}</ErrorMessage> : null;
@@ -92,6 +95,21 @@ export function AutomationScreen({ vehicleId, settings }: Props) {
         </Panel>
 
         <AlertsPanel config={config} update={update} />
+
+        <Panel
+          icon={MapPinned}
+          title="Zones surveillées"
+          state={config.zones.enabled ? "Activées" : "Désactivées"}
+          tone={config.zones.enabled ? "active" : "neutral"}
+        >
+          <ZoneSettings
+            vehicleId={vehicleId}
+            config={config}
+            status={status}
+            update={update}
+          />
+        </Panel>
+
         <DataPanel vehicleId={vehicleId} config={config} settings={settings} />
       </div>
       <Journal vehicleId={vehicleId} />

@@ -24,6 +24,7 @@ import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
 import { VoicePanel } from "./VoicePanel";
 import { WakeIndicator } from "./WakeIndicator";
+import { ZoneNotice } from "./ZoneNotice";
 
 interface Props {
   vehicle: Vehicle;
@@ -65,6 +66,21 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
     }
   }
 
+  /** Dernier relevé enregistré, sans rien demander à Hyundai */
+  function showLatest() {
+    getLatestStatus(vehicle.id).then(setStatus, () => undefined);
+  }
+
+  // Une alerte ramène souvent à une page ouverte depuis des heures.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      getLatestStatus(vehicle.id).then(setStatus, () => undefined);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [vehicle.id]);
+
   /** Un relevé frais aide à reconnaître un départ. S'il manque, rien de grave. */
   function readQuietly() {
     refreshStatus(vehicle.id).then(setStatus, () => undefined);
@@ -81,6 +97,13 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {tab === "voiture" && (
         <>
+          <ZoneNotice
+            vehicleId={vehicle.id}
+            status={status}
+            settings={settings}
+            onWake={canRead && reading === null ? () => void refresh(true) : null}
+            onStale={showLatest}
+          />
           {canRead && <ChargeAlert vehicleId={vehicle.id} status={status} command={command} />}
           <StormNotice vehicleId={vehicle.id} settings={settings} />
           <Notices vehicleId={vehicle.id} />
@@ -125,7 +148,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
         <HistoryScreen vehicle={vehicle} settings={settings} section={section} />
       )}
       {tab === "automatisations" && (
-        <AutomationScreen vehicleId={vehicle.id} settings={settings} />
+        <AutomationScreen vehicleId={vehicle.id} status={status} settings={settings} />
       )}
       <CommandStatus notice={command.notice} onDismiss={command.dismiss} />
     </>

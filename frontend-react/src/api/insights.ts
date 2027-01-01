@@ -17,6 +17,7 @@ import type {
   Trip,
   TripEstimate,
   VehicleConfig,
+  ZoneState,
 } from "../types";
 import { client, downloadFrom } from "./client";
 
@@ -120,6 +121,9 @@ export const getTripEstimate = async (id: number, distanceKm: number) =>
 
 export const getStormPlan = async (id: number) =>
   (await client.get<StormPlan | null>(`${vehicle(id)}/storm`)).data;
+
+export const getZoneState = async (id: number) =>
+  (await client.get<ZoneState>(`${vehicle(id)}/zones`)).data;
 
 export const getChargeAlert = async (id: number) =>
   (await client.get<ChargeAlert | null>(`${vehicle(id)}/charge-alert`)).data;

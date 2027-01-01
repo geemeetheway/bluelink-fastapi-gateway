@@ -3,13 +3,13 @@ import type { VehicleConfig } from "../types";
 import { Stepper } from "./Stepper";
 import { StormSettings } from "./StormSettings";
 import { Switch } from "./Switch";
+import { WeekDays } from "./WeekDays";
 
 interface Props {
   config: VehicleConfig;
   update: Settings["update"];
 }
 
-const DAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 const degrees = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 1 });
 
 export function PreheatSettings({ config, update }: Props) {
@@ -46,25 +46,7 @@ export function PreheatSettings({ config, update }: Props) {
               required
             />
           </label>
-          <div className="choices week" role="group" aria-label="Jours">
-            {DAYS.map((day, index) => (
-              <label key={day}>
-                <input
-                  type="checkbox"
-                  aria-label={day}
-                  checked={rule.days.includes(index)}
-                  onChange={(event) =>
-                    change({
-                      days: event.target.checked
-                        ? [...rule.days, index].sort()
-                        : rule.days.filter((known) => known !== index),
-                    })
-                  }
-                />
-                <span>{day[0].toUpperCase()}</span>
-              </label>
-            ))}
-          </div>
+          <WeekDays label="Jours" days={rule.days} onChange={(days) => change({ days })} />
           <Stepper
             label="Température"
             value={rule.temperature}

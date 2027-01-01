@@ -79,3 +79,36 @@ const monthYear = new Intl.DateTimeFormat("fr-CA", { month: "long", year: "numer
 export function monthName(month: string): string {
   return capitalize(monthYear.format(new Date(`${month}-15T12:00`)));
 }
+
+/** « 17 h 05 », sans coupure en fin de ligne */
+const clock = (date: Date) => hour.format(date).replace(/ /g, "\u00a0");
+
+/** Nul si c'est aujourd'hui; sinon « hier », « demain » ou « le 3 janvier » */
+function otherDay(date: Date, now: number): string | null {
+  const nearby = (days: number) => {
+    const other = new Date(now);
+    other.setDate(other.getDate() + days);
+    return date.toDateString() === other.toDateString();
+  };
+  if (nearby(0)) return null;
+  if (nearby(1)) return "demain";
+  if (nearby(-1)) return "hier";
+  return `le ${firstDay(dayMonth.format(date))}`;
+}
+
+/** « à 15 h 30 », « demain à 1 h 00 », « hier à 22 h 10 » ou « le 3 janvier à 9 h 00 » */
+export function when(iso: string, now: number, today = "à "): string {
+  const date = new Date(iso);
+  const day = otherDay(date, now);
+  return day ? `${day} à ${clock(date)}` : today + clock(date);
+}
+
+/** « jusqu'à 6 h 00 », « jusqu'à minuit », « jusqu'à demain 6 h 00 » ou « jusqu'au 3 janvier à 6 h 00 » */
+export function until(iso: string, now: number): string {
+  const date = new Date(iso);
+  const day = otherDay(date, now);
+  const time = clock(date);
+  if (day === "demain" && date.getHours() + date.getMinutes() === 0) return "jusqu'à minuit";
+  if (day?.startsWith("le ")) return `jusqu'au ${day.slice(3)} à ${time}`;
+  return `jusqu'à ${day ? `${day} ` : ""}${time}`;
+}

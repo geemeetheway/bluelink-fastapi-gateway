@@ -13,7 +13,7 @@ import csv
 import io
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models.history import Trip
@@ -63,6 +63,18 @@ def record(db: Session, status: VehicleStatus) -> None:
             to_latitude=status.latitude,
             to_longitude=status.longitude,
         )
+    )
+    db.commit()
+
+
+def complete_arrival(db: Session, status: VehicleStatus) -> None:
+    """La position d'arrivée est parfois connue seulement à la lecture suivante."""
+    if status.latitude is None:
+        return
+    db.execute(
+        update(Trip)
+        .where(Trip.vehicle_id == status.vehicle_id, Trip.arrived_at == status.timestamp)
+        .values(to_latitude=status.latitude, to_longitude=status.longitude)
     )
     db.commit()
 

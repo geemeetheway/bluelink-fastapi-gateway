@@ -1,7 +1,7 @@
-import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { useEffect, useRef } from "react";
 import { fullDate } from "../../format";
+import { createMap, fit } from "../../map";
 import type { Trip } from "../../types";
 
 interface Props {
@@ -9,10 +9,6 @@ interface Props {
   /** Trajet à montrer; sinon, tous les arrêts */
   selected: Trip | null;
 }
-
-const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const CREDIT =
-  '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>';
 
 /** Regroupe les arrivées à moins d'une centaine de mètres. */
 function findStops(trips: Trip[]): Trip[][] {
@@ -38,10 +34,7 @@ export default function TripMap({ trips, selected }: Props) {
   const map = useRef<L.Map | null>(null);
 
   useEffect(() => {
-    const created = L.map(container.current!, { zoomControl: false });
-    created.attributionControl.setPrefix(false);
-    L.control.zoom({ zoomInTitle: "Agrandir", zoomOutTitle: "Réduire" }).addTo(created);
-    L.tileLayer(TILES, { maxZoom: 19, attribution: CREDIT }).addTo(created);
+    const created = createMap(container.current!);
     map.current = created;
     return () => {
       created.remove();
@@ -72,10 +65,7 @@ export default function TripMap({ trips, selected }: Props) {
         .addTo(layer);
     }
     layer.addTo(map.current);
-    const bounds = layer.getBounds();
-    if (bounds.isValid()) {
-      map.current.fitBounds(bounds, { padding: [32, 32], maxZoom: 15, animate: false });
-    }
+    fit(map.current, layer.getBounds());
     // Le trajet choisi peut être bien plus bas dans la liste.
     if (selected) container.current?.scrollIntoView({ block: "nearest" });
     return () => {
