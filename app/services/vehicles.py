@@ -12,7 +12,7 @@ from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.vehicle import VehicleCreate
 from app.services import history, trips
-from app.services.telematics.base import InvalidRequest, TelematicsProvider
+from app.services.telematics.base import InvalidRequest, RemoteVehicle, TelematicsProvider
 
 
 class DuplicateVehicle(Exception):
@@ -56,6 +56,23 @@ def _statuses(vehicle_id: int):
     )
 
 
+def _describe(vehicle: Vehicle, remote: RemoteVehicle) -> None:
+    vehicle.model = remote.model or vehicle.model
+    vehicle.model_year = remote.year or vehicle.model_year
+
+
+def complete_vehicles(db: Session, provider: TelematicsProvider) -> None:
+    """Ajoute le modèle et l'année aux véhicules importés avant leur existence."""
+    incomplete = [v for v in list_vehicles(db) if v.external_id and not v.model_year]
+    if not incomplete:
+        return
+    known = {remote.external_id: remote for remote in provider.list_vehicles()}
+    for vehicle in incomplete:
+        if vehicle.external_id in known:
+            _describe(vehicle, known[vehicle.external_id])
+    db.commit()
+
+
 def import_vehicles(db: Session, provider: TelematicsProvider) -> list[Vehicle]:
     """Ajoute les véhicules du compte Hyundai, ou met à jour ceux déjà connus."""
     imported = []
@@ -76,6 +93,7 @@ def import_vehicles(db: Session, provider: TelematicsProvider) -> list[Vehicle]:
         vehicle.external_id = remote.external_id
         vehicle.vin = remote.vin or vehicle.vin
         vehicle.nickname = vehicle.nickname or remote.nickname
+        _describe(vehicle, remote)
         vehicle.is_active = True
         imported.append(vehicle)
     db.commit()

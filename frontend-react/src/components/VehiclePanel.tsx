@@ -14,6 +14,7 @@ import { CommandStatus } from "./CommandStatus";
 import { DoorsPanel } from "./DoorsPanel";
 import { ErrorMessage } from "./ErrorMessage";
 import { HistoryScreen } from "./HistoryScreen";
+import { RecallNotice } from "./RecallNotice";
 import { TabBar } from "./TabBar";
 import { TripPanel } from "./TripPanel";
 import { VehicleFacts } from "./VehicleFacts";
@@ -72,6 +73,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {tab === "voiture" && (
         <>
+          <RecallNotice vehicleId={vehicle.id} />
           <VehicleHero
             status={status}
             loading={loading}
@@ -103,7 +105,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
         </>
       )}
       {tab === "historique" && (
-        <HistoryScreen vehicleId={vehicle.id} settings={settings} section={section} />
+        <HistoryScreen vehicle={vehicle} settings={settings} section={section} />
       )}
       {tab === "automatisations" && (
         <AutomationScreen vehicleId={vehicle.id} settings={settings} />

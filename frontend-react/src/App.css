@@ -111,6 +111,36 @@ button.danger:hover:enabled {
   background: var(--danger-hover);
 }
 
+/* Un lien qui agit comme un bouton */
+a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: var(--target);
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--control);
+  border-radius: var(--radius);
+  transition: background-color 160ms ease-out;
+}
+
+a.button:hover {
+  background: var(--control-hover);
+}
+
+a.button.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+a.button.primary:hover {
+  background: var(--accent-hover);
+}
+
 .foot {
   display: flex;
   flex-wrap: wrap;
@@ -870,6 +900,10 @@ fieldset:disabled :is(.choices, .toggles, .chips) label {
   border-radius: var(--radius);
 }
 
+.field input[type="date"] {
+  width: 11rem;
+}
+
 .field input[type="time"] {
   width: 9.25rem;
 }
@@ -1436,6 +1470,97 @@ td {
   max-width: 60ch;
   margin: 0;
   padding-left: 1.25rem;
+}
+
+/* --- Rappels de sécurité ---------------------------------------------- */
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0.625rem 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  background: #3a2e12;
+  border-radius: var(--radius);
+}
+
+.notice:hover {
+  color: var(--text);
+  background: #4a3b17;
+}
+
+.notice > span {
+  flex: 1;
+  text-wrap: balance;
+}
+
+.notice > :first-child,
+.flag-line {
+  color: var(--warn);
+}
+
+.recall {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.recall :is(header, h3) {
+  margin: 0;
+  padding: 0;
+}
+
+.recall h3::first-letter {
+  text-transform: uppercase;
+}
+
+.recall-text {
+  display: grid;
+  gap: 0.875rem;
+  max-width: 65ch;
+}
+
+.recall-text dt {
+  font-weight: 600;
+}
+
+.recall-text dd {
+  color: var(--muted);
+}
+
+.recall legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.recall > a {
+  justify-self: start;
+}
+
+.recall-search {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 27rem;
+}
+
+.recall-search .field :is(input, select) {
+  width: 12rem;
+}
+
+.choices.three {
+  grid-template-columns: repeat(3, 1fr);
+  max-width: 27rem;
+}
+
+.plain {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* --- Automatisations -------------------------------------------------- */

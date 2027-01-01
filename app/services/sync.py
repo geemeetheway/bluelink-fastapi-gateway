@@ -48,6 +48,10 @@ def sync_once(provider: TelematicsProvider, session_factory=SessionLocal, now=No
         return
     now = now or datetime.now(UTC)
     with automatic(), session_factory() as db:
+        try:
+            vehicle_service.complete_vehicles(db, provider)
+        except TelematicsError as exc:
+            logger.warning("Modèle du véhicule : %s", exc)
         for vehicle in vehicle_service.list_vehicles(db):
             if not vehicle.external_id:
                 continue

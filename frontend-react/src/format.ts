@@ -18,6 +18,18 @@ export function fullDate(iso: string): string {
   return dateTime.format(new Date(iso));
 }
 
+const day = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" });
+
+/** « 18 novembre 2024 », pour une date seule ou une date et heure */
+export function longDate(iso: string): string {
+  return day.format(new Date(iso.length === 10 ? `${iso}T12:00` : iso));
+}
+
+/** AAAA-MM-JJ, à l'heure de cet appareil */
+export function localToday(): string {
+  return new Date().toLocaleDateString("sv-SE");
+}
+
 export function timeAgo(iso: string, now: number): string {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
   if (minutes < 1) return "à l'instant";

@@ -58,6 +58,8 @@ The database keeps the car's positions, which reveal where you live and your hab
 - alerts, encrypted for your device, through its browser's push service (Google for Chrome);
 - the area shown on the trip map, since its images are requested from OpenStreetMap by your browser.
 
+The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
+
 Erase one trip or all of them from **Historique → Trajets**, or set how long positions are kept. This also removes them from the stored readings, together with Hyundai's raw answer. Database backups you made yourself are not touched.
 
 `data/push_key.pem` identifies this server to that service. It is ignored by Git and readable by its owner only.

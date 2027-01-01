@@ -75,6 +75,8 @@ class RemoteVehicle:
     external_id: str
     vin: str | None
     nickname: str | None
+    model: str | None = None
+    year: int | None = None
 
 
 @dataclass(frozen=True)

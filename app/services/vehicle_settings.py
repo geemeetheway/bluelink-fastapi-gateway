@@ -4,16 +4,12 @@ from __future__ import annotations
 from sqlalchemy.orm import Session
 
 from app.db.models.history import VehicleSettings
+from app.db.session import get_or_create
 from app.schemas.history import VehicleConfig
 
 
 def get_row(db: Session, vehicle_id: int) -> VehicleSettings:
-    row = db.get(VehicleSettings, vehicle_id)
-    if row is None:
-        row = VehicleSettings(vehicle_id=vehicle_id, config={}, state={})
-        db.add(row)
-        db.commit()
-    return row
+    return get_or_create(db, VehicleSettings, vehicle_id, config={}, state={})
 
 
 def get_config(db: Session, vehicle_id: int) -> VehicleConfig:

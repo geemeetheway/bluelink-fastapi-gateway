@@ -90,7 +90,8 @@ function Battery({ battery, rule }: { battery: Battery12V; rule: Props["rule"] }
               <a href={RECALL} target="_blank" rel="noreferrer">
                 rappel 2024-701
               </a>
-              , même celles déjà réparées pour le rappel précédent.
+              , même celles déjà réparées pour le rappel précédent&nbsp;:{" "}
+              <a href="#historique/rappels">vérifie la tienne</a>.
             </li>
             <li>
               Un témoin ou un message au tableau de bord peut annoncer une perte de

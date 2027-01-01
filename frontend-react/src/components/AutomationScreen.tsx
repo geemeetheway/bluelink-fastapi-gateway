@@ -39,8 +39,7 @@ export function AutomationScreen({ vehicleId, settings }: Props) {
       <p className="save-status" role="status">
         {settings.status === "saving" && "Enregistrement"}
         {settings.status === "saved" && "Réglages enregistrés"}
-        {settings.status === "idle" &&
-          "Ces règles agissent sur ta voiture. Rien n'est activé sans toi."}
+        {settings.status === "idle" && "Rien n'agit sur ta voiture sans que tu l'actives."}
       </p>
       {settings.error && <ErrorMessage>{settings.error}</ErrorMessage>}
 
@@ -182,6 +181,13 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         checked={config.alert_charge_stopped}
         onChange={(alert_charge_stopped) => update({ alert_charge_stopped })}
       />
+      <Switch
+        label="Rappels de sécurité"
+        checked={config.recalls.enabled}
+        onChange={(enabled) => update({ recalls: { ...config.recalls, enabled } })}
+      >
+        Chaque semaine, auprès de Transports Canada. N'envoie que la marque et l'année.
+      </Switch>
       <Switch
         label="Batterie 12 V basse"
         checked={config.watch_12v.enabled}

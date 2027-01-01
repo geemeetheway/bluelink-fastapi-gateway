@@ -259,7 +259,7 @@ class HyundaiProvider(TelematicsProvider):
         with self._lock:
             wanted = self._settings.BLUELINK_VIN
             return [
-                RemoteVehicle(v.id, v.VIN, v.name or v.model)
+                RemoteVehicle(v.id, v.VIN, v.name or v.model, v.model, _model_year(v.year))
                 for v in self._ready().vehicles.values()
                 if wanted is None or v.VIN == wanted
             ]
@@ -331,6 +331,12 @@ class HyundaiProvider(TelematicsProvider):
             ORDER_STATUS.SUCCESS: CommandState.SUCCESS,
             ORDER_STATUS.FAILED: CommandState.FAILED,
         }.get(state, CommandState.UNKNOWN)
+
+
+def _model_year(value: Any) -> int | None:
+    """La bibliothèque met 1900 quand Hyundai ne donne pas l'année."""
+    year = _int(value)
+    return year if year and year > 1900 else None
 
 
 def _km(value: Any, unit: str | None) -> float | None:

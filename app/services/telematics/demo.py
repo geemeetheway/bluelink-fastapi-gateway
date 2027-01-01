@@ -75,7 +75,9 @@ class DemoProvider(TelematicsProvider):
 
     def list_vehicles(self) -> list[RemoteVehicle]:
         self._require_connection()
-        return [RemoteVehicle(DEMO_ID, "DEMO0000000000001", "Ioniq 5 (simulée)")]
+        return [
+            RemoteVehicle(DEMO_ID, "DEMO0000000000001", "Ioniq 5 (simulée)", "IONIQ 5", 2024)
+        ]
 
     def fetch_status(self, external_id: str, *, wake_car: bool = False) -> Snapshot:
         self._require_connection()

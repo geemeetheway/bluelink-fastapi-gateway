@@ -69,13 +69,29 @@ class Watch12V(BaseModel):
     threshold: int = Field(50, ge=20, le=80, description="En %.")
 
 
+class RecallWatch(BaseModel):
+    """
+    Activée au départ, contrairement au reste : elle ne touche pas la voiture et
+    n'envoie que la marque et l'année à Transports Canada.
+    """
+
+    enabled: bool = True
+    model: str | None = Field(
+        None, min_length=1, max_length=60, description="Nul : celui fourni par Hyundai."
+    )
+    year: int | None = Field(None, ge=1990, le=2100, description="Année-modèle.")
+
+
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
 
 
 class VehicleConfig(BaseModel):
-    """Tout ce qui agit ou alerte tout seul est désactivé au départ."""
+    """
+    Tout ce qui agit ou alerte tout seul est désactivé au départ, sauf la
+    vérification des rappels de sécurité.
+    """
 
     battery_kwh: float = Field(77.4, ge=20, le=150, description="Capacité utile.")
     price_cents: float = Field(DEFAULT_PRICE_CENTS, ge=0, le=200, description="Par kWh.")
@@ -89,6 +105,7 @@ class VehicleConfig(BaseModel):
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
     watch_12v: Watch12V = Watch12V()
+    recalls: RecallWatch = RecallWatch()
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)

@@ -44,9 +44,10 @@ Le logiciel est fourni sans aucune garantie. Seul le texte anglais de la [licenc
 - "Before leaving" check: is the charge enough for a saved destination, given your own consumption at this temperature
 - Battery capacity followed month by month, as an estimate
 - 12 V battery compared with its own usual level, with an alert before it fails
+- Safety recalls for your model, checked every week with Transport Canada, and a reminder to ask Hyundai about your own car
 - Trip log with a map of the stops, CSV export, and erasing of one trip or all of them
 - Monthly report: distance, energy, cost, previous month, and savings compared with a gas car of your choice
-- Automations, all off by default: scheduled preheating, charging below a chosen level, and night charging
+- Automations that act on the car, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Voice commands in French, from the page or from a home screen shortcut; unlocking always needs a tap
 - Android home screen widget, with a key that can only read
 - Phone alerts: doors left unlocked, charging stopped early, Hyundai session closed
@@ -136,6 +137,7 @@ The car never talks to your computer directly, even when it is parked next to it
 - **Automations** run on the server, so it must be on. Preheating is tried once, within ten minutes of the chosen time. Everything done automatically leaves a line in the journal.
 - **Night charging** writes the hours into the car itself, so it still charges every night if the server is off. It replaces the schedule set in the car. When the night is too short to reach the limit before departure, the window grows, earlier first; the night hours come back once the car is unplugged. It only saves money with a time-of-use rate. The default hours, 23:00 to 6:00, are the night hours Hydro-Québec proposed for its *tarif D différencié dans le temps*; check whether that rate is offered before turning this on. If charging below a chosen level is also on, that rule starts right away, day or night.
 - **The 12 V battery** is off by default in **Automatisations → Alertes**. It alerts below a level you choose, once two readings at least 30 minutes apart confirm it, or after three days clearly under the car's usual level, learned from at least seven days of readings. A single low reading wakes the car once to check. While the level is low, automatic wakes, preheating and changes to the night schedule are paused, and resume by themselves. Charging is never paused, since it also recharges the 12 V battery. Hyundai gives a percentage, not a voltage: start at 50 % and adjust to your car. This does not replace an inspection or a recall repair.
+- **Safety recalls** answer two separate questions. *Is this model recalled?* Once a week, the server asks Transport Canada's open database for the recalls of the make and model year, keeps those of your model, and sends one alert per new recall. *Is this car affected?* Only Hyundai knows, by serial number: **Historique → Rappels** copies it and opens [Hyundai Canada's tool](https://recall.hyundaicanada.com), then you note the answer for each recall. The app never sends the serial number, and reminds you to check again every six months. An unfinished repair stays visible, with one alert per month. If Transport Canada does not answer, the screen shows the date of the last successful check, never "no recall". This is the only watch that is on by default, since it does not touch the car; turn it off in **Automatisations → Alertes**. It was written from the service's public documentation and tested against imitated answers, **not yet against the live service**.
 - **Alerts** need the `https` address given by Tailscale. The unlocked-doors alert depends on the automatic read, every 30 minutes by default, so it can come 10 to 40 minutes after you leave the car. It wakes the car once to check, at most 8 times a day.
 - **Weather** is optional. It sends the car's position, rounded to about 10 km, to [Open-Meteo](https://open-meteo.com) (free for non-commercial use, data under CC BY 4.0).
 
@@ -199,7 +201,7 @@ See [API_REFERENCE.md](API_REFERENCE.md), [ARCHITECTURE.md](ARCHITECTURE.md) and
 
 [MIT](LICENSE): anyone may use, change and share this code, provided the copyright notice stays with it.
 
-The libraries it installs keep their own licenses. The free [Open-Meteo](https://open-meteo.com) service, used for the outside temperature, is limited to non-commercial use.
+The libraries it installs keep their own licenses. The free [Open-Meteo](https://open-meteo.com) service, used for the outside temperature, is limited to non-commercial use. Recalls contain information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
 
 Hyundai, Bluelink and IONIQ are trademarks of their owners. They are named here only to say which car and service this project works with.
 

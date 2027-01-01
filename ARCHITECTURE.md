@@ -176,6 +176,8 @@ Trips are the exception (`trips.py`): they are stored when a new reading arrives
 
 The 12 V watch (`battery_12v.py`) runs first after each reading, because the other rules obey the pause it decides. A pause blocks what wakes the car without being asked: preheating, the unlocked-doors check and changes to the night window. It never blocks charging or a command sent by a person. One fall gives one alert, until the lowest level stays normal for two days or drops by another 10 points.
 
+Safety recalls are split in two. `transport_canada.py` only reads the service: it raises `Unavailable` for any missing or unreadable answer, so that a failure can never look like "no recall". `recalls.py` keeps what is known, per vehicle: a known recall never disappears, `announced_at` is written before the alert is sent, and the answers about this car are only ever entered by a person. Its progress lives in `recall_checks`, apart from the memory of the automations, because a slow call must not overwrite it.
+
 Night charging (`charge_plan.py`) never starts or stops a charge. It writes a window into the car, always at least the night the user chose, and rewrites it only when that window is not enough: at most 10 times a day, one hour apart after a failure, 24 hours after a refused PIN.
 
 ---

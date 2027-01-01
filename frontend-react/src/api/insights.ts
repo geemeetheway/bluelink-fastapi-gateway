@@ -5,6 +5,8 @@ import type {
   ConsumptionHistory,
   JournalEvent,
   MonthlyReport,
+  Recall,
+  RecallOverview,
   Trip,
   TripEstimate,
   VehicleConfig,
@@ -29,6 +31,32 @@ export const getBattery = async (id: number) =>
 
 export const getBattery12V = async (id: number) =>
   (await client.get<Battery12V>(`${vehicle(id)}/history/battery-12v`)).data;
+
+export const getRecalls = async (id: number) =>
+  (await client.get<RecallOverview>(`${vehicle(id)}/recalls`)).data;
+
+export const checkRecalls = async (id: number) =>
+  (
+    await client.post<RecallOverview>(`${vehicle(id)}/recalls/check`, null, {
+      timeout: 90_000,
+    })
+  ).data;
+
+export const confirmVinCheck = async (id: number) =>
+  (await client.post<RecallOverview>(`${vehicle(id)}/recalls/vin-check`)).data;
+
+export const answerRecall = async (
+  id: number,
+  number: string,
+  answer: Recall["answer"],
+  repairedOn?: string,
+) =>
+  (
+    await client.put<RecallOverview>(`${vehicle(id)}/recalls/${number}`, {
+      answer,
+      repaired_on: repairedOn ?? null,
+    })
+  ).data;
 
 export const getReports = async (id: number) =>
   (await client.get<MonthlyReport[]>(`${vehicle(id)}/reports`)).data;

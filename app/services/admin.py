@@ -23,6 +23,7 @@ from app.db.models.history import (
     Trip,
     VehicleSettings,
 )
+from app.db.models.recall import Recall, RecallCheck
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.admin import (
@@ -297,6 +298,8 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (VehicleSettings, {"state"}),
     (Event, set()),
     (Operation, {"action_id"}),
+    (Recall, set()),
+    (RecallCheck, set()),
 )
 
 

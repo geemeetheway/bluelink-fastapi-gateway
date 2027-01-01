@@ -7,6 +7,7 @@ from app.api.v1 import (
     routes_bluelink,
     routes_health,
     routes_history,
+    routes_recalls,
     routes_vehicles,
     routes_widget,
 )
@@ -22,6 +23,7 @@ protected = APIRouter(dependencies=[Depends(require_api_key)])
 protected.include_router(routes_vehicles.router, tags=["vehicles"])
 protected.include_router(routes_bluelink.router, tags=["bluelink"])
 protected.include_router(routes_history.router, tags=["history"])
+protected.include_router(routes_recalls.router, tags=["recalls"])
 api_router.include_router(protected)
 
 # Accès limités : une clé perdue avec un raccourci ou un widget n'ouvre pas l'auto

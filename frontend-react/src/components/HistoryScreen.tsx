@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../hooks/useSettings";
+import type { Vehicle } from "../types";
 import { Battery12VSection } from "./history/Battery12VSection";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
+import { RecallsSection } from "./history/RecallsSection";
 import { ReportSection } from "./history/ReportSection";
 import { TripsSection } from "./history/TripsSection";
 
 interface Props {
-  vehicleId: number;
+  vehicle: Vehicle;
   settings: Settings;
   section: string;
 }
@@ -19,6 +21,7 @@ const SECTIONS = [
   { id: "consommation", label: "Consommation", periods: true },
   { id: "batterie", label: "Batterie", periods: false },
   { id: "batterie-12v", label: "Batterie 12 V", periods: false },
+  { id: "rappels", label: "Rappels", periods: false },
   { id: "rapport", label: "Rapport", periods: false },
 ];
 
@@ -28,7 +31,8 @@ const PERIODS = [
   { days: 365, label: "1 an" },
 ];
 
-export function HistoryScreen({ vehicleId, settings, section }: Props) {
+export function HistoryScreen({ vehicle, settings, section }: Props) {
+  const vehicleId = vehicle.id;
   const { config } = settings;
   const [days, setDays] = useState(90);
   const current = SECTIONS.find(({ id }) => id === section) ?? SECTIONS[0];
@@ -91,6 +95,7 @@ export function HistoryScreen({ vehicleId, settings, section }: Props) {
       {current.id === "batterie-12v" && config && (
         <Battery12VSection vehicleId={vehicleId} rule={config.watch_12v} />
       )}
+      {current.id === "rappels" && <RecallsSection vehicle={vehicle} settings={settings} />}
       {current.id === "rapport" && <ReportSection vehicleId={vehicleId} settings={settings} />}
     </div>
   );

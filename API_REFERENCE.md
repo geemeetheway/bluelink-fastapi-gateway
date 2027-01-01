@@ -72,8 +72,12 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `GET /vehicles/{id}/trips/export?days=730` | The same as CSV, for a French Excel: `;` and decimal comma |
 | `DELETE /vehicles/{id}/trips/{trip_id}` | Erase one trip and the position where it ended |
 | `DELETE /vehicles/{id}/trips` | Erase every trip and every stored position |
+| `GET /vehicles/{id}/recalls` | Safety recalls for the model, the answer noted for this car, and the date of the last successful check |
+| `POST /vehicles/{id}/recalls/check` | Ask Transport Canada now, at most once a minute. Sends the make and model year only |
+| `PUT /vehicles/{id}/recalls/{number}` | Note Hyundai's answer: `{"answer": "clear"}`, `"to_repair"`, or `{"answer": "repaired", "repaired_on": "2025-02-14"}`; `null` erases it |
+| `POST /vehicles/{id}/recalls/vin-check` | Note that the serial number was checked today; `409` while a recall has no answer |
 | `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |
-| `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default |
+| `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default, except the weekly check for recalls |
 | `PUT /vehicles/{id}/settings` | Replace the settings |
 | `POST /vehicles/{id}/settings/home` | Use the last known position as home |
 | `GET /push/key` | Public key used to subscribe a browser |

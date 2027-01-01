@@ -13,6 +13,7 @@ from app.db.models.history import (  # noqa: F401
     Trip,
     VehicleSettings,
 )
+from app.db.models.recall import Recall, RecallCheck  # noqa: F401
 
 # Imports "pour effets de bord" : ils enregistrent les modèles auprès de Base
 from app.db.models.vehicle import Vehicle  # noqa: F401

@@ -93,6 +93,8 @@ export interface VehicleConfig {
   alert_charge_stopped: boolean;
   /** Batterie 12 V, seuil en % */
   watch_12v: { enabled: boolean; threshold: number };
+  /** Rappels de sécurité. null = modèle ou année fournis par Hyundai */
+  recalls: { enabled: boolean; model: string | null; year: number | null };
   destinations: Destination[];
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
@@ -187,6 +189,40 @@ export interface Battery12V {
   needed_days: number;
   paused: boolean;
   days: { day: string; lowest: number | null }[];
+}
+
+export interface Recall {
+  /** AAAA-NNN */
+  number: string;
+  model: string;
+  model_year: number;
+  day: string | null;
+  system: string | null;
+  /** null = détails pas encore reçus */
+  issue: string | null;
+  note: string | null;
+  risk: string | null;
+  remedy: string | null;
+  url: string;
+  replaces: string[];
+  replaced_by: string | null;
+  /** Cette voiture, selon Hyundai. null = pas encore vérifié */
+  answer: "clear" | "to_repair" | "repaired" | null;
+  repaired_on: string | null;
+}
+
+export interface RecallOverview {
+  model: string | null;
+  model_year: number | null;
+  /** Dernière vérification réussie */
+  checked_at: string | null;
+  failed: boolean;
+  /** Noms en usage, si rien ne correspond à celui de la voiture */
+  other_models: string[];
+  /** open = un rappel sans réponse; due = plus de six mois */
+  vin_check: "open" | "never" | "due" | "ok";
+  vin_checked_at: string | null;
+  recalls: Recall[];
 }
 
 export interface BatteryHealth {

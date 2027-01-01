@@ -30,6 +30,7 @@ from app.services import (
     charge_plan,
     history,
     notifications,
+    recalls,
     reports,
     vehicle_settings,
     vehicles,
@@ -56,6 +57,8 @@ WORSE_12V = 10
 # Si l'ordinateur était éteint le 1er, le rapport part dans les jours suivants.
 REPORT_HOUR = 8
 REPORT_LAST_DAY = 7
+# Un rappel de sécurité n'est pas une urgence de nuit.
+RECALL_HOURS = range(8, 21)
 # Écritures de l'horaire dans la voiture
 MAX_SCHEDULES_PER_DAY = 10
 SCHEDULE_RETRY = timedelta(hours=1)
@@ -87,6 +90,7 @@ class Automations:
     def every_minute(self) -> None:
         """Règles liées à l'heure."""
         self._monthly_report()
+        self._recalls()
         if not self._session_alive():
             return
         self._preheat()
@@ -227,6 +231,31 @@ class Automations:
         ):
             if report.month == month:
                 self._log("action", reports.summary(report))
+
+    def _recalls(self) -> None:
+        """Ne touche ni la voiture ni Hyundai : fonctionne même sans session."""
+        rule = self.config.recalls
+        target = recalls.target_of(self.vehicle, rule)
+        if (
+            not rule.enabled
+            or target is None
+            or self.now.astimezone(history.local_zone()).hour not in RECALL_HOURS
+        ):
+            return
+        car = self.vehicle.id
+        if recalls.is_due(self.db, car, target, self.now):
+            if recalls.check(self.db, car, target, self.now) is recalls.Outcome.FAILING:
+                self._log(
+                    "error",
+                    "Les rappels de sécurité ne peuvent plus être vérifiés depuis un mois. "
+                    "Regarde l'écran Rappels.",
+                )
+        for message in (
+            recalls.announce(self.db, car, target, self.now),
+            recalls.remind_repairs(self.db, car, target, self.now),
+        ):
+            if message:
+                self._log("alert", message)
 
     def _outside_temperature(self, latest: VehicleStatus | None) -> float | None:
         place = history.last_place(latest, self.config)

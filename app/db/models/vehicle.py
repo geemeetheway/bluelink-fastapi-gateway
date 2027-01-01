@@ -19,6 +19,10 @@ class Vehicle(Base):
     # Surnom (ex. : "Ioniq 5 familiale")
     nickname = Column(String, nullable=True)
 
+    # Fournis par Hyundai, pour chercher les rappels de sécurité
+    model = Column(String, nullable=True)
+    model_year = Column(Integer, nullable=True)
+
     is_active = Column(Boolean, nullable=False, default=True, server_default=true())
     created_at = Column(
         DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC)
