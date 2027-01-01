@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 interface Props {
+  id?: string;
   icon: LucideIcon;
   title: string;
   state: string;
@@ -10,9 +11,9 @@ interface Props {
 }
 
 /** Une fonction de la voiture : son état et ses commandes, ensemble. */
-export function Panel({ icon: Icon, title, state, tone = "neutral", children }: Props) {
+export function Panel({ id, icon: Icon, title, state, tone = "neutral", children }: Props) {
   return (
-    <section className="panel" data-tone={tone}>
+    <section id={id} className="panel" data-tone={tone}>
       <header>
         <Icon />
         <h2>{title}</h2>

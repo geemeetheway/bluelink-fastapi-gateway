@@ -16,6 +16,7 @@ import { DoorsPanel } from "./DoorsPanel";
 import { ErrorMessage } from "./ErrorMessage";
 import { HistoryScreen } from "./HistoryScreen";
 import { Notices } from "./Notices";
+import { ParkingPanel } from "./ParkingPanel";
 import { StormNotice } from "./StormNotice";
 import { TabBar } from "./TabBar";
 import { TripPanel } from "./TripPanel";
@@ -64,6 +65,11 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
     }
   }
 
+  /** Un relevé frais aide à reconnaître un départ. S'il manque, rien de grave. */
+  function readQuietly() {
+    refreshStatus(vehicle.id).then(setStatus, () => undefined);
+  }
+
   const canRead = connected && vehicle.external_id !== null;
   const pullable = canRead && reading === null && tab === "voiture";
   const distance = usePullDown(pullable, () => void refresh(true));
@@ -88,6 +94,13 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
           {canRead && (
             <div className="controls">
               <DoorsPanel locked={status?.doors_locked ?? null} command={command} />
+              <ParkingPanel
+                vehicleId={vehicle.id}
+                status={status}
+                settings={settings}
+                focused={section === "stationnement"}
+                onNoted={readQuietly}
+              />
               {canListen && (
                 <VoicePanel
                   vehicleId={vehicle.id}

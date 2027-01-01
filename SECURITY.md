@@ -43,6 +43,7 @@ Current state:
 - `ASSIST_API_KEY`, meant for phone shortcuts, only opens `/assistant/say`: read, lock and climate, never unlock.
 - `READ_API_KEY`, meant for the widget, only opens `/widget`: battery, range and doors, without the position.
 - A family key only opens `/family`. There is one per person, 256 random bits, created in the administration page and shown once. The database keeps its SHA-256 fingerprint, and the data export leaves that out. It is looked up on every request, so a removed access stops at once. The position is left out of the answer unless it is turned on for that person.
+- The buttons of a parking alert work from a locked phone, without an API key. Each alert carries its own random token, encrypted for the device. It can only extend or cancel that reminder, works once, and stops working as soon as the reminder changes. The database keeps its fingerprint only.
 - If two keys from `.env` are identical, everything answers 503.
 - Without an `API_KEY` of at least 16 characters, those routes answer 503.
 - Docker publishes the API and the database on `127.0.0.1` only.
@@ -64,6 +65,8 @@ The database keeps the car's positions, which reveal where you live and your hab
 - the area shown on the trip map, since its images are requested from OpenStreetMap by your browser.
 
 The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
+
+A saved parking spot is erased when the car leaves. Its position and note are never written in the journal. The note is part of the alert, so it can show on a locked screen. Opening the walking directions sends the spot to Google Maps.
 
 Erase one trip or all of them from **Historique → Trajets**, or set how long positions are kept. This also removes them from the stored readings, together with Hyundai's raw answer. Database backups you made yourself are not touched.
 

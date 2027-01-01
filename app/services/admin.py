@@ -25,6 +25,7 @@ from app.db.models.history import (
     VehicleSettings,
 )
 from app.db.models.maintenance import MaintenanceEntry, MaintenanceItem, TireSet
+from app.db.models.parking import ParkingSpot
 from app.db.models.recall import Recall, RecallCheck
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
@@ -306,6 +307,7 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (TireSet, set()),
     (MaintenanceEntry, set()),
     (FamilyAccess, {"key_hash"}),
+    (ParkingSpot, {"action_hash"}),
 )
 
 

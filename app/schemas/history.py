@@ -170,6 +170,7 @@ class VehicleConfig(BaseModel):
     watch_12v: Watch12V = Watch12V()
     recalls: RecallWatch = RecallWatch()
     maintenance: MaintenanceWatch = MaintenanceWatch()
+    parking_lead_minutes: int = Field(15, ge=5, le=60, description="Choix proposé.")
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)

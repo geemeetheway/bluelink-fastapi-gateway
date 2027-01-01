@@ -60,6 +60,22 @@ export type CommandPath =
   | "charge/stop"
   | "charge/limits";
 
+export interface Parking {
+  parked_at: string;
+  note: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  accuracy_m: number | null;
+  /** La voiture, à défaut du téléphone */
+  position_source: "phone" | "car" | null;
+  position_at: string | null;
+  ends_at: string | null;
+  alert_at: string | null;
+  alerted: boolean;
+  /** Appareils qui reçoivent les alertes */
+  devices: number;
+}
+
 export interface VehicleConfig {
   battery_kwh: number;
   price_cents: number;
@@ -110,6 +126,8 @@ export interface VehicleConfig {
   recalls: { enabled: boolean; model: string | null; year: number | null };
   /** Dates du rappel des pneus, MM-JJ */
   maintenance: { enabled: boolean; winter_on: string; summer_on: string };
+  /** Délai proposé pour le rappel de stationnement */
+  parking_lead_minutes: number;
   destinations: Destination[];
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */

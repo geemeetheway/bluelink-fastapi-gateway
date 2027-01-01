@@ -2,7 +2,7 @@
 
 Base URL (local): `http://localhost:8000/api/v1`. Interactive documentation: `http://localhost:8000/docs`.
 
-Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`. Routes under `/admin` require `ADMIN_API_KEY` instead, and `GET /family` a family key.
+Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`. Routes under `/admin` require `ADMIN_API_KEY` instead, `GET /family` a family key, and `POST /parking/alert` the token of an alert.
 
 ## Connection to Hyundai
 
@@ -95,6 +95,21 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `POST /push/subscriptions` | Subscribe this device to alerts |
 | `POST /push/subscriptions/remove` | Unsubscribe a device |
 | `POST /push/test` | Send a test alert |
+
+## Parking
+
+| Route | Purpose |
+|---|---|
+| `GET /vehicles/{id}/parking` | Saved spot and its reminder, or `null` |
+| `PUT /vehicles/{id}/parking` | Save the spot: `{"latitude": 46.81, "longitude": -71.21, "accuracy_m": 12}`, or `{}` to rely on the car's last position. Replaces the previous spot and reminder |
+| `DELETE /vehicles/{id}/parking` | Erase the spot and its reminder |
+| `PUT /vehicles/{id}/parking/note` | `{"note": "P2, row C"}` |
+| `PUT /vehicles/{id}/parking/reminder` | `{"minutes": 90, "lead_minutes": 15}` or `{"until": "15:30"}`, the next time it is that hour |
+| `POST /vehicles/{id}/parking/reminder/extend` | `{"minutes": 30}`, added to the planned end, or to now if it has passed |
+| `DELETE /vehicles/{id}/parking/reminder` | Cancel the reminder and keep the spot |
+| `POST /parking/alert` | Buttons of the alert: `{"action": "extend"}` or `{"action": "cancel"}`. Uses the `X-Parking-Token` header sent inside the alert instead of an API key |
+
+If the parking is shorter than twice `lead_minutes`, the alert comes halfway through. `position_source` says whether the position comes from the `phone` or the `car`, and `position_at` gives its time.
 
 ## Administration
 

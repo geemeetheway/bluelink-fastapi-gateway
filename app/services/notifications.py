@@ -8,6 +8,7 @@ import json
 import logging
 import os
 from functools import lru_cache
+from typing import Any
 
 import requests
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
@@ -87,17 +88,17 @@ def unsubscribe(db: Session, endpoint: str) -> None:
         db.commit()
 
 
-def notify(db: Session, title: str, body: str, url: str = "/") -> int:
+def notify(db: Session, title: str, body: str, url: str = "/", **options: Any) -> int:
     """
     Envoie à tous les appareils. Retourne le nombre d'envois réussis. Toucher
-    l'alerte ouvre `url`.
+    l'alerte ouvre `url`. `options` : boutons et autres réglages lus par sw.js.
     """
     sent = 0
     for row in list(db.scalars(select(PushSubscription))):
         try:
             webpush(
                 {"endpoint": row.endpoint, "keys": {"p256dh": row.p256dh, "auth": row.auth}},
-                data=json.dumps({"title": title, "body": body, "url": url}),
+                data=json.dumps({"title": title, "body": body, "url": url, **options}),
                 vapid_private_key=_vapid(),
                 vapid_claims={"sub": settings.PUSH_CONTACT},
                 ttl=3600,

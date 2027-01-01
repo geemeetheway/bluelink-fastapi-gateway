@@ -9,6 +9,7 @@ import type {
   MaintenanceItemWrite,
   MaintenanceOverview,
   MonthlyReport,
+  Parking,
   Recall,
   RecallOverview,
   StormPlan,
@@ -149,3 +150,33 @@ export const removePushSubscription = (endpoint: string) =>
 
 export const sendTestAlert = async () =>
   (await client.post<{ sent: number }>("/push/test")).data.sent;
+
+/** Nulle : aucune place notée. */
+export const getParking = async (id: number) =>
+  (await client.get<Parking | null>(`${vehicle(id)}/parking`)).data;
+
+/** Sans position du téléphone, le serveur s'en remet à celle de la voiture. */
+export const noteParking = async (id: number, place: GeolocationCoordinates | null) =>
+  (
+    await client.put<Parking>(`${vehicle(id)}/parking`, {
+      latitude: place?.latitude,
+      longitude: place?.longitude,
+      accuracy_m: place?.accuracy,
+    })
+  ).data;
+
+export const forgetParking = (id: number) => client.delete(`${vehicle(id)}/parking`);
+
+export const writeParkingNote = async (id: number, note: string) =>
+  (await client.put<Parking>(`${vehicle(id)}/parking/note`, { note })).data;
+
+export const setParkingReminder = async (
+  id: number,
+  reminder: { minutes?: number; until?: string; lead_minutes: number },
+) => (await client.put<Parking>(`${vehicle(id)}/parking/reminder`, reminder)).data;
+
+export const extendParkingReminder = async (id: number, minutes: number) =>
+  (await client.post<Parking>(`${vehicle(id)}/parking/reminder/extend`, { minutes })).data;
+
+export const cancelParkingReminder = async (id: number) =>
+  (await client.delete<Parking>(`${vehicle(id)}/parking/reminder`)).data;

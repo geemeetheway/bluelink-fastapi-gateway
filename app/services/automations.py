@@ -20,9 +20,11 @@ from datetime import UTC, datetime, timedelta
 from datetime import time as clock
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models.history import Event
+from app.db.models.history import Event, PushSubscription
+from app.db.models.parking import ParkingSpot
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import Battery12V, VehicleConfig
@@ -33,6 +35,7 @@ from app.services import (
     history,
     maintenance,
     notifications,
+    parking,
     recalls,
     reports,
     storm,
@@ -49,6 +52,7 @@ from app.services.telematics.base import (
     TelematicsError,
     TelematicsProvider,
 )
+from app.services.wording import clock_text
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +75,7 @@ DAY_HOURS = range(8, 21)
 MAX_SCHEDULES_PER_DAY = 10
 SCHEDULE_RETRY = timedelta(hours=1)
 REFUSED_RETRY = timedelta(hours=24)
+PARKING_URL = "/#voiture/stationnement"
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
 
@@ -97,6 +102,8 @@ class Automations:
     # ------------------------------------------------------------------
     def every_minute(self) -> None:
         """Règles liées à l'heure."""
+        # D'abord : une contravention n'attend pas la fin d'une commande.
+        self._parking()
         self._monthly_report()
         self._recalls()
         self._maintenance()
@@ -291,9 +298,9 @@ class Automations:
             plugged = " si la voiture est branchée" if rule.only_plugged else ""
             self._log(
                 "alert",
-                f"D'ici {_clock(rule.at)} : {what}, minimum de {_celsius(night.lowest)}. Le "
-                f"préchauffage partira à {_clock(early.time())}{plugged}. Tu peux l'annuler "
-                "dans l'application.",
+                f"D'ici {clock_text(rule.at)} : {what}, minimum de "
+                f"{_celsius(night.lowest)}. Le préchauffage partira à "
+                f"{clock_text(early.time())}{plugged}. Tu peux l'annuler dans l'application.",
                 url="/#voiture",
             )
 
@@ -577,7 +584,7 @@ class Automations:
         self._remember(charge_late_for=departure.isoformat())
         self._log(
             "alert",
-            f"La batterie n'atteindra pas {limit} % avant {_clock(departure.time())}, "
+            f"La batterie n'atteindra pas {limit} % avant {clock_text(departure.time())}, "
             "même en chargeant dès maintenant.",
         )
 
@@ -630,7 +637,7 @@ class Automations:
 
         window = [start.isoformat(), end.isoformat()] if enabled else None
         self._remember(charge_window=window, charge_retry_at=None)
-        hours = f"de {_clock(start)} à {_clock(end)}"
+        hours = f"de {clock_text(start)} à {clock_text(end)}"
         if not enabled:
             message = (
                 "Horaire de recharge retiré : la voiture charge dès qu'elle est branchée."
@@ -640,6 +647,70 @@ class Automations:
         else:
             message = f"Horaire de recharge enregistré dans la voiture : {hours}."
         self._log("action", message, push=False)
+
+    def _parking(self) -> None:
+        """Rappel avant la fin du stationnement. N'a pas besoin de Hyundai."""
+        spot = parking.get(self.db, self.vehicle.id)
+        if spot is None:
+            return
+        if parking.has_left(spot, self._latest()):
+            self._parking_left(spot)
+            return
+        now = self.now.astimezone(UTC).replace(tzinfo=None)
+        if spot.is_waiting and now >= spot.alert_at:
+            # Partie depuis le dernier relevé ? Sans réponse, l'alerte part quand même.
+            if self.provider.connection().connected and parking.has_left(spot, self._reread()):
+                self._parking_left(spot)
+                return
+            self._parking_alert(spot, now)
+        parking.follow(self.db, spot, self._latest())
+
+    def _parking_left(self, spot: ParkingSpot) -> None:
+        parking.leave(self.db, spot)
+        if spot.ends_at is not None:
+            self._log(
+                "action",
+                "La voiture est repartie : le rappel de stationnement est annulé.",
+                # Une annulation par erreur doit se voir.
+                push=spot.is_waiting,
+                url=PARKING_URL,
+            )
+
+    def _parking_alert(self, spot: ParkingSpot, now: datetime) -> None:
+        token = parking.claim_alert(self.db, spot)
+        if token is None:
+            return
+        if now >= spot.ends_at + parking.TOO_LATE:
+            self._log(
+                "error",
+                f"Fin du stationnement à {parking.local_clock(spot.ends_at)} : l'alerte "
+                "n'a pas pu partir à temps.",
+                push=False,
+            )
+            return
+        message = parking.alert_text(spot, self.now)
+        sent = notifications.notify(
+            self.db,
+            "Stationnement",
+            f"{message} {spot.note}." if spot.note else message,
+            PARKING_URL,
+            tag="stationnement",
+            token=token,
+            actions=[
+                {"action": "extend", "title": f"Rappel +{parking.EXTEND_MINUTES} min"},
+                {"action": "cancel", "title": "Annuler le rappel"},
+            ],
+        )
+        if sent:
+            self._log("alert", message, push=False)
+        elif self._has_devices():
+            # À réessayer : une alerte en double vaut mieux qu'une contravention.
+            parking.release_alert(self.db, token)
+        else:
+            self._log("error", f"{message} Aucun appareil ne reçoit les alertes.", push=False)
+
+    def _has_devices(self) -> bool:
+        return self.db.scalars(select(PushSubscription.id).limit(1)).first() is not None
 
     def _unlocked(self) -> None:
         """
@@ -809,7 +880,7 @@ class Automations:
         ]
         if stuck.planned:
             start = stuck.expected_at.astimezone(history.local_zone()).time()
-            parts.append(f"La recharge devait commencer à {_clock(start)}.")
+            parts.append(f"La recharge devait commencer à {clock_text(start)}.")
         # Si l'horaire de la voiture est connu, il n'est pas en cause.
         known = latest.charge_schedule_on is not None
         schedule = "" if known else ", ou un horaire réglé dans l'auto"
@@ -936,17 +1007,13 @@ class Automations:
         return True
 
 
-def _clock(at: clock) -> str:
-    return f"{at.hour} h {at.minute:02}" if at.minute else f"{at.hour} h"
-
-
 def _reading_time(reading: VehicleStatus, local: datetime) -> str:
     """« de 18 h 40 », ou « du 27 décembre à 18 h 40 » s'il n'est pas d'aujourd'hui."""
     at = reading.timestamp.replace(tzinfo=UTC).astimezone(history.local_zone())
     if at.date() == local.date():
-        return f"de {_clock(at.time())}"
+        return f"de {clock_text(at.time())}"
     day = "1er" if at.day == 1 else at.day
-    return f"du {day} {reports.MONTHS[at.month - 1]} à {_clock(at.time())}"
+    return f"du {day} {reports.MONTHS[at.month - 1]} à {clock_text(at.time())}"
 
 
 def _celsius(value: float) -> str:

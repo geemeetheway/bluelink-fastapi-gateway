@@ -17,9 +17,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db.models.history import Trip
+from app.db.models.parking import ParkingSpot
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import TripRead, VehicleConfig
-from app.services import history
+from app.services import history, parking
 
 
 def record(db: Session, status: VehicleStatus) -> None:
@@ -121,12 +122,19 @@ def forget_trip(db: Session, trip: Trip, config: VehicleConfig) -> None:
         )
     ):
         following.from_latitude = following.from_longitude = None
+    parking.forget(
+        db,
+        trip.vehicle_id,
+        ParkingSpot.parked_at > trip.left_after,
+        ParkingSpot.parked_at < _next_arrival(db, trip),
+    )
     db.delete(trip)
     db.commit()
 
 
 def forget_all(db: Session, vehicle_id: int, config: VehicleConfig) -> None:
     _erase_positions(db, config, VehicleStatus.vehicle_id == vehicle_id)
+    parking.forget(db, vehicle_id)
     db.execute(delete(Trip).where(Trip.vehicle_id == vehicle_id))
     db.commit()
 
@@ -147,6 +155,7 @@ def forget_old_positions(
         trip.from_latitude = trip.from_longitude = None
         if trip.arrived_at < limit:
             trip.to_latitude = trip.to_longitude = None
+    parking.forget(db, vehicle_id, ParkingSpot.parked_at < limit)
     db.commit()
 
 

@@ -9,6 +9,7 @@ from app.api.v1 import (
     routes_health,
     routes_history,
     routes_maintenance,
+    routes_parking,
     routes_recalls,
     routes_vehicles,
     routes_widget,
@@ -27,6 +28,7 @@ protected.include_router(routes_bluelink.router, tags=["bluelink"])
 protected.include_router(routes_history.router, tags=["history"])
 protected.include_router(routes_recalls.router, tags=["recalls"])
 protected.include_router(routes_maintenance.router, tags=["maintenance"])
+protected.include_router(routes_parking.router, tags=["parking"])
 api_router.include_router(protected)
 
 # Accès limités : une clé perdue avec un raccourci ou un widget n'ouvre pas l'auto
@@ -43,6 +45,9 @@ api_router.include_router(
 
 # La famille : une clé par personne, vérifiée par la route elle-même
 api_router.include_router(routes_family.router, tags=["family"])
+
+# Les boutons de l'alerte de stationnement : un jeton par alerte
+api_router.include_router(routes_parking.alert_router, tags=["parking"])
 
 # Et l'administration, sa propre clé
 api_router.include_router(

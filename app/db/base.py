@@ -19,6 +19,7 @@ from app.db.models.maintenance import (  # noqa: F401
     MaintenanceItem,
     TireSet,
 )
+from app.db.models.parking import ParkingSpot  # noqa: F401
 from app.db.models.recall import Recall, RecallCheck  # noqa: F401
 
 # Imports "pour effets de bord" : ils enregistrent les modèles auprès de Base
