@@ -178,6 +178,8 @@ The 12 V watch (`battery_12v.py`) runs first after each reading, because the oth
 
 Safety recalls are split in two. `transport_canada.py` only reads the service: it raises `Unavailable` for any missing or unreadable answer, so that a failure can never look like "no recall". `recalls.py` keeps what is known, per vehicle: a known recall never disappears, `announced_at` is written before the alert is sent, and the answers about this car are only ever entered by a person. Its progress lives in `recall_checks`, apart from the memory of the automations, because a slow call must not overwrite it.
 
+Maintenance (`maintenance.py`) stores only what a person entered: items, sets of tires and the log. Due dates and kilometres per set are computed from the log and the odometer each time, never stored, so correcting one line corrects everything. A tire change is a line in the log that names a set. Reminders compare a signature (last time, interval, state) with the one already announced: a new alert goes out only when it changes.
+
 Night charging (`charge_plan.py`) never starts or stops a charge. It writes a window into the car, always at least the night the user chose, and rewrites it only when that window is not enough: at most 10 times a day, one hour apart after a failure, 24 hours after a refused PIN.
 
 ---

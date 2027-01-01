@@ -82,6 +82,31 @@ class RecallWatch(BaseModel):
     year: int | None = Field(None, ge=1990, le=2100, description="Année-modèle.")
 
 
+MonthDay = Annotated[str, Field(pattern=r"^\d\d-\d\d$", description="Mois et jour.")]
+
+
+class MaintenanceWatch(BaseModel):
+    """
+    Activée au départ : elle ne dit rien tant qu'aucun entretien ni jeu de pneus
+    n'est ajouté. Les dates restent compatibles avec l'obligation du Québec, du
+    1er décembre au 15 mars.
+    """
+
+    enabled: bool = True
+    winter_on: MonthDay = "11-01"
+    summer_on: MonthDay = "04-15"
+
+    @model_validator(mode="after")
+    def _check(self) -> "MaintenanceWatch":
+        for value in (self.winter_on, self.summer_on):
+            date.fromisoformat(f"2026-{value}")
+        if not "09-01" <= self.winter_on <= "12-01":
+            raise ValueError("Le rappel d'hiver va du 1er septembre au 1er décembre.")
+        if not "03-16" <= self.summer_on <= "06-30":
+            raise ValueError("Le rappel du printemps va du 16 mars au 30 juin.")
+        return self
+
+
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
@@ -89,8 +114,8 @@ class Destination(BaseModel):
 
 class VehicleConfig(BaseModel):
     """
-    Tout ce qui agit ou alerte tout seul est désactivé au départ, sauf la
-    vérification des rappels de sécurité.
+    Tout ce qui agit ou alerte tout seul est désactivé au départ, sauf les rappels
+    de sécurité et l'entretien, qui ne touchent pas la voiture.
     """
 
     battery_kwh: float = Field(77.4, ge=20, le=150, description="Capacité utile.")
@@ -106,6 +131,7 @@ class VehicleConfig(BaseModel):
     alert_charge_stopped: bool = False
     watch_12v: Watch12V = Watch12V()
     recalls: RecallWatch = RecallWatch()
+    maintenance: MaintenanceWatch = MaintenanceWatch()
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)

@@ -14,15 +14,25 @@ export function duration(minutes: number): string {
   return hours ? `${hours} h ${String(minutes % 60).padStart(2, "0")}` : `${minutes} min`;
 }
 
+/** Le navigateur écrit « 1 mars »; en français, c'est « 1er mars ». */
+const firstDay = (text: string) => text.replace(/^1 /, "1er ");
+
 export function fullDate(iso: string): string {
-  return dateTime.format(new Date(iso));
+  return firstDay(dateTime.format(new Date(iso)));
 }
 
 const day = new Intl.DateTimeFormat("fr-CA", { dateStyle: "long" });
 
 /** « 18 novembre 2024 », pour une date seule ou une date et heure */
 export function longDate(iso: string): string {
-  return day.format(new Date(iso.length === 10 ? `${iso}T12:00` : iso));
+  return firstDay(day.format(new Date(iso.length === 10 ? `${iso}T12:00` : iso)));
+}
+
+const dayMonth = new Intl.DateTimeFormat("fr-CA", { day: "numeric", month: "long" });
+
+/** « 11-01 » devient « 1er novembre ». */
+export function yearlyDate(monthDay: string): string {
+  return firstDay(dayMonth.format(new Date(`2026-${monthDay}T12:00`)));
 }
 
 /** AAAA-MM-JJ, à l'heure de cet appareil */

@@ -189,6 +189,14 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         Chaque semaine, auprès de Transports Canada. N'envoie que la marque et l'année.
       </Switch>
       <Switch
+        label="Entretien et pneus"
+        checked={config.maintenance.enabled}
+        onChange={(enabled) => update({ maintenance: { ...config.maintenance, enabled } })}
+      >
+        Quand une échéance approche, puis quand elle est atteinte. Rien tant que{" "}
+        <a href="#historique/entretien">tu n'as rien ajouté</a>.
+      </Switch>
+      <Switch
         label="Batterie 12 V basse"
         checked={config.watch_12v.enabled}
         onChange={(enabled) => update({ watch_12v: { ...config.watch_12v, enabled } })}

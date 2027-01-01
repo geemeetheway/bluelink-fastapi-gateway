@@ -5,6 +5,7 @@ import { Battery12VSection } from "./history/Battery12VSection";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
+import { MaintenanceSection } from "./history/MaintenanceSection";
 import { RecallsSection } from "./history/RecallsSection";
 import { ReportSection } from "./history/ReportSection";
 import { TripsSection } from "./history/TripsSection";
@@ -21,6 +22,7 @@ const SECTIONS = [
   { id: "consommation", label: "Consommation", periods: true },
   { id: "batterie", label: "Batterie", periods: false },
   { id: "batterie-12v", label: "Batterie 12 V", periods: false },
+  { id: "entretien", label: "Entretien", periods: false },
   { id: "rappels", label: "Rappels", periods: false },
   { id: "rapport", label: "Rapport", periods: false },
 ];
@@ -94,6 +96,9 @@ export function HistoryScreen({ vehicle, settings, section }: Props) {
       {current.id === "batterie" && <BatterySection vehicleId={vehicleId} />}
       {current.id === "batterie-12v" && config && (
         <Battery12VSection vehicleId={vehicleId} rule={config.watch_12v} />
+      )}
+      {current.id === "entretien" && (
+        <MaintenanceSection vehicleId={vehicleId} settings={settings} />
       )}
       {current.id === "rappels" && <RecallsSection vehicle={vehicle} settings={settings} />}
       {current.id === "rapport" && <ReportSection vehicleId={vehicleId} settings={settings} />}

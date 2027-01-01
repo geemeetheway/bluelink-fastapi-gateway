@@ -76,8 +76,13 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `POST /vehicles/{id}/recalls/check` | Ask Transport Canada now, at most once a minute. Sends the make and model year only |
 | `PUT /vehicles/{id}/recalls/{number}` | Note Hyundai's answer: `{"answer": "clear"}`, `"to_repair"`, or `{"answer": "repaired", "repaired_on": "2025-02-14"}`; `null` erases it |
 | `POST /vehicles/{id}/recalls/vin-check` | Note that the serial number was checked today; `409` while a recall has no answer |
+| `GET /vehicles/{id}/maintenance` | What is due (`ok`, `soon`, `late`), kilometres per set of tires, season change, and the log |
+| `POST /vehicles/{id}/maintenance/items`, `PUT` or `DELETE …/items/{item_id}` | Follow an item: `every_km`, `every_months` or both, with `since_on` and `since_km` |
+| `POST /vehicles/{id}/maintenance/tires`, `PUT` or `DELETE …/tires/{set_id}` | A set of tires: `winter`, `summer` or `all_year`. A set already used can be retired, not deleted |
+| `POST /vehicles/{id}/maintenance/log`, `PUT` or `DELETE …/log/{entry_id}` | A line in the log. With `item_id`, the work is done; with `tire_set_id`, that set goes on the car |
+| `GET /vehicles/{id}/maintenance/export` | The log as CSV, for a French Excel |
 | `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |
-| `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default, except the weekly check for recalls |
+| `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default, except the check for recalls and the maintenance reminders |
 | `PUT /vehicles/{id}/settings` | Replace the settings |
 | `POST /vehicles/{id}/settings/home` | Use the last known position as home |
 | `GET /push/key` | Public key used to subscribe a browser |

@@ -23,6 +23,7 @@ from app.db.models.history import (
     Trip,
     VehicleSettings,
 )
+from app.db.models.maintenance import MaintenanceEntry, MaintenanceItem, TireSet
 from app.db.models.recall import Recall, RecallCheck
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
@@ -300,6 +301,9 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (Operation, {"action_id"}),
     (Recall, set()),
     (RecallCheck, set()),
+    (MaintenanceItem, set()),
+    (TireSet, set()),
+    (MaintenanceEntry, set()),
 )
 
 

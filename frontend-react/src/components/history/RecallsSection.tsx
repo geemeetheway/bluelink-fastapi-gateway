@@ -16,6 +16,7 @@ import {
   saveSettings,
 } from "../../api/insights";
 import { fullDate, longDate, localToday } from "../../format";
+import { useAction } from "../../hooks/useAction";
 import type { Settings } from "../../hooks/useSettings";
 import type { Recall, RecallOverview, Vehicle } from "../../types";
 import { ErrorMessage } from "../ErrorMessage";
@@ -139,28 +140,6 @@ export function RecallsSection({ vehicle, settings }: Props) {
       )}
     </div>
   );
-}
-
-/** Une action à la fois, avec son erreur à côté du bouton. Retourne faux si elle échoue. */
-function useAction() {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<void>): Promise<boolean> {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-      return true;
-    } catch (cause) {
-      setError(errorMessage(cause));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return { busy, error, run };
 }
 
 function ModelStatus({ data, count }: { data: RecallOverview; count: number }) {

@@ -4,9 +4,13 @@ import type {
   ChargeHistory,
   ConsumptionHistory,
   JournalEvent,
+  EntryWrite,
+  MaintenanceItemWrite,
+  MaintenanceOverview,
   MonthlyReport,
   Recall,
   RecallOverview,
+  TireSetWrite,
   Trip,
   TripEstimate,
   VehicleConfig,
@@ -31,6 +35,38 @@ export const getBattery = async (id: number) =>
 
 export const getBattery12V = async (id: number) =>
   (await client.get<Battery12V>(`${vehicle(id)}/history/battery-12v`)).data;
+
+/** Chaque écriture retourne l'état complet, recalculé par le serveur. */
+const upkeep = (id: number, path = "") => `${vehicle(id)}/maintenance${path}`;
+const post = async (url: string, body: unknown) =>
+  (await client.post<MaintenanceOverview>(url, body)).data;
+const put = async (url: string, body: unknown) =>
+  (await client.put<MaintenanceOverview>(url, body)).data;
+const remove = async (url: string) => (await client.delete<MaintenanceOverview>(url)).data;
+
+export const getMaintenance = async (id: number) =>
+  (await client.get<MaintenanceOverview>(upkeep(id))).data;
+export const addMaintenanceItem = (id: number, item: MaintenanceItemWrite) =>
+  post(upkeep(id, "/items"), item);
+export const changeMaintenanceItem = (
+  id: number,
+  itemId: number,
+  item: MaintenanceItemWrite,
+) => put(upkeep(id, `/items/${itemId}`), item);
+export const deleteMaintenanceItem = (id: number, itemId: number) =>
+  remove(upkeep(id, `/items/${itemId}`));
+export const addTires = (id: number, tires: TireSetWrite) => post(upkeep(id, "/tires"), tires);
+export const changeTires = (id: number, tiresId: number, tires: TireSetWrite) =>
+  put(upkeep(id, `/tires/${tiresId}`), tires);
+export const deleteTires = (id: number, tiresId: number) =>
+  remove(upkeep(id, `/tires/${tiresId}`));
+export const addEntry = (id: number, entry: EntryWrite) => post(upkeep(id, "/log"), entry);
+export const changeEntry = (id: number, entryId: number, entry: EntryWrite) =>
+  put(upkeep(id, `/log/${entryId}`), entry);
+export const deleteEntry = (id: number, entryId: number) =>
+  remove(upkeep(id, `/log/${entryId}`));
+export const exportLog = (id: number) =>
+  downloadFrom(client, upkeep(id, "/export"), "entretien.csv");
 
 export const getRecalls = async (id: number) =>
   (await client.get<RecallOverview>(`${vehicle(id)}/recalls`)).data;

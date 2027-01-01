@@ -95,6 +95,8 @@ export interface VehicleConfig {
   watch_12v: { enabled: boolean; threshold: number };
   /** Rappels de sécurité. null = modèle ou année fournis par Hyundai */
   recalls: { enabled: boolean; model: string | null; year: number | null };
+  /** Dates du rappel des pneus, MM-JJ */
+  maintenance: { enabled: boolean; winter_on: string; summer_on: string };
   destinations: Destination[];
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
@@ -189,6 +191,77 @@ export interface Battery12V {
   needed_days: number;
   paused: boolean;
   days: { day: string; lowest: number | null }[];
+}
+
+export interface MaintenanceItemWrite {
+  name: string;
+  every_km: number | null;
+  every_months: number | null;
+  /** Point de départ, tant que le carnet n'a rien */
+  since_on: string;
+  since_km: number;
+  note: string | null;
+}
+
+export interface MaintenanceItem extends MaintenanceItemWrite {
+  id: number;
+  last_on: string;
+  last_km: number;
+  due_on: string | null;
+  due_km: number | null;
+  /** null = odomètre inconnu */
+  remaining_km: number | null;
+  state: "ok" | "soon" | "late";
+  /** Part de l'intervalle écoulée, de 0 à 1 */
+  used: number;
+}
+
+export type Season = "winter" | "summer" | "all_year";
+
+export interface TireSetWrite {
+  name: string;
+  season: Season;
+  start_km: number;
+  retired: boolean;
+}
+
+export interface TireSet extends TireSetWrite {
+  id: number;
+  km: number;
+  mounted: boolean;
+  /** Dernière pose */
+  mounted_on: string | null;
+}
+
+export interface EntryWrite {
+  item_id: number | null;
+  tire_set_id: number | null;
+  title: string | null;
+  done_on: string;
+  odometer_km: number;
+  cost: number | null;
+  note: string | null;
+}
+
+export interface MaintenanceEntry extends EntryWrite {
+  id: number;
+  title: string;
+}
+
+export interface MaintenanceSuggestion {
+  name: string;
+  every_km: number;
+  every_months: number;
+  note: string | null;
+}
+
+export interface MaintenanceOverview {
+  odometer_km: number | null;
+  items: MaintenanceItem[];
+  tires: TireSet[];
+  tire_change: { to: "winter" | "summer"; state: "soon" | "late" } | null;
+  log: MaintenanceEntry[];
+  suggestions: MaintenanceSuggestion[];
 }
 
 export interface Recall {

@@ -29,6 +29,7 @@ from app.services import (
     battery_12v,
     charge_plan,
     history,
+    maintenance,
     notifications,
     recalls,
     reports,
@@ -57,8 +58,8 @@ WORSE_12V = 10
 # Si l'ordinateur était éteint le 1er, le rapport part dans les jours suivants.
 REPORT_HOUR = 8
 REPORT_LAST_DAY = 7
-# Un rappel de sécurité n'est pas une urgence de nuit.
-RECALL_HOURS = range(8, 21)
+# Un rappel de sécurité ou un entretien n'est pas une urgence de nuit.
+DAY_HOURS = range(8, 21)
 # Écritures de l'horaire dans la voiture
 MAX_SCHEDULES_PER_DAY = 10
 SCHEDULE_RETRY = timedelta(hours=1)
@@ -91,6 +92,7 @@ class Automations:
         """Règles liées à l'heure."""
         self._monthly_report()
         self._recalls()
+        self._maintenance()
         if not self._session_alive():
             return
         self._preheat()
@@ -239,7 +241,7 @@ class Automations:
         if (
             not rule.enabled
             or target is None
-            or self.now.astimezone(history.local_zone()).hour not in RECALL_HOURS
+            or self.now.astimezone(history.local_zone()).hour not in DAY_HOURS
         ):
             return
         car = self.vehicle.id
@@ -256,6 +258,22 @@ class Automations:
         ):
             if message:
                 self._log("alert", message)
+
+    def _maintenance(self) -> None:
+        """Une alerte quand l'échéance approche, une autre quand elle est atteinte."""
+        rule = self.config.maintenance
+        local = self.now.astimezone(history.local_zone())
+        if not rule.enabled or local.hour not in DAY_HOURS:
+            return
+        due = maintenance.reminders(self.db, self.vehicle, rule, local.date())
+        told = self.state.get("maintenance_told") or {}
+        signatures = {key: signature for key, (signature, _) in due.items()}
+        if signatures == told:
+            return
+        self._remember(maintenance_told=signatures)
+        new = [text for key, (signature, text) in due.items() if told.get(key) != signature]
+        if new:
+            self._log("alert", " ".join(new))
 
     def _outside_temperature(self, latest: VehicleStatus | None) -> float | None:
         place = history.last_place(latest, self.config)

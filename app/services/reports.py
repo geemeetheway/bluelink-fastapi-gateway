@@ -81,12 +81,12 @@ def summary(report: MonthlyReport) -> str:
     """Texte de l'alerte du premier du mois."""
     name = MONTHS[int(report.month[5:]) - 1].capitalize()
     parts = [
-        f"{name} : {_number(report.distance_km)} km, "
-        f"{_number(report.charged_kwh)} kWh rechargés, {_money(report.cost)}."
+        f"{name} : {whole(report.distance_km)} km, "
+        f"{whole(report.charged_kwh)} kWh rechargés, {_money(report.cost)}."
     ]
     if report.savings is not None:
         verb = "Économie" if report.savings >= 0 else "Surcoût"
-        parts.append(f"{verb} d'environ {_number(abs(report.savings))} $ sur l'essence.")
+        parts.append(f"{verb} d'environ {whole(abs(report.savings))} $ sur l'essence.")
     if report.public_sessions:
         plural = "s" if report.public_sessions > 1 else ""
         parts.append(
@@ -95,7 +95,7 @@ def summary(report: MonthlyReport) -> str:
     return " ".join(parts)
 
 
-def _number(value: float) -> str:
+def whole(value: float) -> str:
     return f"{value:,.0f}".replace(",", "\u202f")
 
 
