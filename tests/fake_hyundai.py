@@ -31,6 +31,7 @@ class FakeHyundai:
         self.bodies = {}
         self.overrides = {}  # chemin -> réponse, ou exception à lever
         self.locked = True
+        self.schedule = None  # horaire de recharge réglé dans la voiture
         self.status_date = "20261230150000"
 
     def count(self, path):
@@ -112,6 +113,8 @@ class FakeHyundai:
             case "drlck" | "drulck":
                 self.locked = path == "drlck"
                 return _ok(transactionId="tx-1")
+            case "v2/rc/ev/getrescharge":
+                return _ok(self.schedule)
             case "v2/rc/ev/reschargeset":
                 return _ok(transactionId="tx-1")
             case "evc/rfon" | "evc/rfoff" | "evc/rcstrt" | "evc/rcstp" | "evc/setsoc":

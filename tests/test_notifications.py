@@ -51,7 +51,8 @@ def test_alert_is_encrypted_for_the_phone(client, phone):
     clear = http_ece.decrypt(
         request.data, private_key=phone.key, auth_secret=phone.auth, version="aes128gcm"
     )
-    assert json.loads(clear)["body"] == "Les alertes fonctionnent."
+    content = json.loads(clear)
+    assert (content["body"], content["url"]) == ("Les alertes fonctionnent.", "/")
 
 
 def test_server_key_is_private_and_stable(client, phone):

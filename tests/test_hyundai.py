@@ -105,6 +105,23 @@ def test_status_mapping(server, connected):
     assert server.count("rltmvhclsts") == 0
 
 
+@pytest.mark.parametrize(("flag", "on"), [(1, True), (0, False)])
+def test_schedule_set_in_the_car(server, connected, flag, on):
+    assert connected.fetch_status(CAR_ID).charge_schedule_on is None
+    server.schedule = {
+        "reservFlag": flag,
+        "offpeakPowerFlag": 1,
+        "reservStartTime": {"time": "1130", "timeSection": 1},
+        "reservEndTime": {"time": "1200", "timeSection": 0},
+    }
+    status = connected.fetch_status(CAR_ID)
+    assert status.charge_schedule_on is on
+    assert (status.charge_schedule_start, status.charge_schedule_end) == (
+        time(23, 30),
+        time(0),
+    )
+
+
 def test_daily_consumption(connected):
     [day] = connected.fetch_status(CAR_ID).daily  # la journée sans distance est ignorée
     assert (day.day.isoformat(), day.distance_km) == ("2026-12-29", 48)

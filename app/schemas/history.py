@@ -62,6 +62,13 @@ class UnlockedAlert(BaseModel):
     minutes: int = Field(10, ge=5, le=120)
 
 
+class NotChargingAlert(BaseModel):
+    """Le délai laisse à la voiture et à la borne le temps de s'entendre."""
+
+    enabled: bool = False
+    minutes: int = Field(30, ge=15, le=180)
+
+
 class Watch12V(BaseModel):
     """Le bon seuil dépend de la voiture : l'écran affiche son niveau habituel."""
 
@@ -129,6 +136,7 @@ class VehicleConfig(BaseModel):
     off_peak: OffPeak = OffPeak()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
+    alert_not_charging: NotChargingAlert = NotChargingAlert()
     watch_12v: Watch12V = Watch12V()
     recalls: RecallWatch = RecallWatch()
     maintenance: MaintenanceWatch = MaintenanceWatch()
@@ -276,6 +284,15 @@ class TripEstimate(BaseModel):
     basis: Literal["temperature", "average"] | None = Field(
         None, description="Trajets faits à cette température, ou moyenne générale."
     )
+
+
+class ChargeAlert(BaseModel):
+    """La voiture est branchée, mais la recharge n'a jamais commencé."""
+
+    level: int
+    expected_at: UtcDatetime = Field(description="Moment où elle aurait dû commencer.")
+    planned: bool = Field(description="Vrai si un horaire devait la faire partir.")
+    schedule_known: bool = Field(description="L'horaire de la voiture a pu être lu.")
 
 
 class EventRead(BaseModel):

@@ -28,6 +28,7 @@ from app.schemas.history import Battery12V, VehicleConfig
 from app.services import (
     battery_12v,
     charge_plan,
+    charge_watch,
     history,
     maintenance,
     notifications,
@@ -98,6 +99,7 @@ class Automations:
         self._preheat()
         self._unlocked()
         self._off_peak_changed()
+        self._not_charging()
 
     def after_reading(self, latest: VehicleStatus) -> None:
         """Règles liées à un nouveau relevé."""
@@ -114,11 +116,11 @@ class Automations:
         vehicle_settings.update_state(self.db, self.vehicle.id, **changes)
         self.state = {**self.state, **changes}
 
-    def _log(self, kind: str, message: str, *, push: bool = True) -> None:
+    def _log(self, kind: str, message: str, *, push: bool = True, url: str = "/") -> None:
         self.db.add(Event(vehicle_id=self.vehicle.id, at=self.now, kind=kind, message=message))
         self.db.commit()
         if push:
-            notifications.notify(self.db, self.vehicle.nickname or "Ma voiture", message)
+            notifications.notify(self.db, self.vehicle.nickname or "Ma voiture", message, url)
 
     def _latest(self) -> VehicleStatus | None:
         return vehicles.get_latest_status(self.db, self.vehicle.id)
@@ -131,6 +133,7 @@ class Automations:
             or c.off_peak.enabled
             or c.alert_unlocked.enabled
             or c.alert_charge_stopped
+            or c.alert_not_charging.enabled
             or c.watch_12v.enabled
         )
 
@@ -481,6 +484,89 @@ class Automations:
                 "alert",
                 f"Les portes sont déverrouillées depuis plus de {rule.minutes} minutes.",
             )
+
+    # ------------------------------------------------------------------
+    # Branchée, mais ne charge pas
+    # ------------------------------------------------------------------
+    def _not_charging(self) -> None:
+        """
+        Une seule alerte par branchement. Le relevé date souvent du moment où la
+        voiture a été branchée : on la réveille une fois pour vérifier.
+        """
+        rule = self.config.alert_not_charging
+        told = self.state.get("not_charging")
+        latest = self._latest() if rule.enabled else None
+        plug = charge_watch.plugged_at(self.db, latest) if latest else None
+        if told and (plug is None or told["plug"] != plug.isoformat()):
+            # Débranchée, ou alerte désactivée
+            self._remember(not_charging=None)
+            told = None
+        if plug is None:
+            return
+        if told and told["alerted"]:
+            if latest.is_charging:
+                self._remember(not_charging={**told, "alerted": False})
+                self._log("action", f"La recharge est partie, à {latest.battery_level} %.")
+            return
+
+        stuck = self._find_stuck(latest)
+        if stuck is None or (told and told["expected"] == stuck.expected_at.isoformat()):
+            return
+        deadline = stuck.expected_at + timedelta(minutes=rule.minutes)
+        if self.now < deadline:
+            return
+        checked = {
+            "plug": plug.isoformat(),
+            "expected": stuck.expected_at.isoformat(),
+            "planned": stuck.planned,
+            "alerted": False,
+        }
+        self._remember(not_charging=checked)
+        if latest.timestamp.replace(tzinfo=UTC) < deadline:
+            latest = self._wake_to_check(latest)
+            if self._find_stuck(latest) is None:
+                return
+        confirmed = latest.timestamp.replace(tzinfo=UTC) >= deadline
+        self._remember(not_charging={**checked, "alerted": True})
+        self._log("alert", self._message_stuck(latest, stuck, confirmed), url="/#voiture")
+
+    def _find_stuck(self, latest: VehicleStatus) -> charge_watch.Stuck | None:
+        windows = charge_watch.car_windows(latest)
+        if written := self._written_window():
+            # Écrit dans la voiture depuis le dernier relevé, peut-être
+            windows.append(written)
+        return charge_watch.find(self.db, latest, windows, self.now)
+
+    def _wake_to_check(self, latest: VehicleStatus) -> VehicleStatus:
+        """Le relevé reçu, ou l'ancien si la voiture ne peut pas être réveillée."""
+        if self._is_paused() or not self._may_wake():
+            return latest
+        try:
+            return vehicles.refresh_status(self.db, self.vehicle, self.provider, wake_car=True)
+        except TelematicsError as exc:
+            logger.warning("Vérification de la recharge : %s", exc)
+            return latest
+
+    @staticmethod
+    def _message_stuck(
+        latest: VehicleStatus, stuck: charge_watch.Stuck, confirmed: bool
+    ) -> str:
+        level = latest.battery_level
+        parts = [
+            f"La voiture est branchée à {level} %, mais elle ne charge pas."
+            if confirmed
+            else f"Au dernier relevé, la voiture était branchée à {level} % sans charger. "
+            "Elle n'a pas pu être réveillée pour vérifier."
+        ]
+        if stuck.planned:
+            start = stuck.expected_at.astimezone(history.local_zone()).time()
+            parts.append(f"La recharge devait commencer à {_clock(start)}.")
+        # Si l'horaire de la voiture est connu, il n'est pas en cause.
+        known = latest.charge_schedule_on is not None
+        schedule = "" if known else ", ou un horaire réglé dans l'auto"
+        parts.append(f"Vérifie la borne, le disjoncteur et le câble{schedule}.")
+        parts.append("Ouvre l'application pour essayer de démarrer la recharge.")
+        return " ".join(parts)
 
     # ------------------------------------------------------------------
     # Batterie 12 V

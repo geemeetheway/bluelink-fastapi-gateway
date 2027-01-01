@@ -87,14 +87,17 @@ def unsubscribe(db: Session, endpoint: str) -> None:
         db.commit()
 
 
-def notify(db: Session, title: str, body: str) -> int:
-    """Envoie à tous les appareils. Retourne le nombre d'envois réussis."""
+def notify(db: Session, title: str, body: str, url: str = "/") -> int:
+    """
+    Envoie à tous les appareils. Retourne le nombre d'envois réussis. Toucher
+    l'alerte ouvre `url`.
+    """
     sent = 0
     for row in list(db.scalars(select(PushSubscription))):
         try:
             webpush(
                 {"endpoint": row.endpoint, "keys": {"p256dh": row.p256dh, "auth": row.auth}},
-                data=json.dumps({"title": title, "body": body}),
+                data=json.dumps({"title": title, "body": body, "url": url}),
                 vapid_private_key=_vapid(),
                 vapid_claims={"sub": settings.PUSH_CONTACT},
                 ttl=3600,

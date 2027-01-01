@@ -1,4 +1,5 @@
 import type {
+  ChargeAlert,
   Battery12V,
   BatteryHealth,
   ChargeHistory,
@@ -114,6 +115,9 @@ export const getTripEstimate = async (id: number, distanceKm: number) =>
       params: { distance_km: distanceKm },
     })
   ).data;
+
+export const getChargeAlert = async (id: number) =>
+  (await client.get<ChargeAlert | null>(`${vehicle(id)}/charge-alert`)).data;
 
 export const getEvents = async (id: number) =>
   (await client.get<JournalEvent[]>(`${vehicle(id)}/events`)).data;

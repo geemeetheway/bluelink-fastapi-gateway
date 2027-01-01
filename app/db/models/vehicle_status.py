@@ -7,6 +7,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    Time,
     UniqueConstraint,
     false,
 )
@@ -51,6 +52,10 @@ class VehicleStatus(Base):
     remaining_charge_minutes = Column(Integer, nullable=True)
     charge_limit_ac = Column(Integer, nullable=True)
     charge_limit_dc = Column(Integer, nullable=True)
+    # Horaire de recharge enregistré dans la voiture, à l'heure locale
+    charge_schedule_on = Column(Boolean, nullable=True)
+    charge_schedule_start = Column(Time, nullable=True)
+    charge_schedule_end = Column(Time, nullable=True)
 
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)

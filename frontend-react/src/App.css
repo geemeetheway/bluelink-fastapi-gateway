@@ -1658,6 +1658,33 @@ td {
   background: #4a3b17;
 }
 
+/* Même famille que les avis, avec quoi faire sur place */
+.charge-alert {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.125rem 1rem;
+  background: #3a2e12;
+  border-radius: var(--radius);
+}
+
+.charge-alert h2 {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  margin: 0;
+}
+
+.charge-alert h2 > .lucide {
+  color: var(--warn);
+}
+
+.charge-alert ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
 .notice > span {
   flex: 1;
   text-wrap: balance;

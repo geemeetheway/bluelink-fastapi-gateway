@@ -32,6 +32,7 @@ class FakeCar:
         self.wakes = 0
         self.doors_locked = True
         self.level_12v = None
+        self.charge = {}
         self.now = MONDAY_7AM
 
     def connection(self):
@@ -54,6 +55,7 @@ class FakeCar:
             timestamp=self.now,
             doors_locked=self.doors_locked,
             battery_12v_level=self.level_12v,
+            **self.charge,
         )
 
 
@@ -62,7 +64,7 @@ def world(session_factory, monkeypatch):
     """Un véhicule, sa configuration, et les alertes envoyées."""
     alerts = []
     monkeypatch.setattr(
-        automations.notifications, "notify", lambda db, title, body: alerts.append(body)
+        automations.notifications, "notify", lambda db, title, body, *_: alerts.append(body)
     )
     monkeypatch.setattr(automations.time, "sleep", lambda _: None)
     outside = {"value": -12.0}

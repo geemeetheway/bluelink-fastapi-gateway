@@ -81,6 +81,7 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `POST /vehicles/{id}/maintenance/tires`, `PUT` or `DELETE …/tires/{set_id}` | A set of tires: `winter`, `summer` or `all_year`. A set already used can be retired, not deleted |
 | `POST /vehicles/{id}/maintenance/log`, `PUT` or `DELETE …/log/{entry_id}` | A line in the log. With `item_id`, the work is done; with `tire_set_id`, that set goes on the car |
 | `GET /vehicles/{id}/maintenance/export` | The log as CSV, for a French Excel |
+| `GET /vehicles/{id}/charge-alert` | Plugged in but never started charging: level and expected start, or `null` |
 | `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |
 | `GET /vehicles/{id}/settings` | Settings; everything automatic is off by default, except the check for recalls and the maintenance reminders |
 | `PUT /vehicles/{id}/settings` | Replace the settings |

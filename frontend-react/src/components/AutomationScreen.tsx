@@ -182,6 +182,29 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         onChange={(alert_charge_stopped) => update({ alert_charge_stopped })}
       />
       <Switch
+        label="Branchée, mais ne charge pas"
+        checked={config.alert_not_charging.enabled}
+        onChange={(enabled) =>
+          update({ alert_not_charging: { ...config.alert_not_charging, enabled } })
+        }
+      >
+        Attend l'heure prévue si un horaire est réglé, puis réveille la voiture une fois pour
+        vérifier.
+      </Switch>
+      {config.alert_not_charging.enabled && (
+        <Stepper
+          label="Après"
+          value={config.alert_not_charging.minutes}
+          min={15}
+          max={180}
+          step={15}
+          format={(value) => `${value} min`}
+          onChange={(minutes) =>
+            update({ alert_not_charging: { ...config.alert_not_charging, minutes } })
+          }
+        />
+      )}
+      <Switch
         label="Rappels de sécurité"
         checked={config.recalls.enabled}
         onChange={(enabled) => update({ recalls: { ...config.recalls, enabled } })}

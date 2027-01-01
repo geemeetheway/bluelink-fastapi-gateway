@@ -12,6 +12,7 @@ from app.db.models.history import Event, Trip
 from app.schemas.history import (
     Battery12V,
     BatteryHealth,
+    ChargeAlert,
     ChargeHistory,
     ConsumptionHistory,
     EventRead,
@@ -25,6 +26,7 @@ from app.schemas.history import (
 from app.services import (
     battery_12v,
     battery_health,
+    charge_watch,
     history,
     notifications,
     reports,
@@ -150,6 +152,27 @@ def estimate_trip(
     vehicle: ExistingVehicle, db: Db, distance_km: Annotated[float, Query(gt=0, le=4000)]
 ):
     return trip_estimate.estimate(db, vehicle.id, distance_km)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/charge-alert",
+    response_model=ChargeAlert | None,
+    summary="Alerte en cours : branchée, mais ne charge pas",
+)
+def charge_alert(vehicle: ExistingVehicle, db: Db):
+    told = vehicle_settings.get_row(db, vehicle.id).state.get("not_charging")
+    latest = vehicle_service.get_latest_status(db, vehicle.id)
+    if not told or not told["alerted"] or latest is None or latest.is_charging:
+        return None
+    plug = charge_watch.plugged_at(db, latest)
+    if plug is None or plug.isoformat() != told["plug"] or latest.battery_level is None:
+        return None
+    return ChargeAlert(
+        level=latest.battery_level,
+        expected_at=datetime.fromisoformat(told["expected"]),
+        planned=told["planned"],
+        schedule_known=latest.charge_schedule_on is not None,
+    )
 
 
 @router.get(

@@ -91,6 +91,7 @@ export interface VehicleConfig {
   };
   alert_unlocked: { enabled: boolean; minutes: number };
   alert_charge_stopped: boolean;
+  alert_not_charging: { enabled: boolean; minutes: number };
   /** Batterie 12 V, seuil en % */
   watch_12v: { enabled: boolean; threshold: number };
   /** Rappels de sécurité. null = modèle ou année fournis par Hyundai */
@@ -191,6 +192,16 @@ export interface Battery12V {
   needed_days: number;
   paused: boolean;
   days: { day: string; lowest: number | null }[];
+}
+
+export interface ChargeAlert {
+  level: number;
+  /** Moment où la recharge aurait dû commencer */
+  expected_at: string;
+  /** Un horaire devait la faire partir */
+  planned: boolean;
+  /** L'horaire réglé dans la voiture a pu être lu */
+  schedule_known: boolean;
 }
 
 export interface MaintenanceItemWrite {

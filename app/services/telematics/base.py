@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any
 
@@ -106,6 +106,10 @@ class Snapshot:
     remaining_charge_minutes: int | None = None
     charge_limit_ac: int | None = None
     charge_limit_dc: int | None = None
+    # Horaire de recharge enregistré dans la voiture, à l'heure locale
+    charge_schedule_on: bool | None = None
+    charge_schedule_start: time | None = None
+    charge_schedule_end: time | None = None
     latitude: float | None = None
     longitude: float | None = None
     daily: tuple[DailyStats, ...] = ()
