@@ -143,6 +143,9 @@ Stores time‑series status snapshots:
 - doors, climate, odometer, location  
 - raw Hyundai answer, for diagnosis  
 
+### FamilyAccess
+A person who can see the car and nothing else. `routes_family.py` has its own key check and does not receive the Hyundai provider, so this page cannot reach the car even by mistake. `tests/test_family.py` tries a family key on every route of the API: a new route is covered without changing the test.
+
 ---
 
 # 🔌 Hyundai Bluelink

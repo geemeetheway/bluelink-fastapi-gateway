@@ -37,7 +37,7 @@ export default function AdminApp() {
   useEffect(() => {
     const link = nav.current?.querySelector("[aria-current]");
     link?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [current.id]);
+  }, [current.id, key]);
 
   const forget = useCallback(() => {
     saveAdminKey("");

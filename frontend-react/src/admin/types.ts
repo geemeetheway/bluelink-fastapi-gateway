@@ -87,6 +87,14 @@ export interface Device {
   last_sent_at: string | null;
 }
 
+export interface FamilyAccess {
+  id: number;
+  name: string;
+  show_position: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 /** En jours; null = sans limite */
 export interface Retention {
   operations_days: number | null;

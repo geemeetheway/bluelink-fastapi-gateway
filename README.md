@@ -52,6 +52,7 @@ Le logiciel est fourni sans aucune garantie. Seul le texte anglais de la [licenc
 - Automations that act on the car, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Voice commands in French, from the page or from a home screen shortcut; unlocking always needs a tap
 - Android home screen widget, with a key that can only read
+- Read-only access for family, one link per person, removable at any time; the position is hidden unless you share it
 - Phone alerts: plug in the car before a cold night, doors left unlocked, plugged in but not charging, charging stopped early, Hyundai session closed
 - API key required on every route except the health check
 - Administration page with dashboards: health, activity, car, full journal, data export and retention
@@ -174,9 +175,37 @@ Set `ADMIN_API_KEY` in `.env`, different from `API_KEY`, then run `docker compos
 - **Santé** says whether everything works and, if not, why.
 - **Activité** and **Voiture** chart reads, wakes, commands, charging, cost, consumption and the 12 V battery.
 - **Journal** lists everything asked of Hyundai and everything done automatically, with filters.
-- **Gestion** renames, hides or deletes vehicles, removes alert devices, sets how long data is kept, and downloads everything as a ZIP file.
+- **Gestion** renames, hides or deletes vehicles, gives access to family, removes alert devices, sets how long data is kept, and downloads everything as a ZIP file.
 
 The two keys never replace each other: the everyday key, kept on a phone, cannot delete data, and the administration key cannot command the car. The page forgets its key when the tab is closed. By default, requests to Hyundai are kept 90 days, the journal of automations one year, and readings forever.
+
+### 8. Share with family
+
+Each person gets a link to a simple page: battery, range, charging, doors and the time of the reading. It cannot command, change or wake anything, and never calls Hyundai: it shows the last stored reading.
+
+**First, let the person reach your computer.** They need their own free Tailscale account and the app on their phone.
+
+1. In the [Tailscale admin console](https://login.tailscale.com/admin/machines), open the menu of this computer, choose **Share**, and send the invitation. They see this one machine, not your other devices. See [Tailscale's guide](https://tailscale.com/docs/features/sharing).
+2. Close everything except this page. A rule whose source is `*`, like the one Tailscale starts with, also applies to the people you invite, so they could reach the other services of this computer, such as shared folders. Under **Access controls**, replace that rule with these two:
+
+```json
+"grants": [
+  {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+  {"src": ["autogroup:shared"], "dst": ["*"], "ip": ["tcp:443"]}
+]
+```
+
+The first keeps your own devices as they were. If your policy already has other rules, or devices with tags, adapt them instead of replacing everything.
+
+**Then, give the access.**
+
+1. Open **Administration → Gestion** with your `https` address, not `localhost`: the link is made from the address you are on.
+2. Under **Famille**, type a name, then copy the link and send it to that person only. It is shown once. The server keeps only a fingerprint of the key, so a lost link is replaced, not found again.
+3. **Montrer la position** is off for everyone until you turn it on, person by person.
+
+To take an access back, press **Retirer l'accès**: it stops working at once, and the others keep theirs. Also revoke the share in Tailscale if the person no longer needs to reach your computer.
+
+The page itself was tried with separate browsers. **Sharing through Tailscale has not been tried yet**, including whether the `https` address opens without a warning for an invited person.
 
 ### Working on the dashboard
 

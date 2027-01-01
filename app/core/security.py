@@ -6,6 +6,9 @@ Clés d'accès. Chacune ouvre le moins possible :
 - ASSIST_API_KEY : raccourcis du téléphone, sans déverrouillage;
 - READ_API_KEY : widget, lecture seulement;
 - ADMIN_API_KEY : administration, sans commande de la voiture.
+
+Les clés de la famille sont à part, une par personne, dans la base de données : voir
+`app/services/family.py`. Elles n'ouvrent que /family, et aucune clé d'ici ne l'ouvre.
 """
 
 import secrets
@@ -19,7 +22,7 @@ from app.core.config import settings
 MIN_API_KEY_LENGTH = 16
 KEY_NAMES = ("API_KEY", "ASSIST_API_KEY", "READ_API_KEY", "ADMIN_API_KEY")
 
-_api_key_header = APIKeyHeader(
+api_key_header = APIKeyHeader(
     name="X-API-Key",
     auto_error=False,
     description="Clé définie par API_KEY dans le fichier .env (ADMIN_API_KEY pour /admin)",
@@ -42,7 +45,7 @@ def require_key(main: str, *others: str) -> Callable[..., None]:
     `main` configurée, on refuse tout plutôt que de laisser l'accès ouvert.
     """
 
-    def check(provided: str | None = Security(_api_key_header)) -> None:
+    def check(provided: str | None = Security(api_key_header)) -> None:
         if _usable_key(main) is None:
             raise _unavailable(
                 f"{main} doit être définie dans .env "

@@ -176,6 +176,23 @@
   flex: 1;
 }
 
+.access .switch {
+  flex-basis: 100%;
+}
+
+.invitation input {
+  width: 100%;
+  min-height: var(--target);
+  padding: 0 0.875rem;
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.invitation .warn {
+  color: var(--warn);
+}
+
 .rename input {
   flex: 1 1 12rem;
   min-width: 0;

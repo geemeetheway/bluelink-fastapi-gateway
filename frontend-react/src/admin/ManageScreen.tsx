@@ -1,6 +1,5 @@
 import { Download, Eye, EyeOff, Pencil, Smartphone, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { errorMessage } from "../api/client";
 import { Confirm } from "../components/Confirm";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { fullDate, whole } from "../format";
@@ -14,8 +13,10 @@ import {
   saveRetention,
   updateVehicle,
 } from "./api";
+import { FamilySection } from "./FamilySection";
 import type { AdminVehicle, Device, Retention } from "./types";
 import { useLoaded } from "./useLoaded";
+import { useReloadingAction, type RunAction } from "./useReloadingAction";
 
 interface Props {
   onRefused: () => void;
@@ -25,6 +26,7 @@ export function ManageScreen({ onRefused }: Props) {
   return (
     <>
       <Vehicles onRefused={onRefused} />
+      <FamilySection onRefused={onRefused} />
       <Devices onRefused={onRefused} />
       <Data onRefused={onRefused} />
       <p className="note">
@@ -35,24 +37,9 @@ export function ManageScreen({ onRefused }: Props) {
   );
 }
 
-/** Lance une action, puis recharge la liste; l'échec s'affiche au même endroit. */
-function useAction(reload: () => void) {
-  const [error, setError] = useState<string | null>(null);
-  async function run(action: () => Promise<unknown>) {
-    setError(null);
-    try {
-      await action();
-    } catch (cause) {
-      setError(errorMessage(cause));
-    }
-    reload();
-  }
-  return { error, run };
-}
-
 function Vehicles({ onRefused }: Props) {
   const { data, error, reload } = useLoaded(getVehicles, onRefused);
-  const action = useAction(reload);
+  const action = useReloadingAction(reload);
   return (
     <section>
       <h2>Véhicules</h2>
@@ -69,7 +56,7 @@ function Vehicles({ onRefused }: Props) {
 
 interface VehicleRowProps {
   vehicle: AdminVehicle;
-  run: (action: () => Promise<unknown>) => Promise<void>;
+  run: RunAction;
 }
 
 function VehicleRow({ vehicle, run }: VehicleRowProps) {
@@ -156,7 +143,7 @@ function VehicleRow({ vehicle, run }: VehicleRowProps) {
 
 function Devices({ onRefused }: Props) {
   const { data, error, reload } = useLoaded(getDevices, onRefused);
-  const action = useAction(reload);
+  const action = useReloadingAction(reload);
   return (
     <section>
       <h2>Appareils qui reçoivent les alertes</h2>
@@ -175,7 +162,7 @@ function Devices({ onRefused }: Props) {
   );
 }
 
-function DeviceRow({ device, run }: { device: Device; run: VehicleRowProps["run"] }) {
+function DeviceRow({ device, run }: { device: Device; run: RunAction }) {
   return (
     <li>
       <div>
@@ -213,7 +200,7 @@ const CHOICES = [30, 90, 180, 365, 730];
 
 function Data({ onRefused }: Props) {
   const { data, error, reload } = useLoaded(getRetention, onRefused);
-  const action = useAction(reload);
+  const action = useReloadingAction(reload);
   const [exporting, setExporting] = useState(false);
   return (
     <section>

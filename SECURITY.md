@@ -42,11 +42,16 @@ Current state:
 - Routes under `/api/v1/admin` require `ADMIN_API_KEY`, which does not command the car.
 - `ASSIST_API_KEY`, meant for phone shortcuts, only opens `/assistant/say`: read, lock and climate, never unlock.
 - `READ_API_KEY`, meant for the widget, only opens `/widget`: battery, range and doors, without the position.
-- If two keys are identical, everything answers 503.
+- A family key only opens `/family`. There is one per person, 256 random bits, created in the administration page and shown once. The database keeps its SHA-256 fingerprint, and the data export leaves that out. It is looked up on every request, so a removed access stops at once. The position is left out of the answer unless it is turned on for that person.
+- If two keys from `.env` are identical, everything answers 503.
 - Without an `API_KEY` of at least 16 characters, those routes answer 503.
 - Docker publishes the API and the database on `127.0.0.1` only.
 
-This protects a gateway used at home by one person. **Anyone with the key can unlock the car.** Do not expose the gateway to the Internet as is; for remote access, use a private network such as Tailscale (see the README), and never `tailscale funnel`. A public deployment would also need HTTPS, per-user accounts and rate limiting.
+The family link carries its key after the `#`, a part of the address that browsers do not send to the server. The page stores the key on the device and removes it from the address bar. The message you sent still contains it: anyone who reads that message and can reach your computer sees the car, until you remove the access.
+
+Someone you share the computer with reaches the same address as you, so only the keys separate them from the commands. Attempts are not limited: use long random keys, and limit what invited people can reach, as the README explains.
+
+This protects a gateway used at home by one person and the family they invite. **Anyone with `API_KEY` can unlock the car.** Do not expose the gateway to the Internet as is; for remote access, use a private network such as Tailscale (see the README), and never `tailscale funnel`. A public deployment would also need HTTPS, per-user accounts and rate limiting.
 
 ---
 

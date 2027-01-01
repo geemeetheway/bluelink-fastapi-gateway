@@ -2,7 +2,7 @@
 
 Base URL (local): `http://localhost:8000/api/v1`. Interactive documentation: `http://localhost:8000/docs`.
 
-Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`. Routes under `/admin` require `ADMIN_API_KEY` instead.
+Every route except `GET /health` requires the header `X-API-Key`, set to the `API_KEY` value from `.env`. Routes under `/admin` require `ADMIN_API_KEY` instead, and `GET /family` a family key.
 
 ## Connection to Hyundai
 
@@ -58,6 +58,10 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 
 `GET /widget` returns the last stored status: `name`, `battery_level`, `range_km`, `doors_locked`, `is_charging` and `read_at`. It makes no call to Hyundai, and accepts `API_KEY`, `ASSIST_API_KEY` or `READ_API_KEY`. The last one opens no other route.
 
+## Family
+
+`GET /family` opens only with a family key, which opens no other route. It makes no call to Hyundai. It returns `person` and `cars`, the last stored reading of each visible car: `name`, `battery_level`, `range_km`, `charge_limit`, `is_charging`, `is_plugged`, `remaining_charge_minutes`, `doors_locked`, `read_at`, `latitude` and `longitude`. The last two are `null` unless the position is shared with that person.
+
 ## History, settings and alerts
 
 | Route | Purpose |
@@ -104,10 +108,14 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `PATCH /admin/vehicles/{id}` | `{"nickname": "...", "is_active": true}`, both optional |
 | `DELETE /admin/vehicles/{id}` | Delete a vehicle and all its data |
 | `GET /admin/devices`, `DELETE /admin/devices/{id}` | Devices that receive alerts |
+| `GET /admin/family` | Family accesses, with the last use, to the minute |
+| `POST /admin/family` | `{"name": "...", "show_position": false}`; the answer holds `key`, given this once |
+| `PATCH /admin/family/{id}` | `{"name": "...", "show_position": true}`, both optional |
+| `DELETE /admin/family/{id}` | Remove an access, effective at once |
 | `GET /admin/retention`, `PUT /admin/retention` | Days kept: `operations_days`, `events_days`, `readings_days`; `null` keeps everything |
 | `GET /admin/export` | All data as a ZIP of JSON files |
 
-No route returns a password, a PIN or a token. The export does contain the serial number and the positions: keep that file private.
+No route returns a password, a PIN or a Hyundai token. The export does contain the serial number and the positions: keep that file private.
 
 ## Errors
 
@@ -115,7 +123,7 @@ Errors use `{"detail": "..."}`.
 
 | Code | Meaning |
 |---|---|
-| 401 | Missing or wrong API key |
+| 401 | Missing or wrong API key, or family access removed |
 | 404 | Unknown vehicle, or no stored status |
 | 409 | Sign-in to Hyundai required, or duplicate vehicle |
 | 422 | Value out of range, wrong verification code, refused PIN, or unsupported command |

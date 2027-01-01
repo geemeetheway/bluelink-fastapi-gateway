@@ -19,6 +19,7 @@ import { fullDate, longDate, localToday } from "../../format";
 import { useAction } from "../../hooks/useAction";
 import type { Settings } from "../../hooks/useSettings";
 import type { Recall, RecallOverview, Vehicle } from "../../types";
+import { copy } from "../../clipboard";
 import { ErrorMessage } from "../ErrorMessage";
 
 const HYUNDAI_TOOL = "https://recall.hyundaicanada.com";
@@ -345,24 +346,6 @@ function CarSection({ data, active, vin, onConfirm }: CarProps) {
       </p>
     </section>
   );
-}
-
-/** Copie immédiate : elle doit finir avant que le lien change d'onglet. */
-function copy(text: string): boolean {
-  const field = document.createElement("textarea");
-  field.value = text;
-  field.readOnly = true;
-  field.style.position = "fixed";
-  field.style.opacity = "0";
-  document.body.append(field);
-  field.select();
-  try {
-    return document.execCommand("copy");
-  } catch {
-    return false;
-  } finally {
-    field.remove();
-  }
 }
 
 type Answer = NonNullable<Recall["answer"]>;

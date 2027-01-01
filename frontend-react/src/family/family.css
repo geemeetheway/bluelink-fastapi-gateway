@@ -1,0 +1,23 @@
+.family {
+  max-width: 36rem;
+}
+
+/* Une seule colonne, même sur un grand écran */
+.family .hero {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.read-at {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: var(--muted);
+}
+
+.family .facts {
+  border-bottom: 1px solid var(--line);
+}
+
+.family dd[data-warn="true"] {
+  color: var(--warn);
+}

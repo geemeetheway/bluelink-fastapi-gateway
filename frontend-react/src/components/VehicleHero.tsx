@@ -1,16 +1,9 @@
-import {
-  ArrowDown,
-  BatteryCharging,
-  Clock,
-  Plug,
-  Radio,
-  RefreshCw,
-  Unplug,
-} from "lucide-react";
-import { duration, fullDate, timeAgo, withUnit } from "../format";
+import { ArrowDown, Clock, Radio, RefreshCw } from "lucide-react";
+import { fullDate, timeAgo, withUnit } from "../format";
 import { useNow } from "../hooks/useNow";
 import type { VehicleStatus } from "../types";
 import { BatteryGauge } from "./BatteryGauge";
+import { ChargeState } from "./ChargeState";
 
 interface Props {
   status: VehicleStatus | null;
@@ -77,25 +70,5 @@ export function VehicleHero({ status, loading, canRead, reading, onRefresh }: Pr
         )}
       </div>
     </section>
-  );
-}
-
-function ChargeState({ status }: { status: VehicleStatus | null }) {
-  if (!status) return null;
-  if (status.is_charging) {
-    const left = status.remaining_charge_minutes;
-    return (
-      <p className="charge-state charging">
-        <BatteryCharging />
-        En recharge{left ? `, encore ${duration(left)}` : ""}
-      </p>
-    );
-  }
-  if (status.is_plugged == null) return null;
-  return (
-    <p className="charge-state">
-      {status.is_plugged ? <Plug /> : <Unplug />}
-      {status.is_plugged ? "Branchée, en attente" : "Débranchée"}
-    </p>
   );
 }

@@ -5,6 +5,7 @@ from app.api.v1 import (
     routes_admin,
     routes_assistant,
     routes_bluelink,
+    routes_family,
     routes_health,
     routes_history,
     routes_maintenance,
@@ -39,6 +40,9 @@ api_router.include_router(
     tags=["widget"],
     dependencies=[Depends(require_key("API_KEY", "ASSIST_API_KEY", "READ_API_KEY"))],
 )
+
+# La famille : une clé par personne, vérifiée par la route elle-même
+api_router.include_router(routes_family.router, tags=["family"])
 
 # Et l'administration, sa propre clé
 api_router.include_router(

@@ -3,9 +3,10 @@
 from datetime import date, datetime
 from typing import Annotated, get_args
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 
 from app.api.v1.routes_vehicles import Db, ExistingVehicle, Provider
+from app.db.models.family import FamilyAccess
 from app.db.models.history import PushSubscription
 from app.schemas.admin import (
     Activity,
@@ -18,7 +19,13 @@ from app.schemas.admin import (
     Retention,
     VehicleUpdate,
 )
-from app.services import admin, retention
+from app.schemas.family import (
+    FamilyAccessCreate,
+    FamilyAccessCreated,
+    FamilyAccessRead,
+    FamilyAccessUpdate,
+)
+from app.services import admin, family, retention
 from app.services.sync import loop_state
 
 router = APIRouter(prefix="/admin")
@@ -109,6 +116,56 @@ def delete_device(device_id: int, db: Db):
     if device is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Appareil inconnu.")
     db.delete(device)
+    db.commit()
+
+
+def _existing_access(access_id: int, db: Db) -> FamilyAccess:
+    access = db.get(FamilyAccess, access_id)
+    if access is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Accès inconnu.")
+    return access
+
+
+ExistingAccess = Annotated[FamilyAccess, Depends(_existing_access)]
+
+
+@router.get(
+    "/family", response_model=list[FamilyAccessRead], summary="Accès donnés à la famille"
+)
+def list_family(db: Db):
+    return family.list_all(db)
+
+
+@router.post(
+    "/family",
+    response_model=FamilyAccessCreated,
+    status_code=status.HTTP_201_CREATED,
+    summary="Donner un accès en lecture seule. La clé n'est montrée qu'ici",
+)
+def add_family(payload: FamilyAccessCreate, db: Db, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return family.create(db, payload)
+
+
+@router.patch(
+    "/family/{access_id}",
+    response_model=FamilyAccessRead,
+    summary="Renommer un accès, ou partager la position",
+)
+def update_family(payload: FamilyAccessUpdate, access: ExistingAccess, db: Db):
+    for name, value in payload.model_dump(exclude_none=True).items():
+        setattr(access, name, value)
+    db.commit()
+    return access
+
+
+@router.delete(
+    "/family/{access_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Retirer un accès, tout de suite",
+)
+def delete_family(access: ExistingAccess, db: Db):
+    db.delete(access)
     db.commit()
 
 

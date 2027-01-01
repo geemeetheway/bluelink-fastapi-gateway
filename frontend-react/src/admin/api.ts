@@ -4,6 +4,7 @@ import type {
   AdminVehicle,
   CarDay,
   Device,
+  FamilyAccess,
   Health,
   JournalFilters,
   JournalPage,
@@ -70,6 +71,18 @@ export const deleteVehicle = (id: number) => client.delete(`/admin/vehicles/${id
 export const getDevices = async () => (await client.get<Device[]>("/admin/devices")).data;
 
 export const deleteDevice = (id: number) => client.delete(`/admin/devices/${id}`);
+
+export const getFamilyAccess = async () =>
+  (await client.get<FamilyAccess[]>("/admin/family")).data;
+
+/** La clé n'est donnée que par cette réponse. */
+export const addFamilyAccess = async (name: string) =>
+  (await client.post<FamilyAccess & { key: string }>("/admin/family", { name })).data;
+
+export const sharePosition = (id: number, show_position: boolean) =>
+  client.patch(`/admin/family/${id}`, { show_position });
+
+export const deleteFamilyAccess = (id: number) => client.delete(`/admin/family/${id}`);
 
 export const getRetention = async () => (await client.get<Retention>("/admin/retention")).data;
 

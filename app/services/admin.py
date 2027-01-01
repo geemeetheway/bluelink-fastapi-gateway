@@ -15,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.base_class import Base
+from app.db.models.family import FamilyAccess
 from app.db.models.history import (
     DailyDriving,
     Event,
@@ -304,6 +305,7 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (MaintenanceItem, set()),
     (TireSet, set()),
     (MaintenanceEntry, set()),
+    (FamilyAccess, {"key_hash"}),
 )
 
 

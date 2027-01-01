@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from conftest import ADMIN_HEADERS, API_HEADERS
 from pydantic import SecretStr
@@ -42,9 +44,7 @@ def test_read_key_opens_nothing_else(car):
     ]
     assert len(paths) > 40
     for method, path in paths:
-        for name in ("vehicle_id", "trip_id", "device_id"):
-            path = path.replace(f"{{{name}}}", "1")
-        response = car.request(method, path.replace("{action_id}", "a"), headers=READ)
+        response = car.request(method, re.sub(r"{\w+}", "1", path), headers=READ)
         assert response.status_code == 401, (method, path)
 
 
