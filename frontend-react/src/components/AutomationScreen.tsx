@@ -19,6 +19,7 @@ import type { Settings } from "../hooks/useSettings";
 import type { JournalEvent, VehicleConfig, VehicleStatus } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
 import { NightChargeSettings } from "./NightChargeSettings";
+import { PacePanel } from "./PacePanel";
 import { PlugReminderSettings } from "./PlugReminderSettings";
 import { PreheatSettings } from "./PreheatSettings";
 import { Panel } from "./Panel";
@@ -110,6 +111,7 @@ export function AutomationScreen({ vehicleId, status, settings }: Props) {
           />
         </Panel>
 
+        <PacePanel vehicleId={vehicleId} config={config} settings={settings} />
         <DataPanel vehicleId={vehicleId} config={config} settings={settings} />
       </div>
       <Journal vehicleId={vehicleId} />

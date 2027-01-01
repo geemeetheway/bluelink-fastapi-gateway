@@ -189,6 +189,26 @@ class ZoneWatch(BaseModel):
         return self
 
 
+class ReadingPace(BaseModel):
+    """
+    Lectures plus fréquentes, chez Hyundai seulement : la voiture n'est pas réveillée.
+    Le reste du temps, l'intervalle de BLUELINK_SYNC_MINUTES s'applique.
+    """
+
+    minutes: int = Field(10, ge=5, le=60)
+    awake: bool = Field(False, description="Entre le lever et le coucher.")
+    wake_at: time = time(6, 30)
+    sleep_at: time = time(22, 30)
+    away: bool = Field(False, description="Quand la voiture n'est pas à la maison.")
+    both: bool = Field(True, description="Si les deux sont choisies, faut-il les deux ?")
+
+    @model_validator(mode="after")
+    def _check(self) -> "ReadingPace":
+        if self.wake_at == self.sleep_at:
+            raise ValueError("Le lever et le coucher doivent être différents.")
+        return self
+
+
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
@@ -218,6 +238,7 @@ class VehicleConfig(BaseModel):
     recalls: RecallWatch = RecallWatch()
     maintenance: MaintenanceWatch = MaintenanceWatch()
     zones: ZoneWatch = ZoneWatch()
+    pace: ReadingPace = ReadingPace()
     parking_lead_minutes: int = Field(15, ge=5, le=60, description="Choix proposé.")
     destinations: list[Destination] = Field([], max_length=20)
     # Niveau sous lequel on ne veut pas arriver.
@@ -389,6 +410,15 @@ class ZoneState(BaseModel):
     window_end: UtcDatetime | None
     exit: ZoneExit | None = Field(description="Sortie signalée, pas encore vue.")
     sync_minutes: int = Field(description="Entre deux lectures. 0 : aucune lecture.")
+
+
+class PaceRead(BaseModel):
+    """`slowed` : revenu au rythme habituel après un échec, jusqu'à `slowed_until`."""
+
+    state: Literal["off", "usual", "fast", "slowed"]
+    minutes: int = Field(description="Entre deux lectures, en ce moment.")
+    usual_minutes: int
+    slowed_until: UtcDatetime | None
 
 
 class ChargeAlert(BaseModel):

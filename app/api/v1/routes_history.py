@@ -8,7 +8,6 @@ from fastapi import APIRouter, Header, HTTPException, Query, Response, status
 from sqlalchemy import select
 
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
-from app.core.config import settings
 from app.db.models.history import Event, Trip
 from app.schemas.history import (
     Battery12V,
@@ -18,6 +17,7 @@ from app.schemas.history import (
     ConsumptionHistory,
     EventRead,
     MonthlyReport,
+    PaceRead,
     PushEndpoint,
     PushSubscriptionCreate,
     StormPlan,
@@ -41,6 +41,7 @@ from app.services import (
     zones,
 )
 from app.services import vehicles as vehicle_service
+from app.services.sync import find_pace, loop_state
 
 router = APIRouter()
 
@@ -227,7 +228,24 @@ def zone_state(vehicle: ExistingVehicle, db: Db):
         window_start=window and window[0],
         window_end=window and window[1],
         exit=ZoneExit(names=told["names"], at=told["at"]) if told and not seen else None,
-        sync_minutes=settings.BLUELINK_SYNC_MINUTES,
+        sync_minutes=loop_state.sync_minutes,
+    )
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/pace",
+    response_model=PaceRead,
+    summary="Rythme des lectures automatiques, en ce moment",
+)
+def reading_pace(vehicle: ExistingVehicle, db: Db):
+    now = datetime.now(UTC)
+    found = find_pace(db, vehicle.id, loop_state, now)
+    until = loop_state.slowed_until.get(vehicle.id)
+    return PaceRead(
+        state=found.state,
+        minutes=found.minutes,
+        usual_minutes=loop_state.sync_minutes,
+        slowed_until=until if found.state == "slowed" else None,
     )
 
 

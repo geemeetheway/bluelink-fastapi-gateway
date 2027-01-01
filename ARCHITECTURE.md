@@ -146,6 +146,9 @@ Stores time‑series status snapshots:
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
 
+### Reading pace
+`app/services/pace.py` decides how often each car is read, and `sync_due` in `sync.py` reads those whose turn has come. The turn is counted before the reading, so a failure waits for the next one. The dates of the last readings and the slowdowns live in memory: a restart begins at the usual pace.
+
 ### Zones
 Zones live in the settings of the vehicle. `app/services/zones.py` computes the watched hours and the position of the car; the rule in `automations.py` remembers, for each zone the car is in, the odometer of the last reading inside. It compares the latest stored reading every minute, so a position filled in later for the same reading still counts.
 

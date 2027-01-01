@@ -4,6 +4,7 @@ import { getZoneState } from "../api/insights";
 import type { Settings } from "../hooks/useSettings";
 import type { VehicleConfig, VehicleStatus, Zone } from "../types";
 import { Switch } from "./Switch";
+import { TimeField } from "./TimeField";
 import { WeekDays } from "./WeekDays";
 
 const ZoneMap = lazy(() => import("./ZoneMap"));
@@ -151,7 +152,7 @@ export function ZoneSettings({ vehicleId, config, status, update }: Props) {
               Le jour est celui où la nuit commence&nbsp;: V couvre de vendredi à samedi matin.
             </p>
           )}
-          <Limits vehicleId={vehicleId} />
+          <Limits vehicleId={vehicleId} pace={config.pace} />
         </>
       )}
     </>
@@ -212,22 +213,8 @@ function ZoneRow({ zone, others, onChange, onRemove }: ZoneRowProps) {
   );
 }
 
-function TimeField(props: { label: string; value: string; onChange: (at: string) => void }) {
-  return (
-    <label className="field">
-      <span>{props.label}</span>
-      <input
-        type="time"
-        value={props.value.slice(0, 5)}
-        onChange={(event) => event.target.value && props.onChange(event.target.value)}
-        required
-      />
-    </label>
-  );
-}
-
 /** Ce que la surveillance ne voit pas, dit au moment de l'activer. */
-function Limits({ vehicleId }: { vehicleId: number }) {
+function Limits({ vehicleId, pace }: { vehicleId: number; pace: VehicleConfig["pace"] }) {
   const [minutes, setMinutes] = useState<number | null>(null);
 
   useEffect(() => {
@@ -241,6 +228,7 @@ function Limits({ vehicleId }: { vehicleId: number }) {
     };
   }, [vehicleId]);
 
+  const fast = (pace.awake || pace.away) && minutes !== null && pace.minutes < minutes;
   return (
     <>
       {minutes === 0 && (
@@ -251,7 +239,7 @@ function Limits({ vehicleId }: { vehicleId: number }) {
       <p className="note">
         Ce n'est pas un antivol.
         {minutes
-          ? ` La voiture est lue toutes les ${minutes} minutes`
+          ? ` La voiture est lue toutes les ${fast ? `${pace.minutes} à ` : ""}${minutes} minutes`
           : " Les relevés sont espacés"}{" "}
         et l'alerte peut arriver en retard. Une voiture remorquée n'est pas vue&nbsp;: sa
         position n'est relue que si l'odomètre avance.

@@ -111,6 +111,10 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 
 If the parking is shorter than twice `lead_minutes`, the alert comes halfway through. `position_source` says whether the position comes from the `phone` or the `car`, and `position_at` gives its time.
 
+## Reading pace
+
+The `pace` settings of `GET` and `PUT /vehicles/{id}/settings` hold `minutes` (5 or more), `awake`, `wake_at`, `sleep_at`, `away` and `both`, which asks for the two conditions at once. `GET /vehicles/{id}/pace` returns the pace in use: `state` (`off`, `usual`, `fast` or `slowed`), `minutes`, `usual_minutes` and `slowed_until`.
+
 ## Zones
 
 Zones are part of `GET` and `PUT /vehicles/{id}/settings`, under `zones`: `enabled`, `places` (`name`, `latitude`, `longitude`, `radius_m`), `all_day`, `start`, `end`, `days` (0 is Monday, the day the watch begins), `paused_until` and `acknowledged`.

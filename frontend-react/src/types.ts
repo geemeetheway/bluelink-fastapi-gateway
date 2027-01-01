@@ -140,6 +140,18 @@ export interface VehicleConfig {
     /** Heure de la sortie déjà vue */
     acknowledged: string | null;
   };
+  /** Lectures plus fréquentes chez Hyundai */
+  pace: {
+    minutes: number;
+    awake: boolean;
+    /** HH:MM:SS */
+    wake_at: string;
+    sleep_at: string;
+    /** Quand la voiture n'est pas à la maison */
+    away: boolean;
+    /** Faut-il les deux conditions, ou une seule ? */
+    both: boolean;
+  };
   /** Délai proposé pour le rappel de stationnement */
   parking_lead_minutes: number;
   destinations: Destination[];
@@ -168,6 +180,15 @@ export interface ZoneState {
   exit: { names: string[]; at: string } | null;
   /** 0 = aucune lecture automatique */
   sync_minutes: number;
+}
+
+export interface ReadingPace {
+  state: "off" | "usual" | "fast" | "slowed";
+  /** Entre deux lectures, en ce moment */
+  minutes: number;
+  usual_minutes: number;
+  /** Retour au rythme habituel après un échec */
+  slowed_until: string | null;
 }
 
 export interface Destination {

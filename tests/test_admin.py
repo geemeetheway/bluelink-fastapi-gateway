@@ -119,7 +119,6 @@ def state(minutes_up=5, tick_age=0, sync=30):
     return LoopState(
         started_at=now - timedelta(minutes=minutes_up),
         last_tick=now - timedelta(minutes=tick_age),
-        last_sync=now - timedelta(minutes=5),
         sync_minutes=sync,
     )
 
