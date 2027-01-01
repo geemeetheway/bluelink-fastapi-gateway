@@ -1,6 +1,7 @@
 import type { Settings } from "../hooks/useSettings";
 import type { VehicleConfig } from "../types";
 import { Stepper } from "./Stepper";
+import { StormSettings } from "./StormSettings";
 import { Switch } from "./Switch";
 
 interface Props {
@@ -115,6 +116,7 @@ export function PreheatSettings({ config, update }: Props) {
             checked={rule.heated_wheel}
             onChange={(heated_wheel) => change({ heated_wheel })}
           />
+          <StormSettings config={config} update={update} />
         </>
       )}
     </>

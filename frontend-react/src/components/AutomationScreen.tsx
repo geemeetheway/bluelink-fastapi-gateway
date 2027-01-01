@@ -328,6 +328,7 @@ function DataPanel({ vehicleId, config, settings }: DataPanelProps) {
             ...(!weather_enabled && {
               preheat: { ...config.preheat, below_c: null },
               plug_reminder: { ...config.plug_reminder, below_c: null },
+              storm: { ...config.storm, enabled: false },
             }),
           })
         }

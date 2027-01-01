@@ -33,6 +33,23 @@ class Preheat(BaseModel):
         return sorted(set(value))
 
 
+class StormMode(BaseModel):
+    """Devance le préchauffage programmé. Sans lui, sans effet."""
+
+    enabled: bool = False
+    snow_cm: float = Field(
+        2, ge=0.5, le=50, description="Neige prévue. Le verglas compte toujours."
+    )
+    advance_minutes: int = Field(30, ge=10, le=30)
+    min_level: int = Field(30, ge=10, le=80, description="En %, si elle est débranchée.")
+    garage_at_home: bool = Field(
+        False, description="Rien ne change quand la voiture est à la maison."
+    )
+    cancelled_on: date | None = Field(
+        None, description="Jour du préchauffage à laisser à son heure habituelle."
+    )
+
+
 class LowBattery(BaseModel):
     enabled: bool = False
     threshold: int = Field(20, ge=10, le=50, description="En %.")
@@ -143,6 +160,7 @@ class VehicleConfig(BaseModel):
     # Envoie la position, arrondie à environ 10 km, à Open-Meteo.
     weather_enabled: bool = False
     preheat: Preheat = Preheat()
+    storm: StormMode = StormMode()
     low_battery: LowBattery = LowBattery()
     off_peak: OffPeak = OffPeak()
     plug_reminder: PlugReminder = PlugReminder()
@@ -170,6 +188,8 @@ class VehicleConfig(BaseModel):
         for rule in (self.preheat, self.plug_reminder):
             if rule.enabled and rule.below_c is not None and not self.weather_enabled:
                 raise ValueError("La condition de température demande d'activer la météo.")
+        if self.storm.enabled and not self.weather_enabled:
+            raise ValueError("Le mode tempête demande d'activer la météo.")
         return self
 
 
@@ -296,6 +316,17 @@ class TripEstimate(BaseModel):
     basis: Literal["temperature", "average"] | None = Field(
         None, description="Trajets faits à cette température, ou moyenne générale."
     )
+
+
+class StormPlan(BaseModel):
+    """Le prochain préchauffage part plus tôt. Vérifié de nouveau juste avant."""
+
+    day: date = Field(description="À mettre dans `storm.cancelled_on` pour annuler.")
+    starts_at: UtcDatetime
+    usual_at: UtcDatetime
+    snow_cm: float
+    ice: bool
+    lowest: float
 
 
 class ChargeAlert(BaseModel):

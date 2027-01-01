@@ -16,6 +16,7 @@ import { DoorsPanel } from "./DoorsPanel";
 import { ErrorMessage } from "./ErrorMessage";
 import { HistoryScreen } from "./HistoryScreen";
 import { Notices } from "./Notices";
+import { StormNotice } from "./StormNotice";
 import { TabBar } from "./TabBar";
 import { TripPanel } from "./TripPanel";
 import { VehicleFacts } from "./VehicleFacts";
@@ -75,6 +76,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
       {tab === "voiture" && (
         <>
           {canRead && <ChargeAlert vehicleId={vehicle.id} status={status} command={command} />}
+          <StormNotice vehicleId={vehicle.id} settings={settings} />
           <Notices vehicleId={vehicle.id} />
           <VehicleHero
             status={status}

@@ -29,7 +29,7 @@ export function ChargeAlert({ vehicleId, status, command }: Props) {
 
   if (!alert) return null;
   return (
-    <section className="charge-alert" aria-labelledby="charge-alert">
+    <section className="heads-up" aria-labelledby="charge-alert">
       <h2 id="charge-alert">
         <PlugZap />
         Branchée, mais ne charge pas

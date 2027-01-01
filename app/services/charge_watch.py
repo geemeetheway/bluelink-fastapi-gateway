@@ -14,9 +14,9 @@ from datetime import UTC, datetime, time
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.db.models.history import Operation
 from app.db.models.vehicle_status import VehicleStatus
 from app.services import charge_plan, history
+from app.services.operations import was_sent
 from app.services.telematics.base import Command
 
 Window = tuple[time, time]
@@ -66,7 +66,7 @@ def find(
         # À 1 % près : la jauge est arrondie.
         or latest.battery_level >= _limit(latest) - 1
         or _has_charged(db, latest, start)
-        or _was_stopped(db, latest.vehicle_id, start)
+        or was_sent(db, latest.vehicle_id, Command.CHARGE_STOP, start)
     ):
         return None
 
@@ -107,21 +107,6 @@ def _has_charged(db: Session, latest: VehicleStatus, start: datetime) -> bool:
                     VehicleStatus.battery_level
                     <= latest.battery_level - history.MIN_UNPLUGGED_GAIN,
                 ),
-            )
-        )
-    )
-
-
-def _was_stopped(db: Session, vehicle_id: int, start: datetime) -> bool:
-    return bool(
-        db.scalar(
-            select(func.count())
-            .select_from(Operation)
-            .where(
-                Operation.vehicle_id == vehicle_id,
-                Operation.name == Command.CHARGE_STOP.value,
-                Operation.result != "failed",
-                Operation.at >= start.replace(tzinfo=None),
             )
         )
     )

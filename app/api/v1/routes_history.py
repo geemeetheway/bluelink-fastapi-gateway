@@ -19,6 +19,7 @@ from app.schemas.history import (
     MonthlyReport,
     PushEndpoint,
     PushSubscriptionCreate,
+    StormPlan,
     TripEstimate,
     TripRead,
     VehicleConfig,
@@ -30,6 +31,7 @@ from app.services import (
     history,
     notifications,
     reports,
+    storm,
     trip_estimate,
     trips,
     vehicle_settings,
@@ -152,6 +154,34 @@ def estimate_trip(
     vehicle: ExistingVehicle, db: Db, distance_km: Annotated[float, Query(gt=0, le=4000)]
 ):
     return trip_estimate.estimate(db, vehicle.id, distance_km)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/storm",
+    response_model=StormPlan | None,
+    summary="Mode tempête : le prochain préchauffage part-il plus tôt ?",
+)
+def storm_plan(vehicle: ExistingVehicle, db: Db):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    state = vehicle_settings.get_row(db, vehicle.id).state
+    told = state.get("storm") or {}
+    usual = storm.next_preheat(config.preheat, datetime.now(history.local_zone()))
+    if (
+        not (config.preheat.enabled and config.storm.enabled)
+        or usual is None
+        or not told.get("expected")
+        or told["usual"] != usual.isoformat()
+        or state.get("storm_run") == told["usual"]
+    ):
+        return None
+    return StormPlan(
+        day=usual.date(),
+        starts_at=storm.early_start(config.storm, usual),
+        usual_at=usual,
+        snow_cm=told["snow_cm"],
+        ice=told["ice_mm"] >= storm.ICE_MM,
+        lowest=told["lowest"],
+    )
 
 
 @router.get(

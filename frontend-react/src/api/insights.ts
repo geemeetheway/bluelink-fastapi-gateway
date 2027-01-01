@@ -11,6 +11,7 @@ import type {
   MonthlyReport,
   Recall,
   RecallOverview,
+  StormPlan,
   TireSetWrite,
   Trip,
   TripEstimate,
@@ -115,6 +116,9 @@ export const getTripEstimate = async (id: number, distanceKm: number) =>
       params: { distance_km: distanceKm },
     })
   ).data;
+
+export const getStormPlan = async (id: number) =>
+  (await client.get<StormPlan | null>(`${vehicle(id)}/storm`)).data;
 
 export const getChargeAlert = async (id: number) =>
   (await client.get<ChargeAlert | null>(`${vehicle(id)}/charge-alert`)).data;

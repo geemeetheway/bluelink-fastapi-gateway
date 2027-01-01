@@ -90,6 +90,16 @@ export interface VehicleConfig {
     charger_kw: number;
   };
   alert_unlocked: { enabled: boolean; minutes: number };
+  /** Sans effet si le préchauffage est désactivé */
+  storm: {
+    enabled: boolean;
+    snow_cm: number;
+    advance_minutes: number;
+    min_level: number;
+    garage_at_home: boolean;
+    /** Jour où le préchauffage garde son heure */
+    cancelled_on: string | null;
+  };
   /** below_c null = tous les soirs, sans météo */
   plug_reminder: { enabled: boolean; at: string; threshold: number; below_c: number | null };
   alert_charge_stopped: boolean;
@@ -194,6 +204,16 @@ export interface Battery12V {
   needed_days: number;
   paused: boolean;
   days: { day: string; lowest: number | null }[];
+}
+
+export interface StormPlan {
+  /** Jour du préchauffage, pour l'annuler */
+  day: string;
+  starts_at: string;
+  usual_at: string;
+  snow_cm: number;
+  ice: boolean;
+  lowest: number;
 }
 
 export interface ChargeAlert {

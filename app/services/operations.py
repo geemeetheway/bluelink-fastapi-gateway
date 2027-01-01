@@ -52,6 +52,17 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+def was_sent(db: Session, vehicle_id: int, command: Command, since: datetime) -> bool:
+    """Une commande partie d'ici, à la main ou non, depuis ce moment."""
+    query = select(Operation.id).where(
+        Operation.vehicle_id == vehicle_id,
+        Operation.name == command.value,
+        Operation.result != "failed",
+        Operation.at >= since.astimezone(UTC).replace(tzinfo=None),
+    )
+    return db.scalars(query.limit(1)).first() is not None
+
+
 class RecordingProvider(TelematicsProvider):
     def __init__(
         self,

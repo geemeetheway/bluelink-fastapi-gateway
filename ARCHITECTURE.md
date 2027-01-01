@@ -180,6 +180,8 @@ Safety recalls are split in two. `transport_canada.py` only reads the service: i
 
 Maintenance (`maintenance.py`) stores only what a person entered: items, sets of tires and the log. Due dates and kilometres per set are computed from the log and the odometer each time, never stored, so correcting one line corrects everything. A tire change is a line in the log that names a set. Reminders compare a signature (last time, interval, state) with the one already announced: a new alert goes out only when it changes.
 
+Storm mode (`storm.py`) computes, and the automations act. The evening forecast is only an announcement: the decision is made at the earlier time, with a fresh forecast, or the evening one if it is missing. Whenever it does not act, for any reason, the usual preheating runs as if storm mode did not exist. The usual time is skipped only once the car has confirmed the early session. Cancelling one night is a setting rather than automation memory, so that a running automation cannot overwrite it.
+
 The evening reminder to plug in decides once per evening. The stored reading is checked first, at no cost; only a car that should be plugged in leads to one read of Hyundai's servers and one forecast. The evening is marked as done before these calls, so a failure never repeats them every minute.
 
 Plugged in but not charging (`charge_watch.py`) is worked out from the readings since the car was plugged in, whose first one identifies the plug-in. Both schedules count, the one this app wrote and the one read from the car (`charge_schedule_*`): while either says to wait, nothing is checked. An alert based on an old reading says so instead of claiming the car is not charging.

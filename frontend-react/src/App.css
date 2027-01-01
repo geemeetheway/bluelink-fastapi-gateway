@@ -1659,7 +1659,7 @@ td {
 }
 
 /* Même famille que les avis, avec quoi faire sur place */
-.charge-alert {
+.heads-up {
   display: grid;
   gap: 0.75rem;
   padding: 1.125rem 1rem;
@@ -1667,18 +1667,18 @@ td {
   border-radius: var(--radius);
 }
 
-.charge-alert h2 {
+.heads-up h2 {
   display: flex;
   gap: 0.625rem;
   align-items: center;
   margin: 0;
 }
 
-.charge-alert h2 > .lucide {
+.heads-up h2 > .lucide {
   color: var(--warn);
 }
 
-.charge-alert ul {
+.heads-up ul {
   display: grid;
   gap: 0.25rem;
   margin: 0;

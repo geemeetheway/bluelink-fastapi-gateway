@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from datetime import time as clock
 from typing import Any
@@ -34,10 +35,12 @@ from app.services import (
     notifications,
     recalls,
     reports,
+    storm,
     vehicle_settings,
     vehicles,
     weather,
 )
+from app.services.operations import was_sent
 from app.services.telematics.base import (
     CarUnreachable,
     Command,
@@ -99,6 +102,7 @@ class Automations:
         self._maintenance()
         if not self._session_alive():
             return
+        self._storm()
         self._preheat()
         self._unlocked()
         self._off_peak_changed()
@@ -168,16 +172,26 @@ class Automations:
             self.sleep(CONFIRM_DELAY_SECONDS)
         return state
 
-    def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> None:
+    def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> bool:
+        """Vrai si la voiture a confirmé."""
         try:
             state = self._send(command, options)
         except TelematicsError as exc:
             self._log("error", f"{label} : échec ({reason}). {exc}")
-            return
+            return False
         if state is CommandState.SUCCESS:
             self._log("action", f"{label} : c'est parti ({reason}).")
         else:
             self._log("error", f"{label} : la voiture n'a pas confirmé ({reason}).")
+        return state is CommandState.SUCCESS
+
+    def _reread(self) -> VehicleStatus | None:
+        """Ce que Hyundai sait maintenant, sans réveiller la voiture."""
+        try:
+            return vehicles.refresh_status(self.db, self.vehicle, self.provider)
+        except TelematicsError as exc:
+            logger.warning("Relecture de l'état : %s", exc)
+            return self._latest()
 
     # ------------------------------------------------------------------
     # Règles
@@ -219,10 +233,187 @@ class Automations:
         self._run(
             "Préchauffage",
             Command.CLIMATE_START,
-            rule.model_dump(
-                include={"temperature", "duration_minutes", "defrost", "heated_wheel"}
-            ),
+            self._climate_options(),
             reason,
+        )
+
+    def _climate_options(self, **changes: Any) -> dict[str, Any]:
+        chosen = {"temperature", "duration_minutes", "defrost", "heated_wheel"}
+        return {**self.config.preheat.model_dump(include=chosen), **changes}
+
+    # ------------------------------------------------------------------
+    # Mode tempête
+    # ------------------------------------------------------------------
+    def _storm(self) -> None:
+        """
+        La veille au soir, annonce ce qui s'en vient. À l'heure devancée, regarde une
+        dernière fois la prévision et décide. Si rien ne se décide ici, le
+        préchauffage garde simplement son heure.
+        """
+        self._storm_second()
+        rule, mode = self.config.preheat, self.config.storm
+        local = self.now.astimezone(history.local_zone())
+        usual = storm.next_preheat(rule, local)
+        if (
+            not (rule.enabled and mode.enabled)
+            or usual is None
+            or mode.cancelled_on == usual.date()
+        ):
+            return
+        key = usual.isoformat()
+        told = self.state.get("storm") or {}
+        if told.get("usual") != key:
+            told = {}
+        early = storm.early_start(mode, usual)
+        if local >= early:
+            if local < early + PREHEAT_WINDOW and self.state.get("storm_run") != key:
+                self._remember(storm_run=key)
+                self._start_early(usual, told)
+            return
+
+        retry = self.state.get("storm_retry")
+        if (
+            told
+            or local < storm.evening_before(usual)
+            or local.hour not in DAY_HOURS
+            or (retry and self.now < datetime.fromisoformat(retry))
+            or self._in_the_garage(self._latest())
+        ):
+            return
+        night = self._night(usual, self._latest())
+        if night is None:
+            self._remember(storm_retry=(self.now + timedelta(hours=1)).isoformat())
+            return
+        expected = storm.is_storm(mode, night)
+        self._remember(storm={"usual": key, "expected": expected, **asdict(night)})
+        if expected:
+            what = storm.describe(night.snow_cm, night.ice_mm)
+            plugged = " si la voiture est branchée" if rule.only_plugged else ""
+            self._log(
+                "alert",
+                f"D'ici {_clock(rule.at)} : {what}, minimum de {_celsius(night.lowest)}. Le "
+                f"préchauffage partira à {_clock(early.time())}{plugged}. Tu peux l'annuler "
+                "dans l'application.",
+                url="/#voiture",
+            )
+
+    def _night(self, usual: datetime, latest: VehicleStatus | None) -> weather.Night | None:
+        place = history.last_place(latest, self.config)
+        period = storm.night_of(self.config.preheat, usual)
+        return weather.night(*place, *period) if place else None
+
+    def _in_the_garage(self, latest: VehicleStatus | None) -> bool:
+        return (
+            self.config.storm.garage_at_home
+            and latest is not None
+            and history.is_home_reading(latest, self.config) is True
+        )
+
+    def _start_early(self, usual: datetime, told: dict[str, Any]) -> None:
+        rule, mode = self.config.preheat, self.config.storm
+        latest = self._reread()
+        if self._in_the_garage(latest):
+            return
+        night = self._night(usual, latest)
+        # Sans nouvelle prévision, celle de la veille tient.
+        expected = storm.is_storm(mode, night) if night else told.get("expected", False)
+        if not expected:
+            if told.get("expected"):
+                self._remember(storm={**told, "expected": False})
+                self._log(
+                    "action",
+                    "Moins de neige que prévu : le préchauffage garde son heure.",
+                    push=False,
+                )
+            return
+        # Le préchauffage habituel dira lui-même pourquoi il est sauté.
+        plugged = latest is not None and latest.is_plugged
+        if (rule.only_plugged and not plugged) or self._is_paused():
+            return
+        first, second = storm.sessions(rule, mode)
+        if not plugged and not self._enough_for_storm(latest, first + second, usual):
+            return
+
+        found = asdict(night) if night else told
+        confirmed = self._run(
+            "Préchauffage devancé",
+            Command.CLIMATE_START,
+            self._climate_options(duration_minutes=first, defrost=True),
+            storm.describe(found["snow_cm"], found["ice_mm"]),
+        )
+        # Sinon, l'heure habituelle reste une seconde chance.
+        if confirmed:
+            then = None
+            if second:
+                then = {
+                    "at": (self.now + timedelta(minutes=first + 1)).isoformat(),
+                    "since": self.now.isoformat(),
+                    "minutes": second,
+                    "odometer": latest.odometer_km if latest else None,
+                }
+            self._remember(preheat_on=usual.date().isoformat(), storm_second=then)
+
+    def _enough_for_storm(
+        self, latest: VehicleStatus | None, minutes: int, usual: datetime
+    ) -> bool:
+        """Débranchée, la voiture ne doit pas passer sous le minimum choisi."""
+        level = latest.battery_level if latest else None
+        if level is None:
+            return False
+        rule, mode = self.config.preheat, self.config.storm
+        if level - storm.percent_used(minutes, self.config.battery_kwh) >= mode.min_level:
+            return True
+        short = storm.percent_used(rule.duration_minutes, self.config.battery_kwh)
+        if level - short >= mode.min_level:
+            self._log(
+                "action",
+                f"Batterie à {level} % : le préchauffage n'est pas devancé, pour garder "
+                f"{mode.min_level} %.",
+                push=False,
+            )
+        else:
+            self._remember(preheat_on=usual.date().isoformat())
+            self._log(
+                "alert",
+                f"Préchauffage sauté : batterie à {level} %, et tu veux garder "
+                f"{mode.min_level} %. Prévois du temps pour déneiger.",
+            )
+        return False
+
+    def _storm_second(self) -> None:
+        """La suite, quand une seule séance ne se rend pas jusqu'au départ."""
+        then = self.state.get("storm_second")
+        if not then or self.now < datetime.fromisoformat(then["at"]):
+            return
+        self._remember(storm_second=None)
+        if self.now >= datetime.fromisoformat(then["at"]) + PREHEAT_WINDOW:
+            return
+        stopped = was_sent(
+            self.db,
+            self.vehicle.id,
+            Command.CLIMATE_STOP,
+            datetime.fromisoformat(then["since"]),
+        )
+        latest = self._reread()
+        if stopped or latest is None or self._is_paused():
+            return
+        if then["odometer"] is not None and (latest.odometer_km or 0) > then["odometer"]:
+            # Déjà partie
+            return
+        if not latest.is_plugged:
+            used = storm.percent_used(then["minutes"], self.config.battery_kwh)
+            if (latest.battery_level or 0) - used < self.config.storm.min_level:
+                self._log(
+                    "action",
+                    f"Préchauffage arrêté plus tôt : batterie à {latest.battery_level} %.",
+                    push=False,
+                )
+                return
+        self._run(
+            "Suite du préchauffage",
+            Command.CLIMATE_START,
+            self._climate_options(duration_minutes=then["minutes"], defrost=True),
+            "mode tempête",
         )
 
     def _monthly_report(self) -> None:
@@ -507,11 +698,7 @@ class Automations:
         ):
             return
         self._remember(plug_reminder_on=key)
-        try:
-            latest = vehicles.refresh_status(self.db, self.vehicle, self.provider)
-        except TelematicsError as exc:
-            logger.warning("Rappel de brancher : %s", exc)
-            latest = self._latest()
+        latest = self._reread()
         if not self._should_be_plugged(latest):
             return
 

@@ -9,6 +9,7 @@ dixième de degré, soit environ 10 km.
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 
 import requests
@@ -49,26 +50,77 @@ def current_temperature(latitude: float, longitude: float) -> float | None:
         return None
 
 
+@dataclass(frozen=True)
+class Night:
+    snow_cm: float
+    # Pluie ou bruine verglaçante. Estimation : toute l'eau des heures où elle est prévue.
+    ice_mm: float
+    lowest: float
+
+
+# Codes de l'OMM : bruine et pluie verglaçantes
+FREEZING_RAIN = (56, 57, 66, 67)
+
+
+def _hours(
+    latitude: float,
+    longitude: float,
+    start: datetime,
+    end: datetime,
+    variables: tuple[str, ...],
+    **params,
+) -> list[dict[str, float]] | None:
+    """Heures prévues après `start` et jusqu'à `end`. Nul si la prévision manque."""
+    data = _get(latitude, longitude, hourly=",".join(variables), forecast_days=2, **params)
+    try:
+        if data is None:
+            return None
+        # Les heures sont locales, avec un décalage fixe, même s'il change cette nuit-là.
+        offset = timedelta(seconds=data["utc_offset_seconds"])
+        rows = zip(
+            data["hourly"]["time"], *(data["hourly"][name] for name in variables), strict=True
+        )
+        return [
+            {name: float(value) for name, value in zip(variables, values, strict=True)}
+            for hour, *values in rows
+            if None not in values
+            and start < (datetime.fromisoformat(hour) - offset).replace(tzinfo=UTC) <= end
+        ]
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def lowest_until(
     latitude: float, longitude: float, now: datetime, end: datetime
 ) -> float | None:
     """La température la plus basse prévue d'ici `end`. Nul si la prévision manque."""
-    data = _get(latitude, longitude, hourly="temperature_2m", forecast_days=2)
-    try:
-        hourly = data["hourly"] if data else {"time": [], "temperature_2m": []}
-        # Les heures sont locales, avec un décalage fixe, même s'il change cette nuit-là.
-        offset = timedelta(seconds=data["utc_offset_seconds"] if data else 0)
-        ahead = [
-            float(value)
-            for hour, value in zip(hourly["time"], hourly["temperature_2m"], strict=True)
-            if value is not None
-            and now - timedelta(hours=1)
-            < (datetime.fromisoformat(hour) - offset).replace(tzinfo=UTC)
-            <= end
-        ]
-    except (KeyError, TypeError, ValueError):
+    current_hour = now - timedelta(hours=1)
+    hours = _hours(latitude, longitude, current_hour, end, ("temperature_2m",))
+    return min((hour["temperature_2m"] for hour in hours or ()), default=None)
+
+
+def night(latitude: float, longitude: float, start: datetime, end: datetime) -> Night | None:
+    """
+    Neige et verglas entre ces deux moments. Ce qui est déjà passé compte aussi :
+    il est sur la voiture. Nul si une seule heure manque.
+    """
+    hours = _hours(
+        latitude,
+        longitude,
+        start,
+        end,
+        ("snowfall", "precipitation", "weather_code", "temperature_2m"),
+        past_days=1,
+    )
+    if not hours or len(hours) < (end - start) // timedelta(hours=1):
         return None
-    return min(ahead, default=None)
+    return Night(
+        snow_cm=round(sum(hour["snowfall"] for hour in hours), 1),
+        ice_mm=round(
+            sum(h["precipitation"] for h in hours if h["weather_code"] in FREEZING_RAIN), 1
+        ),
+        lowest=min(hour["temperature_2m"] for hour in hours),
+    )
 
 
 def daily_means(latitude: float, longitude: float, days: int) -> dict[date, float]:
