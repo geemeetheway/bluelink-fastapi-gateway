@@ -12,11 +12,14 @@ def _text(length: int):
     ]
 
 
+Text40 = _text(40)
+
+
 class PublicChargeWrite(BaseModel):
     at: AwareDatetime = Field(description="Pendant la recharge, ou à sa fin.")
     cost: float = Field(ge=0, le=1000, description="En dollars, taxes comprises.")
     energy_kwh: float | None = Field(None, gt=0, le=500, description="Facturée.")
-    network: _text(40) | None = None
+    network: Text40 | None = None
     note: _text(200) | None = None
 
 

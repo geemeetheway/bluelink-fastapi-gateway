@@ -1,9 +1,10 @@
-import { House, MapPin, Plus, PlugZap } from "lucide-react";
+import { FileUp, House, MapPin, Plus, PlugZap } from "lucide-react";
 import { useState } from "react";
 import { getCharges } from "../../api/insights";
 import { fullDate, money, monthName, oneDecimal, shortDay, whole } from "../../format";
 import type { ChargeHistory, ChargeSession, PublicCharge } from "../../types";
 import { ChargeForm } from "./ChargeForm";
+import { ChargeImport } from "./ChargeImport";
 import { Loaded } from "./Loaded";
 
 const FIRST_SESSIONS = 5;
@@ -21,6 +22,7 @@ export function ChargesSection({ vehicleId, days, homeKnown }: Props) {
       {(charges) => (
         <Charges
           vehicleId={vehicleId}
+          days={days}
           charges={charges}
           homeKnown={homeKnown}
           onChanged={() => setVersion((current) => current + 1)}
@@ -32,14 +34,15 @@ export function ChargesSection({ vehicleId, days, homeKnown }: Props) {
 
 interface ChargesProps {
   vehicleId: number;
+  days: number;
   charges: ChargeHistory;
   homeKnown: boolean;
   onChanged: () => void;
 }
 
-function Charges({ vehicleId, charges, homeKnown, onChanged }: ChargesProps) {
+function Charges({ vehicleId, days, charges, homeKnown, onChanged }: ChargesProps) {
   const [showAll, setShowAll] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<"form" | "file" | null>(null);
   const { months, sessions } = charges;
   const cost = sessions.reduce((sum, session) => sum + (session.cost ?? 0), 0);
   const energy = sessions.reduce((sum, session) => sum + session.energy_kwh, 0);
@@ -106,20 +109,35 @@ function Charges({ vehicleId, charges, homeKnown, onChanged }: ChargesProps) {
           )}
         </>
       )}
-      {adding ? (
+      {adding === "form" && (
         <ChargeForm
           vehicleId={vehicleId}
           onSaved={() => {
-            setAdding(false);
+            setAdding(null);
             onChanged();
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={() => setAdding(null)}
         />
-      ) : (
-        <button type="button" onClick={() => setAdding(true)}>
-          <Plus />
-          Ajouter une recharge publique
-        </button>
+      )}
+      {adding === "file" && (
+        <ChargeImport
+          vehicleId={vehicleId}
+          days={days}
+          onChanged={onChanged}
+          onClose={() => setAdding(null)}
+        />
+      )}
+      {adding === null && (
+        <>
+          <button type="button" onClick={() => setAdding("form")}>
+            <Plus />
+            Ajouter une recharge publique
+          </button>
+          <button type="button" onClick={() => setAdding("file")}>
+            <FileUp />
+            Importer un fichier de recharges
+          </button>
+        </>
       )}
       <p className="note">
         L'énergie est estimée d'après la hausse du niveau, avec 10 % de pertes, sauf si tu

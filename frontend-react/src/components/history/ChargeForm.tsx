@@ -12,17 +12,7 @@ import { prepareReceipt } from "../../receipt";
 import type { PublicCharge } from "../../types";
 import { Field, Form } from "../Form";
 import { ReceiptField } from "../ReceiptField";
-
-const NETWORKS = [
-  "Circuit électrique",
-  "ChargePoint",
-  "Electrify Canada",
-  "EVduty",
-  "FLO",
-  "Petro-Canada",
-  "Shell Recharge",
-  "Tesla",
-];
+import { NetworkField } from "./NetworkField";
 
 interface Props {
   vehicleId: number;
@@ -107,19 +97,7 @@ export function ChargeForm({ vehicleId, charge, at, onSaved, onCancel }: Props) 
         value={energy}
         onChange={setEnergy}
       />
-      <Field
-        label="Réseau"
-        hint="Facultatif"
-        maxLength={40}
-        list="networks"
-        value={network}
-        onChange={setNetwork}
-      />
-      <datalist id="networks">
-        {NETWORKS.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
+      <NetworkField hint="Facultatif" value={network} onChange={setNetwork} />
       <Field label="Note" hint="Facultative" maxLength={200} value={note} onChange={setNote} />
       <ReceiptField
         name="le reçu"

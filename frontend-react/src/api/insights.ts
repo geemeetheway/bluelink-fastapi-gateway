@@ -14,6 +14,8 @@ import type {
   MaintenanceOverview,
   MonthlyReport,
   Parking,
+  ImportChoice,
+  ImportReport,
   PublicCharge,
   PublicChargeWrite,
   ReadingPace,
@@ -276,6 +278,18 @@ export const changePublicCharge = async (
 
 export const deletePublicCharge = (id: number, chargeId: number) =>
   client.delete(payments(id, `/${chargeId}`));
+
+/** Montre ce que le fichier contient. N'ajoute rien sans `save`. */
+export const importCharges = async (id: number, file: File, choice: ImportChoice) =>
+  (
+    await client.post<ImportReport>(payments(id, "/import"), file, {
+      params: choice,
+      headers: { "Content-Type": "text/csv" },
+    })
+  ).data;
+
+export const undoImport = (id: number, batch: number) =>
+  client.delete(payments(id, `/import/${batch}`));
 
 export const sendReceipt = (id: number, chargeId: number, receipt: Blob) =>
   client.put(payments(id, `/${chargeId}/receipt`), receipt, {

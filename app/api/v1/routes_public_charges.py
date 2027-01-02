@@ -4,16 +4,21 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy.exc import IntegrityError
 
 from app.api.v1 import receipt_files
 from app.api.v1.receipt_files import ReceivedReceipt
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.public_charge import ChargeReceipt, PublicCharge
+from app.schemas.charge_import import ImportChoice, ImportReport
 from app.schemas.public_charge import PublicChargeRead, PublicChargeWrite
-from app.services import public_charges
+from app.services import charge_import, public_charges
+from app.services.transaction_file import Unreadable
 
 router = APIRouter(prefix="/vehicles/{vehicle_id}/public-charges")
+
+MAX_FILE_BYTES = 2_000_000
 
 
 def _existing_charge(charge_id: int, vehicle: ExistingVehicle, db: Db) -> PublicCharge:
@@ -57,6 +62,45 @@ Payload = Annotated[PublicChargeWrite, Depends(_past)]
 def add_charge(payload: Payload, vehicle: ExistingVehicle, db: Db):
     charge = public_charges.save(db, PublicCharge(vehicle_id=vehicle.id), payload)
     return public_charges.read(db, charge)
+
+
+async def _received_file(request: Request) -> bytes:
+    return await receipt_files.read_body(
+        request, MAX_FILE_BYTES, "Ce fichier dépasse 2 Mo. Choisis une période plus courte."
+    )
+
+
+@router.post(
+    "/import",
+    response_model=ImportReport,
+    summary="Montrer ou ajouter les transactions d'un fichier CSV, envoyé dans le corps",
+)
+def import_file(
+    choice: Annotated[ImportChoice, Query()],
+    data: Annotated[bytes, Depends(_received_file)],
+    vehicle: ExistingVehicle,
+    db: Db,
+):
+    try:
+        return charge_import.run(db, vehicle.id, data, choice)
+    except (Unreadable, charge_import.NotReady) as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
+    except IntegrityError:
+        # Deux envois en même temps : l'autre a déjà tout ajouté.
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Ce fichier vient d'être ajouté."
+        ) from None
+
+
+@router.delete(
+    "/import/{batch}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Annuler une importation : ses paiements et leurs reçus",
+)
+def undo_import(batch: int, vehicle: ExistingVehicle, db: Db):
+    if not charge_import.undo(db, vehicle.id, batch):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Importation introuvable.")
 
 
 @router.put("/{charge_id}", response_model=PublicChargeRead, summary="Corriger")

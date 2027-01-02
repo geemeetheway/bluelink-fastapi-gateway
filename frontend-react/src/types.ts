@@ -323,6 +323,50 @@ export interface PublicCharge extends PublicChargeWrite {
   receipt: string | null;
 }
 
+/** Numéros des colonnes, à partir de 0. Vide : le serveur les reconnaît. */
+export interface ImportChoice {
+  start?: number;
+  time?: number;
+  cost?: number;
+  energy?: number;
+  place?: number;
+  day_first?: boolean;
+  utc?: boolean;
+  network?: string;
+  save?: boolean;
+}
+
+export interface ImportLine {
+  line: number;
+  /** Seules les « new » sont ajoutées */
+  state: "new" | "known" | "home" | "conflict" | "skipped";
+  reason: string | null;
+  at: string | null;
+  has_time: boolean;
+  cost: number | null;
+  energy_kwh: number | null;
+  place: string | null;
+  /** Correspond à une recharge vue par la voiture */
+  detected: boolean;
+  by_hand: number | null;
+}
+
+export interface ImportReport {
+  header: string[];
+  example: string[];
+  start: number | null;
+  time: number | null;
+  cost: number | null;
+  energy: number | null;
+  place: number | null;
+  utc: boolean;
+  day_first: boolean | null;
+  /** Une date qui se lit de deux façons */
+  unsure_date: string | null;
+  lines: ImportLine[];
+  batch: number | null;
+}
+
 export interface ChargeSession {
   started_at: string;
   ended_at: string;

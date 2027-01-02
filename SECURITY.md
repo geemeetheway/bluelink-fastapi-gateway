@@ -78,6 +78,8 @@ The resale file is made on request and never stored. `app/services/resale.py` pi
 
 Watched zones are places you saved, like your home: they are kept until you remove them, whatever the retention. The alert, the journal and the state of the rule hold the name of the zone and the time, never a position.
 
+An imported file of charging sessions is read in memory and not kept. Only the date, amount, energy and place of each session are stored, with a fingerprint of the line to recognize it later.
+
 A saved parking spot is erased when the car leaves. Its position and note are never written in the journal. The note is part of the alert, so it can show on a locked screen. Opening the walking directions sends the spot to Google Maps.
 
 Erase one trip or all of them from **Historique → Trajets**, or set how long positions are kept. This also removes them from the stored readings, together with Hyundai's raw answer. Database backups you made yourself are not touched.

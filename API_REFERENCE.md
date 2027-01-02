@@ -139,6 +139,10 @@ In `history/eco`, `score` is 100 for the usual consumption and `null` without en
 | `DELETE /vehicles/{id}/public-charges/{charge_id}` | Erase the payment and its receipt |
 | `PUT /vehicles/{id}/public-charges/{charge_id}/receipt` | The file itself as the body: JPEG, PNG, WebP or PDF, 5 MB at most |
 | `GET`, `DELETE /vehicles/{id}/public-charges/{charge_id}/receipt` | Read or remove the receipt |
+| `POST /vehicles/{id}/public-charges/import` | A CSV file as the body, 2 MB and 5000 lines at most. Shows what it contains; adds the payments only with `?save=true` |
+| `DELETE /vehicles/{id}/public-charges/import/{batch}` | Undo an import: its payments and their receipts |
+
+The import recognizes the columns by itself, unless `start` and `cost` are given: the numbers of the columns, from 0. `time`, `energy` and `place` are optional. `day_first` settles dates such as 05/12/2026, and is required when `unsure_date` is not `null`. `utc` is for files in universal time; otherwise the time zone of the server applies. `network` is `Circuit électrique` by default. Each line has a `state`: `new` is the only one that is added; `known` is already there, `home` was made at home, `conflict` has another amount entered by hand, in `by_hand`, and `skipped` gives its `reason`. `batch` is the number to undo the import, or `null` when nothing was added.
 
 Payments appear in `GET /vehicles/{id}/history/charges`, in the `charges` of their session. A session without `from_level` is a payment that matches no detected session. Months and reports give `home` and `public`, each with `sessions`, `energy_kwh`, `cost` and `cents_per_kwh`, plus `unknown_sessions` and `unknown_energy_kwh`.
 

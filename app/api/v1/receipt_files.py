@@ -16,19 +16,25 @@ class Receipt(NamedTuple):
     data: bytes
 
 
-async def _received(request: Request) -> Receipt:
+async def read_body(request: Request, most: int, too_big: str) -> bytes:
+    """S'arrête dès que le corps dépasse la limite, sans le lire au complet."""
     data = bytearray()
     async for chunk in request.stream():
         data += chunk
-        if len(data) > receipts.MAX_BYTES:
-            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Le document dépasse 5 Mo.")
+        if len(data) > most:
+            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, too_big)
+    return bytes(data)
+
+
+async def _received(request: Request) -> Receipt:
+    data = await read_body(request, receipts.MAX_BYTES, "Le document dépasse 5 Mo.")
     content_type = receipts.content_type(data)
     if content_type is None:
         raise HTTPException(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
             "Le document doit être une image ou un PDF.",
         )
-    return Receipt(content_type, bytes(data))
+    return Receipt(content_type, data)
 
 
 ReceivedReceipt = Annotated[Receipt, Depends(_received)]

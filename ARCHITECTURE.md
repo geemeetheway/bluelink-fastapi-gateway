@@ -156,6 +156,9 @@ One row per day, written in the evening by `app/services/tomorrow.py`. It keeps 
 ### PublicCharge and ChargeReceipt
 Charging sessions are computed from the readings and never stored, so a payment cannot point to one. `app/services/public_charges.py` attaches each payment to the closest session in time, never one at home, and turns the others into sessions of their own. Every total then counts them without a special case.
 
+### Importing a file of charging sessions
+`app/services/transaction_file.py` turns any CSV file into a table, then recognizes its columns by title and by content; it knows no network. `app/services/charge_import.py` compares each line with the payments and sessions already there. The same function shows the result and saves it, so what is added is what was shown. Each imported payment keeps the SHA-256 of its line (`import_key`), unique per vehicle, which survives a correction of the amount; when the file itself changes, the minute and the amount recognize it. An ambiguous date, such as 03/04/2026, is never guessed: the import is refused until someone answers.
+
 ### MaintenanceReceipt and the resale file
 Documents of the maintenance log have their own table, so lists never load them. `app/services/receipts.py` and `app/api/v1/receipt_files.py` check and serve them, as for public charging.
 

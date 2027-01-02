@@ -73,18 +73,18 @@ def attach(
     found: dict[int, list[PublicChargeRead]] = defaultdict(list)
     alone = []
     for charge in charges:
-        index = _find(sessions, charge.at)
-        if index is None:
+        session = find(sessions, charge.at)
+        if session is None:
             alone.append(_undetected(charge))
         else:
-            found[index].append(charge)
+            found[id(session)].append(charge)
     return [
-        _paid(session, found[index]) if index in found else session
-        for index, session in enumerate(sessions)
+        _paid(session, found[id(session)]) if id(session) in found else session
+        for session in sessions
     ] + alone
 
 
-def _find(sessions: list[ChargeSession], at: datetime) -> int | None:
+def find(sessions: list[ChargeSession], at: datetime) -> ChargeSession | None:
     """La recharge la plus proche. Jamais une recharge faite à la maison."""
     gaps = [
         (max(session.started_at - at, at - session.ended_at, timedelta()), index)
@@ -92,7 +92,7 @@ def _find(sessions: list[ChargeSession], at: datetime) -> int | None:
         if session.at_home is not True
     ]
     gap, index = min(gaps, default=(MARGIN, None))
-    return index if gap <= MARGIN else None
+    return sessions[index] if index is not None and gap <= MARGIN else None
 
 
 def _paid(session: ChargeSession, charges: list[PublicChargeRead]) -> ChargeSession:

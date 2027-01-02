@@ -1,5 +1,14 @@
 # app/db/models/public_charge.py
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, LargeBinary, String
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    String,
+)
 
 from app.db.base_class import Base
 
@@ -11,6 +20,9 @@ class PublicCharge(Base):
     """
 
     __tablename__ = "public_charges"
+    __table_args__ = (
+        Index("ix_public_charges_import_key", "vehicle_id", "import_key", unique=True),
+    )
 
     id = Column(Integer, primary_key=True)
     vehicle_id = Column(
@@ -24,6 +36,9 @@ class PublicCharge(Base):
     energy_kwh = Column(Float, nullable=True)
     network = Column(String(40), nullable=True)
     note = Column(String(200), nullable=True)
+    # Empreinte de la ligne du fichier importé. Nulle : inscrit à la main.
+    import_key = Column(String(64), nullable=True)
+    import_batch = Column(Integer, nullable=True)
 
 
 class ChargeReceipt(Base):
