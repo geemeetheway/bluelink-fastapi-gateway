@@ -2,6 +2,7 @@ package com.geemeetheway.bluelinkwidget;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
+import java.util.Objects;
 import java.util.TimeZone;
 
 /** Vérifications sans téléphone : java -ea, lancé par build.sh. */
@@ -17,6 +18,7 @@ final class WidgetTest {
         time();
         addresses();
         server();
+        apps();
         System.out.println("Tests du widget : tout passe");
     }
 
@@ -40,6 +42,14 @@ final class WidgetTest {
         same("—", unknown.levelText());
         same("", unknown.rangeText());
         same("Portes : inconnu", unknown.doorsText());
+    }
+
+    private static void apps() {
+        same("com.addenergie.circuitelectrique", Apps.packageFor("circuit-electrique"));
+        same("com.teslamotors.tesla", Apps.packageFor("tesla"));
+        same(null, Apps.packageFor("com.android.settings"));
+        same(null, Apps.packageFor(""));
+        same(null, Apps.packageFor(null));
     }
 
     private static void time() throws Exception {
@@ -104,7 +114,7 @@ final class WidgetTest {
     }
 
     private static void same(Object expected, Object actual) {
-        if (!expected.equals(actual)) {
+        if (!Objects.equals(expected, actual)) {
             throw new AssertionError("Attendu : " + expected + ", obtenu : " + actual);
         }
     }

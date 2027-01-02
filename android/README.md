@@ -11,6 +11,12 @@ Shows the battery level, range, doors and time of the last reading on the home s
 
 Tailscale must be on. When the server cannot be reached, the widget says so and keeps the last known values with their time.
 
+## Opening the charging apps
+
+A web page cannot know which apps are installed, nor open one that has not planned for it. Since version 1.1, the widget does it for the trip planner: the link `widgetauto://ouvrir/tesla` or `widgetauto://ouvrir/circuit-electrique` opens the app, or its Play Store page when it is missing. Any other name is ignored, and nothing is sent to these apps. The widget does not have to be on the home screen for this.
+
+To update from 1.0, open the new `widget-auto.apk`: the settings are kept. **These links have not been tried on a real phone yet.**
+
 ## Build it
 
 With Docker, from the root of the project:

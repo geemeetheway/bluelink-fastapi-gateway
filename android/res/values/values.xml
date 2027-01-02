@@ -14,6 +14,8 @@
     <string name="setup_save">Vérifier et enregistrer</string>
     <string name="setup_checking">Vérification</string>
 
+    <string name="app_missing">Cette application n\'est pas installée, et le Play Store non plus.</string>
+
     <!-- Les mêmes couleurs que la page -->
     <color name="ground">#06182b</color>
     <color name="surface">#0c2540</color>

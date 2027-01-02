@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.geemeetheway.bluelinkwidget"
-    android:versionCode="1"
-    android:versionName="1.0">
+    android:versionCode="2"
+    android:versionName="1.1">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Reprendre les mises à jour après un redémarrage du téléphone -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Sans ces lignes, Android dit que ces applications sont absentes. -->
+    <queries>
+        <package android:name="com.addenergie.circuitelectrique" />
+        <package android:name="com.teslamotors.tesla" />
+    </queries>
 
     <!-- allowBackup : la clé d'accès ne doit pas partir dans une sauvegarde Google -->
     <application
@@ -25,6 +31,23 @@
             </intent-filter>
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Un lien de la page : widgetauto://ouvrir/tesla -->
+        <activity
+            android:name=".OpenActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="ouvrir"
+                    android:scheme="widgetauto" />
             </intent-filter>
         </activity>
 

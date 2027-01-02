@@ -24,7 +24,7 @@ mkdir -p "$OUT/work/gen" "$OUT/work/classes" "$OUT/work/test"
 
 # La logique, sans téléphone
 javac -Xlint:-options -encoding UTF-8 -cp "$JSON_JAR" -d "$OUT/work/test" \
-  src/com/geemeetheway/bluelinkwidget/{Reading,Server}.java \
+  src/com/geemeetheway/bluelinkwidget/{Apps,Reading,Server}.java \
   test/com/geemeetheway/bluelinkwidget/WidgetTest.java
 java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "$OUT/work/test:$JSON_JAR" \
   com.geemeetheway.bluelinkwidget.WidgetTest

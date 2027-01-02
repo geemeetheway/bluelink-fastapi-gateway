@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   CircleAlert,
+  ExternalLink,
   Fan,
   Map as MapIcon,
   Navigation,
@@ -8,6 +9,8 @@ import {
   Zap,
 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { onGoogleMaps, stationApp } from "../../apps";
+import { copy } from "../../clipboard";
 import { duration, longDate, money, oneDecimal, when, whole } from "../../format";
 import type { CommandRunner } from "../../hooks/useCommand";
 import { useNow } from "../../hooks/useNow";
@@ -195,6 +198,7 @@ function StopLine({
         <p>
           Arrivée {arrives}, au kilomètre {whole.format(stop.km)}.
         </p>
+        <Availability stop={stop} />
         {stop.plug === "tesla" && (
           <p className="note">
             Avec ton adaptateur. Vérifie dans l'application de Tesla que cette station accepte
@@ -209,6 +213,38 @@ function StopLine({
         </p>
       </div>
     </li>
+  );
+}
+
+/** L'état d'une borne en ce moment n'existe que dans l'application de son réseau. */
+function Availability({ stop }: { stop: TripStop }) {
+  const [copied, setCopied] = useState(false);
+  const app = stationApp(stop);
+  if (!app) return null;
+  return (
+    <>
+      <a
+        className="button"
+        href={app.link}
+        target={app.link.startsWith("intent:") ? undefined : "_blank"}
+        rel="noreferrer"
+        onClick={() => setCopied(copy(stop.address || stop.name))}
+      >
+        <ExternalLink />
+        Libre&nbsp;? Ouvrir {app.name}
+      </a>
+      <p className="note" role="status">
+        {copied
+          ? "Adresse copiée : colle-la dans la recherche de l'application."
+          : "L'adresse se copie en même temps, pour la chercher dans l'application."}
+      </p>
+      {app.name === "Tesla" && (
+        <a className="button" href={onGoogleMaps(stop)} target="_blank" rel="noreferrer">
+          <ExternalLink />
+          Libre&nbsp;? Voir dans Google Maps
+        </a>
+      )}
+    </>
   );
 }
 
