@@ -9,7 +9,6 @@ Dans le doute, on ne fait rien et on demande de répéter.
 from __future__ import annotations
 
 import re
-import time
 import unicodedata
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -29,7 +28,6 @@ from app.services.telematics.base import (
 
 # La réponse attend la voiture, mais pas plus longtemps qu'une personne.
 CONFIRM_ATTEMPTS = 18
-CONFIRM_DELAY_SECONDS = 5
 
 
 class Intent(StrEnum):
@@ -122,9 +120,7 @@ def understand(text: str) -> Intent:
 def _climate_options(text: str, db: Session, vehicle_id: int) -> dict:
     """Les réglages du préchauffage, sauf ce qui est précisé dans la phrase."""
     said = _plain(text)
-    options = vehicle_settings.get_config(db, vehicle_id).preheat.model_dump(
-        include={"temperature", "duration_minutes", "defrost", "heated_wheel"}
-    )
+    options = vehicle_settings.get_config(db, vehicle_id).preheat.climate()
     if match := DURATION.search(said):
         options["duration_minutes"] = min(max(int(match[1]), 1), 30)
         said = said.replace(match[0], "")
@@ -163,13 +159,7 @@ def _command(
     try:
         external_id = vehicles.external_id_of(vehicle)
         action_id = provider.send_command(external_id, Command(intent.value), options)
-        state = CommandState.PENDING
-        for attempt in range(CONFIRM_ATTEMPTS):
-            if attempt:
-                time.sleep(CONFIRM_DELAY_SECONDS)
-            state = provider.command_state(external_id, action_id)
-            if state is not CommandState.PENDING:
-                break
+        state = vehicles.wait_for_command(provider, external_id, action_id, CONFIRM_ATTEMPTS)
     except TelematicsError as exc:
         return Spoken(ok=False, intent=intent, message=str(exc))
     if state is CommandState.SUCCESS:

@@ -78,6 +78,13 @@ class Settings(BaseSettings):
     # Recherche d'une destination par son nom. « off » : seulement sur la carte.
     GEOCODER_URL: str = "https://nominatim.openstreetmap.org/search"
 
+    # Home Assistant, par son serveur MQTT. Sans MQTT_HOST, rien n'est envoyé.
+    MQTT_HOST: str | None = None
+    MQTT_PORT: int = 1883
+    MQTT_USERNAME: str | None = None
+    MQTT_PASSWORD: SecretStr | None = None
+    MQTT_TLS: bool = False
+
     # Pour l'heure des automatisations et le découpage par jour.
     TIMEZONE: str = "America/Toronto"
 

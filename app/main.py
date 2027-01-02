@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.services.mqtt_bridge import bridge
 from app.services.sync import run_forever
 from app.services.telematics import get_provider
 from app.services.telematics.base import TelematicsError
@@ -17,7 +18,9 @@ from app.services.telematics.base import TelematicsError
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     task = asyncio.create_task(run_forever(get_provider(), settings.BLUELINK_SYNC_MINUTES))
+    bridge.start(get_provider())
     yield
+    bridge.stop()
     task.cancel()
     with suppress(asyncio.CancelledError):
         await task

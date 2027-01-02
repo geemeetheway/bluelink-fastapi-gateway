@@ -121,7 +121,7 @@ class Operation(Base):
     at = Column(DateTime, nullable=False, index=True)
     kind = Column(String(16), nullable=False)
     name = Column(String(32), nullable=True)
-    # "manual" ou "auto"
+    # "manual", "auto" ou "home" (Home Assistant)
     source = Column(String(8), nullable=False)
     # "success", "failed", "pending" ou "unknown"
     result = Column(String(8), nullable=False)

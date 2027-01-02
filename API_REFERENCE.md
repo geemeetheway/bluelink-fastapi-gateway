@@ -60,6 +60,24 @@ For the arrival time at a saved destination, `message` is meant for the driver a
 
 `GET /widget` returns the last stored status: `name`, `battery_level`, `range_km`, `doors_locked`, `is_charging` and `read_at`. It makes no call to Hyundai, and accepts `API_KEY`, `ASSIST_API_KEY` or `READ_API_KEY`. The last one opens no other route.
 
+## Home Assistant
+
+`GET /home-assistant` returns `configured` (`MQTT_HOST` is set), `connected` and `problem`, in French, when the connection does not work. The setting `home_assistant.allow_unlock` of `PUT /vehicles/{id}/settings` is `false` by default.
+
+The rest goes through MQTT, always with the number of the vehicle. Messages from the gateway are retained.
+
+| Topic | Content |
+|---|---|
+| `homeassistant/device/bluelink_1/config` | The device and its entities, for the automatic discovery of Home Assistant |
+| `bluelink/1/state` | One JSON object with every value; `null` means unknown |
+| `bluelink/1/available` | `offline` when the values can no longer be trusted |
+| `bluelink/status` | `offline` when the gateway stops or disappears |
+| `bluelink/1/command/lock` | Received: `LOCK` or `UNLOCK` |
+| `bluelink/1/command/climate`, `bluelink/1/command/charge` | Received: `ON` or `OFF` |
+| `bluelink/1/command/temperature` | Received: 17 to 27, in steps of 0.5 |
+
+A retained command is ignored. In `state`, `result` and `outcome` say what became of the last command received.
+
 ## Family
 
 `GET /family` opens only with a family key, which opens no other route. It makes no call to Hyundai. It returns `person` and `cars`, the last stored reading of each visible car: `name`, `battery_level`, `range_km`, `charge_limit`, `is_charging`, `is_plugged`, `remaining_charge_minutes`, `doors_locked`, `read_at`, `latitude` and `longitude`. The last two are `null` unless the position is shared with that person.

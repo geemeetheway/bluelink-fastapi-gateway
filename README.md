@@ -63,6 +63,7 @@ Le logiciel est fourni sans aucune garantie. Seul le texte anglais de la [licenc
 - Calendar preheating: the car is warm when it is time to leave for an appointment
 - Automations that act on the car, all off by default: scheduled preheating, charging below a chosen level, and night charging
 - Voice commands in French, from the page or from a home screen shortcut; unlocking always needs a tap
+- Home Assistant: sensors, lock, climate and charging, created automatically through MQTT
 - Android home screen widget, with a key that can only read
 - Read-only access for family, one link per person, removable at any time; the position is hidden unless you share it
 - Phone alerts: plug in the car before a cold night, doors left unlocked, plugged in but not charging, charging stopped early, Hyundai session closed
@@ -85,6 +86,7 @@ Not available through Bluelink Canada in this library: windows, charge port door
 - **Configuration**: `.env` + Pydantic Settings
 - **Schemas**: Pydantic v2
 - **Car connection**: hyundai_kia_connect_api
+- **Home Assistant**: MQTT, with paho-mqtt
 - **Frontend**: React, TypeScript, Vite
 
 ---
@@ -239,6 +241,75 @@ The first keeps your own devices as they were. If your policy already has other 
 To take an access back, press **Retirer l'accès**: it stops working at once, and the others keep theirs. Also revoke the share in Tailscale if the person no longer needs to reach your computer.
 
 The page itself was tried with separate browsers. **Sharing through Tailscale has not been tried yet**, including whether the `https` address opens without a warning for an invited person.
+
+### 9. Home Assistant
+
+The car appears in [Home Assistant](https://www.home-assistant.io) as one device: battery, range, charging time left, 12 V battery, plug, doors, windows, hood, trunk, climate and time of the reading. It can lock, start and stop the climate, and start and stop charging. The gateway calls Home Assistant through MQTT, so nothing has to be opened on this computer, and nothing is created by hand.
+
+1. In Home Assistant, install the **Mosquitto broker** app and the [MQTT integration](https://www.home-assistant.io/integrations/mqtt/).
+2. In the configuration of Mosquitto, under **Logins**, add one for this gateway only, with a long password. Removing it cuts the access without touching anything else.
+3. In `.env`, set `MQTT_HOST` to the IP address of Home Assistant on your network, then `MQTT_USERNAME` and `MQTT_PASSWORD`. A name such as `homeassistant.local` does not work from Docker. If Home Assistant runs on this same computer, use `host.docker.internal`.
+4. Run `docker compose up --build -d`. **Automatisations → Home Assistant** says whether the connection works and, if not, why.
+
+What to expect:
+
+- **A command shows as done only once the car has confirmed it.** The lock shows *locking* until then, and the switches stay where they were. `sensor.voiture_derniere_commande` says what became of the last one, with the reason of a refusal. Without an answer, the value becomes *unknown* until the next reading.
+- **Unlocking is refused** until you turn it on in **Automatisations → Home Assistant**. Anyone, and any automation, in your Home Assistant can then open the car.
+- **Everything becomes unavailable** when this computer is off or asleep (within a minute), when the Hyundai session is closed, and when no reading has worked for two hours, rather than showing old values. With `BLUELINK_SYNC_MINUTES=0`, that last check is off: look at the time of the reading.
+- Home Assistant reads what the gateway already knows. Showing the car adds no request to Hyundai and never wakes it. Commands from Home Assistant are limited to 12 an hour, and the climate does not start during a 12 V pause or a car wash.
+- The temperature is the one of the preheating settings, and so are its duration, defrost and heated wheel.
+- The position of the car is not sent.
+
+The [kia_uvo](https://github.com/Hyundai-Kia-Connect/kia_uvo) integration does a similar job without this gateway, and supports Canada. **Do not use both**: each would sign in to the same account, and the requests and wakes would add up.
+
+Examples, for `automations.yaml`. Replace `notify.notify` with your phone.
+
+```yaml
+- alias: Auto pas branchée le soir
+  triggers:
+    - trigger: time
+      at: "21:00:00"
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.voiture_branchee
+      state: "off"
+    - condition: numeric_state
+      entity_id: sensor.voiture_batterie
+      below: 50
+  actions:
+    - action: notify.notify
+      data:
+        message: "L'auto est à {{ states('sensor.voiture_batterie') }} %, et elle n'est pas branchée."
+
+- alias: Verrouiller l'auto pour la nuit
+  triggers:
+    - trigger: time
+      at: "23:00:00"
+  conditions:
+    - condition: state
+      entity_id: lock.voiture_serrure
+      state: unlocked
+  actions:
+    - action: lock.lock
+      target:
+        entity_id: lock.voiture_serrure
+
+- alias: Commande de l'auto sans succès
+  triggers:
+    - trigger: state
+      entity_id: sensor.voiture_derniere_commande
+      to:
+        - Refusée
+        - Sans réponse
+  actions:
+    - action: notify.notify
+      data:
+        message: >-
+          {{ state_attr('sensor.voiture_derniere_commande', 'commande') }} :
+          {{ state_attr('sensor.voiture_derniere_commande', 'raison') }}
+```
+
+This was tried with Home Assistant 2026.12 and Mosquitto 2.0, with the simulated car. **It has not been tried with a real car yet.**
 
 ### Working on the dashboard
 

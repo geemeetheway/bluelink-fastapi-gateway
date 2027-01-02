@@ -5,7 +5,7 @@ from conftest import ADMIN_HEADERS, API_HEADERS
 from pydantic import SecretStr
 
 from app.core.config import settings
-from app.services import assistant
+from app.services import assistant, vehicles
 from app.services.assistant import Intent, NotUnderstood, understand
 from app.services.telematics.base import CarUnreachable, Command, CommandState
 
@@ -68,7 +68,7 @@ def test_does_nothing_when_unsure(text):
 def car(client, provider, monkeypatch):
     monkeypatch.setattr(settings, "ASSIST_API_KEY", SecretStr(ASSIST["X-API-Key"]))
     monkeypatch.setattr(settings, "READ_API_KEY", SecretStr(READ["X-API-Key"]))
-    monkeypatch.setattr(assistant.time, "sleep", lambda _: None)
+    monkeypatch.setattr(vehicles.time, "sleep", lambda _: None)
     provider._connected = True
     provider.sent = []
     real = provider.send_command

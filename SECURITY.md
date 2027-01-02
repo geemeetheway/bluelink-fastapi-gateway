@@ -42,6 +42,7 @@ Current state:
 - Routes under `/api/v1/admin` require `ADMIN_API_KEY`, which does not command the car.
 - `ASSIST_API_KEY`, meant for phone shortcuts, only opens `/assistant/say`: read, lock and climate, never unlock. Its answers can name your saved destinations.
 - `READ_API_KEY`, meant for the widget, only opens `/widget`: battery, range and doors, without the position.
+- Home Assistant has no key: the gateway signs in to its MQTT server, with the login in `.env`. **Anyone who can write to that server can lock the car, run the climate and control charging**, and unlock it if you turned that on (`home_assistant.allow_unlock`, off by default). Create a login for this gateway alone. Commands kept by the server, older than two minutes or beyond 12 an hour are dropped.
 - A family key only opens `/family`. There is one per person, 256 random bits, created in the administration page and shown once. The database keeps its SHA-256 fingerprint, and the data export leaves that out. It is looked up on every request, so a removed access stops at once. The position is left out of the answer unless it is turned on for that person.
 - The buttons of a parking alert work from a locked phone, without an API key. Each alert carries its own random token, encrypted for the device. It can only extend or cancel that reminder, works once, and stops working as soon as the reminder changes. The database keeps its fingerprint only.
 - If two keys from `.env` are identical, everything answers 503.
@@ -58,10 +59,11 @@ This protects a gateway used at home by one person and the family they invite. *
 
 ## Personal Data
 
-The database keeps the car's positions, which reveal where you live and your habits. It stays on your computer. Three things leave it, only if you turn them on or ask for them:
+The database keeps the car's positions, which reveal where you live and your habits. It stays on your computer. Four things leave it, only if you turn them on or ask for them:
 
 - the position rounded to about 10 km, sent to Open-Meteo for the weather;
 - alerts, encrypted for your device, through its browser's push service (Google for Chrome);
+- the state of the car, without its position or serial number, sent to your own Home Assistant, whose MQTT server keeps the last one;
 - the area shown on the maps of trips and zones, since their images are requested from OpenStreetMap by your browser.
 
 The trip planner computes routes on this server. The departure, destination and stops are sent in the body of the requests, so they stay out of the server's logs, and nothing of a trip is stored, except the time of a departure you ask to preheat. Searching a destination by name sends that text, and nothing else, to Nominatim (OpenStreetMap); set `GEOCODER_URL=off` to choose on the map only. With the weather on, the departure, rounded to about 10 km, goes to Open-Meteo; the destination does not. Showing the trip on the map requests images of that area from OpenStreetMap, and opening it in Google Maps gives Google the destination and the stops: both need a tap. The button that opens the app of a charging network sends it nothing: the address is only copied to your clipboard. Any web page can use the same link of the Android widget, but it only opens one of two apps written in `Apps.java`. The list of chargers is downloaded whole.
@@ -89,6 +91,8 @@ Erase one trip or all of them from **Historique → Trajets**, or set how long p
 For local development:
 
 - HTTP (`http://localhost:8000`) is acceptable.
+
+The connection to the MQTT server is not encrypted by default: on a home network, other devices could read the login and the state of the car. If your server supports TLS with a recognized certificate, set `MQTT_TLS=true` and its port. Never open that server to the Internet.
 
 For any remote deployment:
 

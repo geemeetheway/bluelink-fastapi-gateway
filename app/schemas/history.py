@@ -1,6 +1,6 @@
 # app/schemas/history.py
 from datetime import date, time
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
 from pydantic import (
@@ -35,6 +35,12 @@ class Preheat(BaseModel):
     duration_minutes: int = Field(20, ge=1, le=30)
     defrost: bool = True
     heated_wheel: bool = True
+
+    def climate(self) -> dict[str, Any]:
+        """Options de la commande de climatisation."""
+        return self.model_dump(
+            include={"temperature", "duration_minutes", "defrost", "heated_wheel"}
+        )
 
     @field_validator("days")
     @classmethod
@@ -262,6 +268,12 @@ class TomorrowChoice(BaseModel):
     destination: str = Field(max_length=40)
 
 
+class HomeAssistant(BaseModel):
+    """La connexion est réglée dans .env. Le reste des commandes est toujours permis."""
+
+    allow_unlock: bool = Field(False, description="Accepter de déverrouiller la voiture.")
+
+
 class VehicleConfig(BaseModel):
     """
     Tout ce qui agit ou alerte tout seul est désactivé au départ, sauf les rappels
@@ -293,6 +305,7 @@ class VehicleConfig(BaseModel):
     destinations: list[Destination] = Field([], max_length=20)
     tomorrow: TomorrowChoice | None = None
     planner: Planner = Planner()
+    home_assistant: HomeAssistant = HomeAssistant()
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
     # Voiture à essence qui sert de comparaison

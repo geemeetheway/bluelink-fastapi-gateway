@@ -205,6 +205,7 @@ export interface VehicleConfig {
     /** Départ à préchauffer une fois */
     preheat_for: string | null;
   };
+  home_assistant: { allow_unlock: boolean };
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
   gas_l_per_100_km: number | null;
@@ -230,6 +231,13 @@ export interface ZoneState {
   exit: { names: string[]; at: string } | null;
   /** 0 = aucune lecture automatique */
   sync_minutes: number;
+}
+
+export interface HomeAssistantLink {
+  /** Faux : MQTT_HOST est vide dans .env */
+  configured: boolean;
+  connected: boolean;
+  problem: string | null;
 }
 
 export interface ReadingPace {

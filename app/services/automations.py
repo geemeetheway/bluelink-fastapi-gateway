@@ -92,7 +92,6 @@ WASH_URL = "/#voiture/lave-auto"
 MAX_AGENDA_PREHEATS = 4
 AGENDA_SILENT = timedelta(hours=6)
 CONFIRM_ATTEMPTS = 24
-CONFIRM_DELAY_SECONDS = 5
 
 
 class Automations:
@@ -196,13 +195,9 @@ class Automations:
         """Envoie la commande, puis attend la confirmation de la voiture."""
         external_id = vehicles.external_id_of(self.vehicle)
         action_id = self.provider.send_command(external_id, command, options)
-        state = CommandState.PENDING
-        for _ in range(CONFIRM_ATTEMPTS):
-            state = self.provider.command_state(external_id, action_id)
-            if state is not CommandState.PENDING:
-                break
-            self.sleep(CONFIRM_DELAY_SECONDS)
-        return state
+        return vehicles.wait_for_command(
+            self.provider, external_id, action_id, CONFIRM_ATTEMPTS, self.sleep
+        )
 
     def _run(self, label: str, command: Command, options: dict[str, Any], reason: str) -> bool:
         """Vrai si la voiture a confirmé."""
@@ -379,8 +374,7 @@ class Automations:
             )
 
     def _climate_options(self, **changes: Any) -> dict[str, Any]:
-        chosen = {"temperature", "duration_minutes", "defrost", "heated_wheel"}
-        return {**self.config.preheat.model_dump(include=chosen), **changes}
+        return {**self.config.preheat.climate(), **changes}
 
     # ------------------------------------------------------------------
     # Mode tempête

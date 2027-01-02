@@ -68,6 +68,7 @@ function Entries({ entries, withDay }: { entries: JournalEntry[]; withDay?: bool
             <span className="muted">
               {entry.duration_ms != null && `${oneDecimal.format(entry.duration_ms / 1000)} s`}
               {entry.source === "manual" && <small>à la main</small>}
+              {entry.source === "home" && <small>Home Assistant</small>}
             </span>
           </li>
         );

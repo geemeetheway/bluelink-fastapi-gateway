@@ -20,7 +20,7 @@ class JournalEntry(BaseModel):
     # Nom de la commande ou de l'étape de connexion
     name: str | None = None
     message: str | None = None
-    source: Literal["manual", "auto"] | None = None
+    source: Literal["manual", "auto", "home"] | None = None
     result: Result | None = None
     duration_ms: int | None = None
 

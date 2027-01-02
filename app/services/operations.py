@@ -39,9 +39,9 @@ _source: ContextVar[str] = ContextVar("source", default="manual")
 
 
 @contextmanager
-def automatic() -> Iterator[None]:
-    """Ce qui se passe dans ce bloc n'a pas été demandé par une personne."""
-    token = _source.set("auto")
+def sent_by(source: str) -> Iterator[None]:
+    """« auto » : l'application elle-même. « home » : Home Assistant."""
+    token = _source.set(source)
     try:
         yield
     finally:

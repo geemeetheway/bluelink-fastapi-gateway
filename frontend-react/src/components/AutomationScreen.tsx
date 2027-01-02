@@ -18,6 +18,7 @@ import { usePush } from "../hooks/usePush";
 import type { Settings } from "../hooks/useSettings";
 import type { JournalEvent, VehicleConfig, VehicleStatus } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
+import { HomeAssistantPanel } from "./HomeAssistantPanel";
 import { NightChargeSettings } from "./NightChargeSettings";
 import { PacePanel } from "./PacePanel";
 import { PlugReminderSettings } from "./PlugReminderSettings";
@@ -113,6 +114,7 @@ export function AutomationScreen({ vehicleId, status, settings }: Props) {
         </Panel>
 
         <PacePanel vehicleId={vehicleId} config={config} settings={settings} />
+        <HomeAssistantPanel config={config} update={update} />
         <DataPanel vehicleId={vehicleId} config={config} settings={settings} />
       </div>
       <Journal vehicleId={vehicleId} />

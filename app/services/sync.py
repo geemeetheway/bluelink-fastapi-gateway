@@ -14,7 +14,7 @@ from app.db.session import SessionLocal
 from app.services import history, pace, retention, trips, vehicle_settings
 from app.services import vehicles as vehicle_service
 from app.services.automations import Automations
-from app.services.operations import automatic, utcnow
+from app.services.operations import sent_by, utcnow
 from app.services.telematics.base import TelematicsError, TelematicsProvider
 from app.services.wording import clock_text
 
@@ -127,7 +127,7 @@ def sync_once(
     if not provider.connection().connected:
         return errors
     now = now or datetime.now(UTC)
-    with automatic(), session_factory() as db:
+    with sent_by("auto"), session_factory() as db:
         try:
             vehicle_service.complete_vehicles(db, provider)
         except TelematicsError as exc:
@@ -155,7 +155,7 @@ def run_timed_rules(
     provider: TelematicsProvider, session_factory=SessionLocal, now=None
 ) -> None:
     now = now or datetime.now(UTC)
-    with automatic(), session_factory() as db:
+    with sent_by("auto"), session_factory() as db:
         for vehicle in vehicle_service.list_vehicles(db):
             if vehicle.external_id:
                 Automations(db, vehicle, provider, now).every_minute()

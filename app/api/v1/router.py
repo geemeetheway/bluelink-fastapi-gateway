@@ -8,6 +8,7 @@ from app.api.v1 import (
     routes_family,
     routes_health,
     routes_history,
+    routes_home_assistant,
     routes_maintenance,
     routes_parking,
     routes_planner,
@@ -30,6 +31,7 @@ protected = APIRouter(dependencies=[Depends(require_api_key)])
 protected.include_router(routes_vehicles.router, tags=["vehicles"])
 protected.include_router(routes_bluelink.router, tags=["bluelink"])
 protected.include_router(routes_history.router, tags=["history"])
+protected.include_router(routes_home_assistant.router, tags=["home-assistant"])
 protected.include_router(routes_recalls.router, tags=["recalls"])
 protected.include_router(routes_maintenance.router, tags=["maintenance"])
 protected.include_router(routes_parking.router, tags=["parking"])

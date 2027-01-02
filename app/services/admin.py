@@ -48,6 +48,7 @@ from app.schemas.admin import (
     JournalPage,
 )
 from app.services import history, receipts, vehicle_settings
+from app.services.mqtt_bridge import bridge
 from app.services.operations import utcnow
 from app.services.sync import LoopState
 from app.services.telematics.base import TelematicsProvider
@@ -91,6 +92,8 @@ def health(db: Session, provider: TelematicsProvider, loop: LoopState) -> Health
         late = timedelta(minutes=2 * loop.sync_minutes + 5)
         if now - max(last_success or loop.started_at, loop.started_at) > late:
             minor.append("Les lectures automatiques échouent. Regarde les erreurs ci-dessous.")
+    if bridge.configured and not bridge.connected:
+        minor.append(f"Home Assistant : {bridge.problem}")
     if not db.scalar(select(func.count()).select_from(Vehicle)):
         minor.append("Aucun véhicule. Importe-le depuis l'écran Voiture.")
 

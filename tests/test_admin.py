@@ -12,7 +12,7 @@ from app.db.models.history import DailyDriving, Event, Operation, PushSubscripti
 from app.db.models.vehicle_status import VehicleStatus
 from app.main import app
 from app.services import admin, notifications, retention
-from app.services.operations import RecordingProvider, automatic, utcnow
+from app.services.operations import RecordingProvider, sent_by, utcnow
 from app.services.sync import LoopState, loop_state
 from app.services.telematics import get_provider
 from app.services.telematics.base import CarUnreachable, Command, CommandState
@@ -96,7 +96,7 @@ def test_failures_say_why(client, car, provider, session_factory, monkeypatch):
 def test_automatic_reads_are_marked(provider, session_factory):
     recorder = RecordingProvider(provider, session_factory)
     provider._connected = True
-    with automatic():
+    with sent_by("auto"):
         recorder.fetch_status("demo")
     recorder.fetch_status("demo")
     assert [o.source for o in operations(session_factory)] == ["auto", "manual"]

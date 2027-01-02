@@ -7,6 +7,7 @@ import type {
   ChargeHistory,
   ConsumptionHistory,
   EcoHistory,
+  HomeAssistantLink,
   JournalEvent,
   EntryWrite,
   MaintenanceItemWrite,
@@ -149,6 +150,9 @@ export const getTripEstimate = async (id: number, distanceKm: number) =>
 
 export const getStormPlan = async (id: number) =>
   (await client.get<StormPlan | null>(`${vehicle(id)}/storm`)).data;
+
+export const getHomeAssistant = async () =>
+  (await client.get<HomeAssistantLink>("/home-assistant")).data;
 
 export const getReadingPace = async (id: number) =>
   (await client.get<ReadingPace>(`${vehicle(id)}/pace`)).data;

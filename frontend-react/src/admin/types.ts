@@ -17,7 +17,7 @@ export interface JournalEntry {
   vehicle_id: number | null;
   name: string | null;
   message: string | null;
-  source: "manual" | "auto" | null;
+  source: "manual" | "auto" | "home" | null;
   result: "success" | "failed" | "pending" | "unknown" | null;
   duration_ms: number | null;
 }

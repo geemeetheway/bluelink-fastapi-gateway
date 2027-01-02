@@ -183,6 +183,9 @@ The Canadian client of `hyundai_kia_connect_api` asks for the position only when
 ### Calendar
 `app/services/agenda.py` keeps the next appointments in memory only, in one reader shared by the background task and the page. `recurring-ical-events` expands the repetitions, with their exceptions and time zones. The plan is computed again each minute from that reading, so there is nothing to keep in step when an appointment moves. The state of the vehicle only remembers the times already handled, for a day, and `preheat_until`, set by every automatic preheating, which keeps two rules from serving the same departure.
 
+### Home Assistant
+`app/services/home_assistant.py` describes the entities and computes their values; `mqtt_bridge.py` holds the connection. The values are computed from the database, not from the events: the last reading, corrected by the commands confirmed since, wherever they came from. A command still waiting shows as such for two minutes, then as unknown. Every ten seconds, and at once after a command, one thread compares what Home Assistant should know with what was already sent, and sends only the difference. That same thread runs the commands one by one, so two requests from Home Assistant never reach the car together. The MQTT session is new at each connection: a command sent while the gateway was away is lost rather than carried out later. The last will of the connection makes everything unavailable if this computer disappears.
+
 ### FamilyAccess
 A person who can see the car and nothing else. `routes_family.py` has its own key check and does not receive the Hyundai provider, so this page cannot reach the car even by mistake. `tests/test_family.py` tries a family key on every route of the API: a new route is covered without changing the test.
 

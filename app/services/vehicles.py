@@ -1,6 +1,8 @@
 # app/services/vehicles.py
 from __future__ import annotations
 
+import time
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import UTC, datetime
 
@@ -12,7 +14,14 @@ from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.vehicle import VehicleCreate
 from app.services import history, trips
-from app.services.telematics.base import InvalidRequest, RemoteVehicle, TelematicsProvider
+from app.services.telematics.base import (
+    CommandState,
+    InvalidRequest,
+    RemoteVehicle,
+    TelematicsProvider,
+)
+
+CONFIRM_DELAY_SECONDS = 5
 
 
 class DuplicateVehicle(Exception):
@@ -104,6 +113,24 @@ def external_id_of(vehicle: Vehicle) -> str:
     if not vehicle.external_id:
         raise InvalidRequest("Ce véhicule n'est pas lié à un compte Hyundai.")
     return vehicle.external_id
+
+
+def wait_for_command(
+    provider: TelematicsProvider,
+    external_id: str,
+    action_id: str,
+    attempts: int,
+    sleep: Callable[[float], None] | None = None,
+) -> CommandState:
+    """La réponse de la voiture, ou PENDING si elle tarde trop."""
+    state = CommandState.PENDING
+    for attempt in range(attempts):
+        if attempt:
+            (sleep or time.sleep)(CONFIRM_DELAY_SECONDS)
+        state = provider.command_state(external_id, action_id)
+        if state is not CommandState.PENDING:
+            break
+    return state
 
 
 def refresh_status(
