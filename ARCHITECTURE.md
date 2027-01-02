@@ -147,6 +147,9 @@ Stores time‑series status snapshots:
 ### Eco-driving score
 Nothing is stored: `app/services/eco.py` computes it from `DailyDriving`, which keeps the split given by Hyundai. Similar days are picked in equal numbers on each side of the temperature, otherwise the coldest days would only be compared with milder ones and look bad. Days less than a week apart are never compared, because cold comes in waves and a bad week would hide itself. Medians keep one odd day from moving the others.
 
+### Loss while parked
+Computed from the readings by `app/services/standby.py`, never stored. A stay is a run of readings with the same odometer; only the intervals where the car rests at both ends count. Each interruption adds one point of rounding to the margin. Stays already unusual for any car are left out of the reference, so a lasting problem does not become normal. Parked days get a temperature through a `DailyDriving` row with no distance, which averages ignore.
+
 ### PublicCharge and ChargeReceipt
 Charging sessions are computed from the readings and never stored, so a payment cannot point to one. `app/services/public_charges.py` attaches each payment to the closest session in time, never one at home, and turns the others into sessions of their own. Every total then counts them without a special case.
 

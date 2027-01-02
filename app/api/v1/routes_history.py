@@ -23,6 +23,7 @@ from app.schemas.history import (
     PaceRead,
     PushEndpoint,
     PushSubscriptionCreate,
+    StandbyHistory,
     StormPlan,
     TripEstimate,
     TripRead,
@@ -40,6 +41,7 @@ from app.services import (
     history,
     notifications,
     reports,
+    standby,
     storm,
     trip_estimate,
     trips,
@@ -90,6 +92,16 @@ def eco_score(vehicle: ExistingVehicle, db: Db):
 def battery(vehicle: ExistingVehicle, db: Db, days: Days = 730):
     config = vehicle_settings.get_config(db, vehicle.id)
     return battery_health.battery_health(db, vehicle.id, config, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/standby",
+    response_model=StandbyHistory,
+    summary="Ce que la batterie perd à l'arrêt",
+)
+def standby_loss(vehicle: ExistingVehicle, db: Db):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return standby.standby_history(db, vehicle.id, config.battery_kwh, datetime.now(UTC))
 
 
 @router.get(

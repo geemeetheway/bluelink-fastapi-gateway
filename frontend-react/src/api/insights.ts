@@ -18,6 +18,7 @@ import type {
   ReadingPace,
   Recall,
   RecallOverview,
+  StandbyHistory,
   StormPlan,
   TireSetWrite,
   Trip,
@@ -40,6 +41,9 @@ export const getConsumption = async (id: number, days: number) =>
       params: { days },
     })
   ).data;
+
+export const getStandby = async (id: number) =>
+  (await client.get<StandbyHistory>(`${vehicle(id)}/history/standby`)).data;
 
 export const getEco = async (id: number) =>
   (await client.get<EcoHistory>(`${vehicle(id)}/history/eco`)).data;

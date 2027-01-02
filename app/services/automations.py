@@ -39,6 +39,7 @@ from app.services import (
     parking,
     recalls,
     reports,
+    standby,
     storm,
     vehicle_settings,
     vehicles,
@@ -80,6 +81,8 @@ SCHEDULE_RETRY = timedelta(hours=1)
 REFUSED_RETRY = timedelta(hours=24)
 # Une sortie de zone que personne n'a reçue est renvoyée jusque-là.
 ZONE_RETRY = timedelta(hours=2)
+# À partir de là, nos propres réveils sont une cause possible.
+MANY_WAKES_PER_DAY = 3
 PARKING_URL = "/#voiture/stationnement"
 WASH_URL = "/#voiture/lave-auto"
 # Un agenda mal choisi ne doit pas faire chauffer l'auto toute la journée.
@@ -135,6 +138,7 @@ class Automations:
         self._low_battery(latest)
         self._charge_stopped(latest)
         self._off_peak(latest)
+        self._standby()
 
     # ------------------------------------------------------------------
     # Outils
@@ -162,6 +166,7 @@ class Automations:
             or c.plug_reminder.enabled
             or c.alert_unlocked.enabled
             or c.alert_charge_stopped
+            or c.alert_standby
             or c.alert_not_charging.enabled
             or c.watch_12v.enabled
             or c.zones.enabled
@@ -1079,6 +1084,40 @@ class Automations:
         return " ".join(parts)
 
     # ------------------------------------------------------------------
+    # Décharge à l'arrêt
+    # ------------------------------------------------------------------
+    def _standby(self) -> None:
+        """Une seule alerte par stationnement, reconnu par son odomètre."""
+        if not self.config.alert_standby:
+            return
+        stays = standby.load(self.db, self.vehicle.id, self.now)
+        if not stays:
+            return
+        stay = stays[-1]
+        latest = self._latest()
+        if (
+            latest.odometer_km != stay.odometer_km
+            or self.state.get("standby_told") == stay.odometer_km
+        ):
+            return
+        normal = standby.normal_rate(stays, stay.temperature_c, but=stay)
+        if not standby.is_unusual(stay, standby.ASSUMED if normal is None else normal):
+            return
+        self._remember(standby_told=stay.odometer_km)
+        hours = round(stay.rest / timedelta(hours=1))
+        length = f"{hours} heures" if hours < 48 else f"{round(hours / 24)} jours"
+        parts = [f"La batterie a perdu {stay.loss} % en {length} sans rouler."]
+        if normal is not None and normal < 0.1:
+            parts.append("D'habitude, elle ne perd presque rien.")
+        elif normal is not None:
+            parts.append(f"D'habitude, c'est environ {_decimal(normal)} % par jour.")
+        parts.append("Vérifie ce qui est resté branché ou allumé dans l'auto.")
+        wakes = standby.count_wakes(self.db, self.vehicle.id, stay)
+        if wakes >= MANY_WAKES_PER_DAY * max(1, stay.days):
+            parts.append(f"L'application l'a aussi réveillée {wakes} fois.")
+        self._log("alert", " ".join(parts), url="/#historique/batterie")
+
+    # ------------------------------------------------------------------
     # Batterie 12 V
     # ------------------------------------------------------------------
     def _watch_12v(self, latest: VehicleStatus) -> VehicleStatus:
@@ -1204,6 +1243,10 @@ def _reading_time(reading: VehicleStatus, local: datetime) -> str:
         return f"de {clock_text(at.time())}"
     day = "1er" if at.day == 1 else at.day
     return f"du {day} {reports.MONTHS[at.month - 1]} à {clock_text(at.time())}"
+
+
+def _decimal(value: float) -> str:
+    return f"{value:.1f}".replace(".", ",")
 
 
 def _celsius(value: float) -> str:

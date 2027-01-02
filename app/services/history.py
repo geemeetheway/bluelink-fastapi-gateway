@@ -9,7 +9,7 @@ from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, defer
 
 from app.core.config import settings
@@ -259,23 +259,42 @@ def save_daily(db: Session, vehicle_id: int, stats: tuple[DailyStats, ...]) -> N
 def fill_temperatures(
     db: Session, vehicle_id: int, latitude: float, longitude: float, today: date
 ) -> None:
-    """Complète les journées terminées qui n'ont pas encore de température."""
-    missing = list(
-        db.scalars(
+    """
+    Complète les journées terminées qui n'ont pas encore de température. Celles sans
+    conduite aussi : le froid explique une partie de ce que la batterie perd à l'arrêt.
+    """
+    oldest = today - timedelta(days=weather.MAX_PAST_DAYS)
+    rows = {
+        row.day: row
+        for row in db.scalars(
             select(DailyDriving).where(
                 DailyDriving.vehicle_id == vehicle_id,
-                DailyDriving.temperature_c.is_(None),
                 DailyDriving.day < today,
-                DailyDriving.day >= today - timedelta(days=weather.MAX_PAST_DAYS),
+                DailyDriving.day >= oldest,
             )
         )
+    }
+    first_reading = db.scalar(
+        select(func.min(VehicleStatus.timestamp)).where(VehicleStatus.vehicle_id == vehicle_id)
     )
+    first = min(rows, default=today)
+    if first_reading is not None:
+        local = first_reading.replace(tzinfo=UTC).astimezone(local_zone()).date()
+        first = min(first, max(local, oldest))
+    days = [first + timedelta(days=i) for i in range((today - first).days)]
+    missing = [day for day in days if day not in rows or rows[day].temperature_c is None]
     if not missing:
         return
-    oldest = min(row.day for row in missing)
-    means = weather.daily_means(latitude, longitude, (today - oldest).days)
-    for row in missing:
-        row.temperature_c = means.get(row.day)
+    means = weather.daily_means(latitude, longitude, (today - missing[0]).days)
+    for day in missing:
+        if day not in means:
+            continue
+        row = rows.get(day)
+        if row is None:
+            # Si Hyundai donne cette journée plus tard, elle sera complétée.
+            row = DailyDriving(vehicle_id=vehicle_id, day=day, distance_km=0, energy_kwh=0)
+            db.add(row)
+        row.temperature_c = means[day]
     db.commit()
 
 

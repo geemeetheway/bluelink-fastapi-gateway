@@ -1685,7 +1685,7 @@ label.button:focus-within {
   min-height: var(--target);
 }
 
-th > small {
+:is(th, td) > small {
   display: block;
   font-size: 0.9375rem;
   color: var(--muted);

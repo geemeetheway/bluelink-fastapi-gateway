@@ -243,6 +243,14 @@ function AlertsPanel(props: { config: VehicleConfig; update: Settings["update"] 
         <a href="#historique/entretien">tu n'as rien ajouté</a>.
       </Switch>
       <Switch
+        label="Batterie qui se vide à l'arrêt"
+        checked={config.alert_standby}
+        onChange={(alert_standby) => update({ alert_standby })}
+      >
+        Une fois par stationnement, si la perte dépasse{" "}
+        <a href="#historique/batterie">celle de ta voiture d'habitude</a>.
+      </Switch>
+      <Switch
         label="Batterie 12 V basse"
         checked={config.watch_12v.enabled}
         onChange={(enabled) => update({ watch_12v: { ...config.watch_12v, enabled } })}

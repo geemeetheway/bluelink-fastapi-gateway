@@ -9,6 +9,7 @@ import { EcoSection } from "./history/EcoSection";
 import { MaintenanceSection } from "./history/MaintenanceSection";
 import { RecallsSection } from "./history/RecallsSection";
 import { ReportSection } from "./history/ReportSection";
+import { StandbySection } from "./history/StandbySection";
 import { TripsSection } from "./history/TripsSection";
 
 interface Props {
@@ -98,7 +99,12 @@ export function HistoryScreen({ vehicle, settings, section }: Props) {
       {current.id === "ecoconduite" && (
         <EcoSection vehicleId={vehicleId} settings={settings} />
       )}
-      {current.id === "batterie" && <BatterySection vehicleId={vehicleId} />}
+      {current.id === "batterie" && (
+        <>
+          <BatterySection vehicleId={vehicleId} />
+          <StandbySection vehicleId={vehicleId} alert={config?.alert_standby === true} />
+        </>
+      )}
       {current.id === "batterie-12v" && config && (
         <Battery12VSection vehicleId={vehicleId} rule={config.watch_12v} />
       )}

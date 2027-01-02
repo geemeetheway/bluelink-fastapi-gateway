@@ -149,6 +149,8 @@ export interface VehicleConfig {
   /** below_c null = tous les soirs, sans météo */
   plug_reminder: { enabled: boolean; at: string; threshold: number; below_c: number | null };
   alert_charge_stopped: boolean;
+  /** Batterie qui se vide à l'arrêt */
+  alert_standby: boolean;
   alert_not_charging: { enabled: boolean; minutes: number };
   /** Batterie 12 V, seuil en % */
   watch_12v: { enabled: boolean; threshold: number };
@@ -390,6 +392,31 @@ export interface Trip {
   /** null = position inconnue ou effacée */
   arrival: Point | null;
   at_home: boolean | null;
+}
+
+/** Un stationnement : seul le temps débranché, sans climatisation, compte */
+export interface StandbyPeriod {
+  started_at: string;
+  ended_at: string;
+  rest_hours: number;
+  loss_percent: number;
+  loss_kwh: number;
+  /** null = moins de 24 heures, trop imprécis */
+  percent_per_day: number | null;
+  temperature_c: number | null;
+  /** Demandés par l'application */
+  wakes: number;
+  climate: boolean;
+  unusual: boolean;
+}
+
+export interface StandbyHistory {
+  /** Habituel; null = trop peu de données */
+  percent_per_day: number | null;
+  kwh_per_day: number | null;
+  needed_days: number;
+  bands: { label: string; percent_per_day: number }[];
+  periods: StandbyPeriod[];
 }
 
 export interface Battery12V {

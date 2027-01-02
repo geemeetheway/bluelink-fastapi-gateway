@@ -256,6 +256,7 @@ class VehicleConfig(BaseModel):
     plug_reminder: PlugReminder = PlugReminder()
     alert_unlocked: UnlockedAlert = UnlockedAlert()
     alert_charge_stopped: bool = False
+    alert_standby: bool = Field(False, description="Batterie qui se vide à l'arrêt.")
     alert_not_charging: NotChargingAlert = NotChargingAlert()
     watch_12v: Watch12V = Watch12V()
     recalls: RecallWatch = RecallWatch()
@@ -437,6 +438,37 @@ class BatteryMonth(BaseModel):
 class BatteryHealth(BaseModel):
     reference_kwh: float
     months: list[BatteryMonth]
+
+
+class StandbyBand(BaseModel):
+    label: str
+    percent_per_day: float
+
+
+class StandbyPeriod(BaseModel):
+    """Un stationnement. Le temps branché, en recharge ou climatisé ne compte pas."""
+
+    started_at: UtcDatetime
+    ended_at: UtcDatetime
+    rest_hours: float = Field(description="Temps qui compte dans la perte.")
+    from_level: int
+    to_level: int
+    loss_percent: int
+    loss_kwh: float
+    percent_per_day: float | None = Field(description="Nul sous 24 heures de repos.")
+    temperature_c: float | None
+    wakes: int = Field(description="Réveils demandés par l'application.")
+    climate: bool = Field(description="Climatisée à distance. Ce moment est exclu.")
+    unusual: bool
+
+
+class StandbyHistory(BaseModel):
+    percent_per_day: float | None = Field(description="Habituel. Nul : trop peu de données.")
+    kwh_per_day: float | None
+    parked_days: float
+    needed_days: int
+    bands: list[StandbyBand]
+    periods: list[StandbyPeriod] = Field(description="Les derniers de 8 heures ou plus.")
 
 
 class Battery12VDay(BaseModel):

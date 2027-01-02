@@ -64,6 +64,15 @@ def seed(db: Session, vehicle: Vehicle) -> None:
                     temperature_c=round(outside, 1),
                 )
             )
+        # Le matin, au même endroit que la veille, avec parfois 1 % de moins
+        morning = _reading(
+            vehicle,
+            datetime.combine(day, time(11, 20)),
+            round(level) - (habits.random() < 0.3),
+            odometer,
+            HOME,
+        )
+        db.add(morning)
         used = energy / REAL_KWH * 100
         public = level - used < 50 and rng.random() < 0.25
         if distance:
