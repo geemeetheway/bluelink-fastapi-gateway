@@ -292,6 +292,56 @@ export interface ConsumptionHistory {
   bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
 }
 
+export type EcoCause = "temperature" | "distance" | "heating" | "driving";
+
+/** Écart avec la consommation habituelle, en kWh aux 100 km */
+type EcoEffects = Record<EcoCause, number>;
+
+export interface EcoDay {
+  day: string;
+  distance_km: number;
+  per_100_km: number;
+  temperature_c: number | null;
+  /** 100 = comme d'habitude; null = rien de semblable à comparer */
+  score: number | null;
+  effects: EcoEffects | null;
+  main: EcoCause | null;
+}
+
+export interface EcoPeriod {
+  start: string;
+  days: number;
+  scored_days: number;
+  /** null = trop peu de journées */
+  score: number | null;
+  per_100_km: number | null;
+  temperature_c: number | null;
+  effects: EcoEffects | null;
+  main: EcoCause | null;
+  advice: EcoCause | null;
+}
+
+export interface EnergySplit {
+  days: number;
+  drivetrain_kwh: number;
+  climate_kwh: number;
+  accessories_kwh: number;
+  battery_care_kwh: number;
+  /** Récupérée au freinage */
+  regen_kwh: number | null;
+}
+
+export interface EcoHistory {
+  usual_per_100_km: number | null;
+  days_with_temperature: number;
+  /** 30 derniers jours */
+  recent: EcoPeriod;
+  weeks: EcoPeriod[];
+  months: EcoPeriod[];
+  days: EcoDay[];
+  split: EnergySplit | null;
+}
+
 export interface MonthlyReport extends ChargeTotals {
   /** AAAA-MM */
   month: string;

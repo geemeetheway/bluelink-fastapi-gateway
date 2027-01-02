@@ -36,7 +36,12 @@ class DailyDriving(Base):
     day = Column(Date, nullable=False)
     distance_km = Column(Float, nullable=False)
     energy_kwh = Column(Float, nullable=False)
+    # Répartition, selon Hyundai. L'énergie récupérée au freinage est à part.
+    drivetrain_kwh = Column(Float, nullable=True)
     climate_kwh = Column(Float, nullable=True)
+    accessories_kwh = Column(Float, nullable=True)
+    battery_care_kwh = Column(Float, nullable=True)
+    regen_kwh = Column(Float, nullable=True)
     # Moyenne du jour, ajoutée si la météo est activée
     temperature_c = Column(Float, nullable=True)
 

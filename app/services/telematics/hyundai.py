@@ -379,6 +379,10 @@ def _int(value: Any) -> int | None:
     return None if value is None else int(value)
 
 
+def _kwh(watt_hours: float | None) -> float | None:
+    return None if watt_hours is None else watt_hours / 1000
+
+
 def _daily(car: Any) -> tuple[DailyStats, ...]:
     """Journées avec un trajet. Hyundai donne l'énergie en wattheures."""
     return tuple(
@@ -386,9 +390,11 @@ def _daily(car: Any) -> tuple[DailyStats, ...]:
             day=stat.date.date(),
             distance_km=_km(stat.distance, stat.distance_unit),
             energy_kwh=stat.total_consumed / 1000,
-            climate_kwh=(
-                None if stat.climate_consumption is None else stat.climate_consumption / 1000
-            ),
+            drivetrain_kwh=_kwh(stat.engine_consumption),
+            climate_kwh=_kwh(stat.climate_consumption),
+            accessories_kwh=_kwh(stat.onboard_electronics_consumption),
+            battery_care_kwh=_kwh(stat.battery_care_consumption),
+            regen_kwh=_kwh(stat.regenerated_energy),
         )
         for stat in car.daily_stats or ()
         if stat.date and stat.distance and stat.total_consumed

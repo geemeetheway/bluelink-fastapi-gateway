@@ -86,7 +86,11 @@ class DailyStats:
     day: date
     distance_km: float
     energy_kwh: float
+    drivetrain_kwh: float | None = None
     climate_kwh: float | None = None
+    accessories_kwh: float | None = None
+    battery_care_kwh: float | None = None
+    regen_kwh: float | None = None
 
 
 # Ce qui peut rester ouvert, du nom que lui donnent nos relevés

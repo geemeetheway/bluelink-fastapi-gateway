@@ -5,6 +5,7 @@ import { Battery12VSection } from "./history/Battery12VSection";
 import { BatterySection } from "./history/BatterySection";
 import { ChargesSection } from "./history/ChargesSection";
 import { ConsumptionSection } from "./history/ConsumptionSection";
+import { EcoSection } from "./history/EcoSection";
 import { MaintenanceSection } from "./history/MaintenanceSection";
 import { RecallsSection } from "./history/RecallsSection";
 import { ReportSection } from "./history/ReportSection";
@@ -20,6 +21,7 @@ const SECTIONS = [
   { id: "recharge", label: "Recharge", periods: true },
   { id: "trajets", label: "Trajets", periods: true },
   { id: "consommation", label: "Consommation", periods: true },
+  { id: "ecoconduite", label: "Écoconduite", periods: false },
   { id: "batterie", label: "Batterie", periods: false },
   { id: "batterie-12v", label: "Batterie 12 V", periods: false },
   { id: "entretien", label: "Entretien", periods: false },
@@ -92,6 +94,9 @@ export function HistoryScreen({ vehicle, settings, section }: Props) {
           days={days}
           weatherEnabled={config?.weather_enabled === true}
         />
+      )}
+      {current.id === "ecoconduite" && (
+        <EcoSection vehicleId={vehicleId} settings={settings} />
       )}
       {current.id === "batterie" && <BatterySection vehicleId={vehicleId} />}
       {current.id === "batterie-12v" && config && (

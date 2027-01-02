@@ -68,6 +68,7 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 |---|---|
 | `GET /vehicles/{id}/history/charges?days=90` | Estimated charging sessions and monthly totals |
 | `GET /vehicles/{id}/history/consumption?days=90` | Consumption per day and by temperature |
+| `GET /vehicles/{id}/history/eco` | Eco-driving score for the last 30 days, per week, per month and per day, with the four causes in kWh per 100 km, and where the energy goes |
 | `GET /vehicles/{id}/history/battery?days=730` | Estimated battery capacity per month |
 | `GET /vehicles/{id}/history/battery-12v?days=90` | 12 V battery: `ok`, `falling`, `check`, `low` or `unknown`, usual level, pause, and lowest level per day |
 | `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
@@ -95,6 +96,8 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `POST /push/subscriptions` | Subscribe this device to alerts |
 | `POST /push/subscriptions/remove` | Unsubscribe a device |
 | `POST /push/test` | Send a test alert |
+
+In `history/eco`, `score` is 100 for the usual consumption and `null` without enough similar days. `effects` holds `temperature`, `distance`, `heating` and `driving`; they add up to the difference from `usual_per_100_km`, and only the last two change the score. `main` is the cause that cost the most and `advice` the one worth acting on, or `null` under 0.5 kWh per 100 km.
 
 ## Public charging
 

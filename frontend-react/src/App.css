@@ -1591,6 +1591,52 @@ label.button:focus-within {
   padding-left: 1.25rem;
 }
 
+/* --- Écoconduite ------------------------------------------------------- */
+.effects th[scope="colgroup"] {
+  padding-bottom: 0.25rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+  border-top: 0;
+}
+
+.effects td {
+  font-weight: 600;
+}
+
+.advice-card {
+  display: flex;
+  gap: 0.875rem;
+  padding: 1.125rem;
+  background: var(--surface);
+  border-radius: var(--radius);
+}
+
+.advice-card > .lucide {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--accent);
+}
+
+.advice-card h3 {
+  margin: 0 0 0.25rem;
+}
+
+.advice-card p {
+  max-width: 60ch;
+}
+
+.advice-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+}
+
+th > small {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
 /* --- Entretien et pneus ----------------------------------------------- */
 .tasks {
   display: grid;

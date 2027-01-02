@@ -144,6 +144,9 @@ Stores time‑series status snapshots:
 - `openings`: what is open, by name; a missing name was not reported  
 - raw Hyundai answer, for diagnosis  
 
+### Eco-driving score
+Nothing is stored: `app/services/eco.py` computes it from `DailyDriving`, which keeps the split given by Hyundai. Similar days are picked in equal numbers on each side of the temperature, otherwise the coldest days would only be compared with milder ones and look bad. Days less than a week apart are never compared, because cold comes in waves and a bad week would hide itself. Medians keep one odd day from moving the others.
+
 ### PublicCharge and ChargeReceipt
 Charging sessions are computed from the readings and never stored, so a payment cannot point to one. `app/services/public_charges.py` attaches each payment to the closest session in time, never one at home, and turns the others into sessions of their own. Every total then counts them without a special case.
 

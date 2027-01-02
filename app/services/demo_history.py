@@ -36,7 +36,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
     known = select(DailyDriving.id).where(DailyDriving.vehicle_id == vehicle.id).limit(1)
     if db.scalars(known).first() is not None:
         return
-    rng = random.Random(5)
+    rng, habits = random.Random(5), random.Random(11)
     today = (datetime.now(UTC) - NIGHT).date()
     distances = [rng.choice((0, 14, 32, 48, 48, 55, 75, 110)) for _ in range(DAYS)]
     level, odometer = 80.0, FINAL_ODOMETER - sum(distances)
@@ -46,13 +46,21 @@ def seed(db: Session, vehicle: Vehicle) -> None:
         per_100_km = 16.5 + max(0, 18 - outside) * 0.32 + rng.uniform(-1, 1)
         energy = distance * per_100_km / 100
         if distance:
+            heating = energy * max(0.03, (12 - outside) / 120) * habits.uniform(0.7, 1.4)
+            accessories = 0.3 + distance * 0.004
+            care = max(0, -5 - outside) * 0.04
+            drivetrain = energy - heating - accessories - care
             db.add(
                 DailyDriving(
                     vehicle_id=vehicle.id,
                     day=day,
                     distance_km=distance,
                     energy_kwh=round(energy, 2),
-                    climate_kwh=round(energy * max(0.03, (12 - outside) / 120), 2),
+                    drivetrain_kwh=round(drivetrain, 2),
+                    climate_kwh=round(heating, 2),
+                    accessories_kwh=round(accessories, 2),
+                    battery_care_kwh=round(care, 2),
+                    regen_kwh=round(drivetrain * 0.25, 2),
                     temperature_c=round(outside, 1),
                 )
             )

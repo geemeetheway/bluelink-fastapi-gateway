@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -250,9 +251,8 @@ def save_daily(db: Session, vehicle_id: int, stats: tuple[DailyStats, ...]) -> N
             row = DailyDriving(vehicle_id=vehicle_id, day=stat.day)
             known[stat.day] = row
             db.add(row)
-        row.distance_km = stat.distance_km
-        row.energy_kwh = stat.energy_kwh
-        row.climate_kwh = stat.climate_kwh
+        for name, value in asdict(stat).items():
+            setattr(row, name, value)
     db.commit()
 
 

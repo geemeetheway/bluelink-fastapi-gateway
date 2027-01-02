@@ -15,6 +15,7 @@ from app.schemas.history import (
     ChargeAlert,
     ChargeHistory,
     ConsumptionHistory,
+    EcoHistory,
     EventRead,
     MonthlyReport,
     PaceRead,
@@ -31,6 +32,7 @@ from app.services import (
     battery_12v,
     battery_health,
     charge_watch,
+    eco,
     history,
     notifications,
     reports,
@@ -65,6 +67,15 @@ def charges(vehicle: ExistingVehicle, db: Db, days: Days = 90):
 )
 def consumption(vehicle: ExistingVehicle, db: Db, days: Days = 90):
     return history.consumption_history(db, vehicle.id, days)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/history/eco",
+    response_model=EcoHistory,
+    summary="Score d'écoconduite, et ce qui coûte de l'autonomie",
+)
+def eco_score(vehicle: ExistingVehicle, db: Db):
+    return eco.eco_history(db, vehicle.id)
 
 
 @router.get(

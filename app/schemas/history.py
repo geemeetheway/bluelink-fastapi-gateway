@@ -331,6 +331,65 @@ class ConsumptionHistory(BaseModel):
     bands: list[ConsumptionBand]
 
 
+Cause = Literal["temperature", "distance", "heating", "driving"]
+
+
+class EcoEffects(BaseModel):
+    """
+    Écart avec la consommation habituelle, en kWh aux 100 km, divisé en quatre causes.
+    Positif : plus d'énergie. Seules `heating` et `driving` comptent dans le score.
+    """
+
+    temperature: float = Field(description="Ce que coûte d'habitude cette température.")
+    distance: float = Field(description="Ce que coûtent d'habitude des journées si courtes.")
+    heating: float = Field(description="Climatisation, comparée à des journées semblables.")
+    driving: float = Field(description="Le reste : conduite, vitesse, vent, neige, pneus.")
+
+
+class EcoDay(BaseModel):
+    """`score` est nul sans température, ou s'il manque de journées semblables."""
+
+    day: date
+    distance_km: float
+    per_100_km: float
+    temperature_c: float | None
+    expected_per_100_km: float | None = Field(None, description="Journées semblables.")
+    score: int | None = Field(None, description="100 : comme d'habitude. Plus haut : mieux.")
+    effects: EcoEffects | None = None
+    main: Cause | None = Field(None, description="Cause qui a coûté le plus.")
+
+
+class EcoPeriod(BaseModel):
+    start: date
+    days: int
+    scored_days: int
+    score: int | None = Field(None, description="Nul s'il y a trop peu de journées.")
+    per_100_km: float | None = None
+    temperature_c: float | None = None
+    effects: EcoEffects | None = None
+    main: Cause | None = None
+    advice: Cause | None = Field(None, description="Sujet du conseil à donner.")
+
+
+class EnergySplit(BaseModel):
+    days: int
+    drivetrain_kwh: float
+    climate_kwh: float
+    accessories_kwh: float
+    battery_care_kwh: float
+    regen_kwh: float | None = Field(description="Récupérée au freinage.")
+
+
+class EcoHistory(BaseModel):
+    usual_per_100_km: float | None
+    days_with_temperature: int
+    recent: EcoPeriod = Field(description="Les 30 derniers jours.")
+    weeks: list[EcoPeriod] = Field(description="De la plus ancienne à la plus récente.")
+    months: list[EcoPeriod] = Field(description="Du plus récent au plus ancien.")
+    days: list[EcoDay] = Field(description="Les dernières journées, la plus récente d'abord.")
+    split: EnergySplit | None
+
+
 class MonthlyReport(ChargeTotals):
     month: str
     complete: bool = Field(description="Faux pour le mois en cours.")
