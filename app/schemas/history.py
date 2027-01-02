@@ -231,6 +231,9 @@ class ReadingPace(BaseModel):
 class Destination(BaseModel):
     name: str = Field(min_length=1, max_length=40)
     distance_km: float = Field(gt=0, le=2000, description="Aller simple.")
+    duration_minutes: int | None = Field(
+        None, ge=1, le=1440, description="Aller simple, pour l'heure d'arrivée."
+    )
 
 
 class VehicleConfig(BaseModel):
@@ -487,6 +490,14 @@ class TripEstimate(BaseModel):
     basis: Literal["temperature", "average"] | None = Field(
         None, description="Trajets faits à cette température, ou moyenne générale."
     )
+
+
+class Arrival(BaseModel):
+    arrives_at: UtcDatetime = Field(description="Arrondie aux cinq minutes suivantes.")
+    arrival_level: int | None = Field(
+        description="En %. Négatif : il faudra recharger en route. Nul : trop peu de données."
+    )
+    message: str = Field(description="À envoyer. Ne contient jamais de position.")
 
 
 class StormPlan(BaseModel):

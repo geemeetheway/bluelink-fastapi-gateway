@@ -15,6 +15,7 @@ import type { Settings } from "../hooks/useSettings";
 import type { Destination, TripEstimate } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
 import { Panel } from "./Panel";
+import { ShareArrival } from "./ShareArrival";
 import { Switch } from "./Switch";
 
 interface Props {
@@ -93,6 +94,18 @@ export function TripPanel({ vehicleId, level, settings, command }: Props) {
             <Fan />
             Chauffer l'auto maintenant
           </button>
+          <ShareArrival
+            key={selected.name}
+            vehicleId={vehicleId}
+            destination={selected}
+            onDuration={(duration_minutes) =>
+              update({
+                destinations: destinations.map((d) =>
+                  d === selected ? { ...d, duration_minutes } : d,
+                ),
+              })
+            }
+          />
           <div className="pair">
             <button type="button" onClick={() => setAdding(true)}>
               <Plus />
@@ -178,13 +191,18 @@ interface FormProps {
 function DestinationForm({ onAdd, onCancel }: FormProps) {
   const [name, setName] = useState("");
   const [distance, setDistance] = useState("");
+  const [minutes, setMinutes] = useState("");
 
   return (
     <form
       className="destination-form"
       onSubmit={(event) => {
         event.preventDefault();
-        onAdd({ name: name.trim(), distance_km: Number(distance) });
+        onAdd({
+          name: name.trim(),
+          distance_km: Number(distance),
+          duration_minutes: minutes ? Number(minutes) : null,
+        });
       }}
     >
       <label>
@@ -210,6 +228,18 @@ function DestinationForm({ onAdd, onCancel }: FormProps) {
           value={distance}
           onChange={(event) => setDistance(event.target.value)}
           required
+        />
+      </label>
+      <label>
+        Durée habituelle, en minutes (facultatif)
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={1440}
+          step={1}
+          value={minutes}
+          onChange={(event) => setMinutes(event.target.value)}
         />
       </label>
       <div className="pair">

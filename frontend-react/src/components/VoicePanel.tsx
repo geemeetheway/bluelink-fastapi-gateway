@@ -7,6 +7,7 @@ import { speak, useSpeech } from "../hooks/useSpeech";
 import type { Spoken } from "../types";
 import { ErrorMessage } from "./ErrorMessage";
 import { Panel } from "./Panel";
+import { ShareButton } from "./ShareButton";
 
 interface Props {
   vehicleId: number;
@@ -28,7 +29,8 @@ export function VoicePanel({ vehicleId, command, onDone }: Props) {
       const reply = await say(text, vehicleId);
       setAnswer(reply);
       speak(reply.message);
-      if (reply.ok) onDone();
+      // Un calcul ne change rien à la voiture.
+      if (reply.ok && !reply.share) onDone();
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -81,6 +83,12 @@ export function VoicePanel({ vehicleId, command, onDone }: Props) {
           {answer.message}
         </p>
       )}
+      {answer?.share && !waiting && (
+        <>
+          <blockquote className="message">{answer.share}</blockquote>
+          <ShareButton text={answer.share} />
+        </>
+      )}
       {answer?.needs_confirmation && (
         <button
           type="button"
@@ -97,8 +105,9 @@ export function VoicePanel({ vehicleId, command, onDone }: Props) {
       {(speech.error ?? error) && <ErrorMessage>{speech.error ?? error}</ErrorMessage>}
       {!words && !speech.error && (
         <p className="note">
-          « Barre les portes », « chauffe l'auto à 22 degrés », « combien de batterie ». Ta
-          voix est transcrite par ton navigateur : dans Chrome, elle passe par Google.
+          « Barre les portes », « chauffe l'auto à 22 degrés », « combien de batterie », « à
+          quelle heure j'arrive au chalet ». Ta voix est transcrite par ton navigateur : dans
+          Chrome, elle passe par Google.
         </p>
       )}
     </Panel>

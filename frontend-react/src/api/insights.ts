@@ -1,5 +1,6 @@
 import type {
   Agenda,
+  Arrival,
   ChargeAlert,
   Battery12V,
   BatteryHealth,
@@ -196,6 +197,17 @@ export const extendParkingReminder = async (id: number, minutes: number) =>
 
 export const cancelParkingReminder = async (id: number) =>
   (await client.delete<Parking>(`${vehicle(id)}/parking/reminder`)).data;
+
+export const getArrival = async (
+  id: number,
+  params: {
+    distance_km: number;
+    duration_minutes: number;
+    leave_in: number;
+    place?: string;
+    battery: boolean;
+  },
+) => (await client.get<Arrival>(`${vehicle(id)}/arrival`, { params })).data;
 
 export const getAgenda = async (id: number, refresh = false) =>
   (await client.get<Agenda>(`${vehicle(id)}/agenda`, { params: { refresh } })).data;

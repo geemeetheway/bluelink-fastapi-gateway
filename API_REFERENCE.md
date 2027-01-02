@@ -54,6 +54,8 @@ Temperature: 17 to 27 °C, in steps of 0.5. Duration: 1 to 30 minutes. Charge li
 
 It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried out: it answers `needs_confirmation: true`. When in doubt, it does nothing and asks to repeat.
 
+For the arrival time at a saved destination, `message` is meant for the driver and `share` holds the text to send to someone. Nothing is sent by the server.
+
 ## Widget
 
 `GET /widget` returns the last stored status: `name`, `battery_level`, `range_km`, `doors_locked`, `is_charging` and `read_at`. It makes no call to Hyundai, and accepts `API_KEY`, `ASSIST_API_KEY` or `READ_API_KEY`. The last one opens no other route.
@@ -72,6 +74,7 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `GET /vehicles/{id}/history/battery?days=730` | Estimated battery capacity per month |
 | `GET /vehicles/{id}/history/battery-12v?days=90` | 12 V battery: `ok`, `falling`, `check`, `low` or `unknown`, usual level, pause, and lowest level per day |
 | `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
+| `GET /vehicles/{id}/arrival?distance_km=50&duration_minutes=40` | Arrival time, battery level expected, and a message ready to send. Optional: `leave_in` in minutes, `place` to name the destination, `battery=false` to leave it out |
 | `GET /vehicles/{id}/reports?months=13` | One report per month, newest first |
 | `GET /vehicles/{id}/trips?days=90` | Trips deduced from the odometer, newest first |
 | `GET /vehicles/{id}/trips/export?days=730` | The same as CSV, for a French Excel: `;` and decimal comma |

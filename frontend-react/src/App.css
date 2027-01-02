@@ -707,6 +707,26 @@ fieldset:disabled :is(.choices, .toggles, .chips) label {
   color: var(--muted);
 }
 
+/* Texte prêt à envoyer : à part, et facile à sélectionner */
+.message {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  font-size: 1.0625rem;
+  text-wrap: pretty;
+  background: var(--control);
+  border-radius: var(--radius);
+}
+
+.share {
+  border-block: 1px solid var(--line);
+}
+
+.share-form {
+  display: grid;
+  gap: 1rem;
+  padding-block: 0.25rem 1rem;
+}
+
 /* --- Stationnement ----------------------------------------------------- */
 #stationnement,
 #lave-auto {

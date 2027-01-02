@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.assistant import Spoken
-from app.services import vehicle_settings, vehicles
+from app.services import arrival, vehicle_settings, vehicles
 from app.services.telematics.base import (
     Command,
     CommandState,
@@ -35,6 +35,7 @@ CONFIRM_DELAY_SECONDS = 5
 class Intent(StrEnum):
     BATTERY = "battery"
     DOORS = "doors"
+    ARRIVAL = "arrival"
     LOCK = "lock"
     UNLOCK = "unlock"
     CLIMATE_START = "climate_start"
@@ -69,6 +70,9 @@ CLIMATE = re.compile(
 )
 TEMPERATURE = re.compile(r"\b(\d{2})(?: (5))? ?(?:degres?)?\b")
 DURATION = re.compile(r"\b(\d{1,2}) ?min")
+# « À quelle heure j'arrive au chalet », « préviens que j'arrive »
+ARRIVAL = re.compile(r"\b(arriv\w*|rendue?s?)\b")
+LEAVE_IN = re.compile(r"\bdans (\d{1,3}) ?min")
 
 
 def _plain(text: str) -> str:
@@ -83,6 +87,8 @@ def understand(text: str) -> Intent:
     if QUESTION.search(said):
         if DOORS.search(said) or LOCK.search(said) or UNLOCK.search(said):
             return Intent.DOORS
+        if ARRIVAL.search(said):
+            return Intent.ARRIVAL
         if BATTERY.search(said):
             return Intent.BATTERY
         raise NotUnderstood("Je peux te dire le niveau de la batterie ou l'état des portes.")
@@ -99,7 +105,10 @@ def understand(text: str) -> Intent:
     if len(found) > 1:
         raise NotUnderstood("Une seule commande à la fois, s'il te plaît.")
     if found:
+        # « Chauffe l'auto, j'arrive » reste une commande.
         return found.pop()
+    if ARRIVAL.search(said):
+        return Intent.ARRIVAL
     if BATTERY.search(said) and not re.search(
         r"\b(demarr|commenc|lanc|arret|branch)\w*", said
     ):
@@ -140,6 +149,8 @@ def answer(db: Session, vehicle: Vehicle, provider: TelematicsProvider, text: st
         )
     if intent in (Intent.BATTERY, Intent.DOORS):
         return _describe(db, vehicle, provider, intent)
+    if intent is Intent.ARRIVAL:
+        return _arrival(db, vehicle, text)
     options = {}
     if intent is Intent.CLIMATE_START:
         options = _climate_options(text, db, vehicle.id)
@@ -179,6 +190,51 @@ def _done(intent: Intent, options: dict) -> str:
         return "C'est fait, la climatisation est arrêtée."
     degrees = f"{options['temperature']:g}".replace(".", ",")
     return f"C'est parti, {degrees} degrés pendant {options['duration_minutes']} minutes."
+
+
+# ----------------------------------------------------------------------
+# Heure d'arrivée
+# ----------------------------------------------------------------------
+def _arrival(db: Session, vehicle: Vehicle, text: str) -> Spoken:
+    """Calcule, sans rien envoyer : la personne choisit ensuite à qui."""
+
+    def refuse(message: str) -> Spoken:
+        return Spoken(ok=False, intent=Intent.ARRIVAL, message=message)
+
+    destinations = vehicle_settings.get_config(db, vehicle.id).destinations
+    if not destinations:
+        return refuse("Ajoute d'abord une destination, sous Avant de partir.")
+    said = f" {_plain(text)} "
+    # Le nom le plus long d'abord : « Chalet de Marie » avant « Chalet »
+    named = sorted(
+        (d for d in destinations if f" {_plain(d.name)} " in said),
+        key=lambda d: len(d.name),
+        reverse=True,
+    )
+    if not named and len(destinations) > 1:
+        names = ", ".join(d.name for d in destinations)
+        return refuse(f"Dis-moi où tu vas. Tes destinations : {names}.")
+    [destination, *_] = named or destinations
+    if destination.duration_minutes is None:
+        return refuse(
+            f"Il me manque la durée du trajet pour {destination.name}. "
+            "Ajoute-la sous Avant de partir."
+        )
+    leave = LEAVE_IN.search(said)
+    found = arrival.prepare(
+        db,
+        vehicle.id,
+        destination.distance_km,
+        destination.duration_minutes,
+        datetime.now(UTC),
+        leave_in=min(int(leave[1]), 720) if leave else 0,
+    )
+    return Spoken(
+        ok=True,
+        intent=Intent.ARRIVAL,
+        message=arrival.spoken(found, destination.name),
+        share=found.message,
+    )
 
 
 # ----------------------------------------------------------------------

@@ -11,6 +11,7 @@ from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.history import Event, Trip
 from app.schemas.history import (
     AgendaRead,
+    Arrival,
     Battery12V,
     BatteryHealth,
     ChargeAlert,
@@ -31,6 +32,7 @@ from app.schemas.history import (
 )
 from app.services import (
     agenda,
+    arrival,
     battery_12v,
     battery_health,
     charge_watch,
@@ -172,6 +174,34 @@ def estimate_trip(
     vehicle: ExistingVehicle, db: Db, distance_km: Annotated[float, Query(gt=0, le=4000)]
 ):
     return trip_estimate.estimate(db, vehicle.id, distance_km)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/arrival",
+    response_model=Arrival,
+    summary="Heure d'arrivée, et message prêt à envoyer",
+)
+def prepare_arrival(
+    vehicle: ExistingVehicle,
+    db: Db,
+    distance_km: Annotated[float, Query(gt=0, le=2000)],
+    duration_minutes: Annotated[int, Query(ge=1, le=1440)],
+    leave_in: Annotated[int, Query(ge=0, le=720, description="En minutes.")] = 0,
+    place: Annotated[
+        str | None, Query(max_length=40, description="Vide : la destination n'est pas dite.")
+    ] = None,
+    battery: bool = True,
+):
+    return arrival.prepare(
+        db,
+        vehicle.id,
+        distance_km,
+        duration_minutes,
+        datetime.now(UTC),
+        leave_in=leave_in,
+        place=place,
+        with_battery=battery,
+    )
 
 
 @router.get(

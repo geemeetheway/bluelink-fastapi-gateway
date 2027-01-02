@@ -13,3 +13,4 @@ class Spoken(BaseModel):
     intent: str | None = None
     needs_confirmation: bool = False
     message: str
+    share: str | None = Field(None, description="Message prêt à envoyer à quelqu'un.")

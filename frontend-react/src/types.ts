@@ -49,6 +49,8 @@ export interface Spoken {
   intent: string | null;
   needs_confirmation: boolean;
   message: string;
+  /** Message prêt à envoyer à quelqu'un */
+  share: string | null;
 }
 
 export type CommandPath =
@@ -223,6 +225,16 @@ export interface Destination {
   name: string;
   /** Aller simple */
   distance_km: number;
+  /** Aller simple; null = pas encore précisée */
+  duration_minutes: number | null;
+}
+
+export interface Arrival {
+  arrives_at: string;
+  /** Négatif = il faudra recharger en route; null = trop peu de données */
+  arrival_level: number | null;
+  /** À envoyer */
+  message: string;
 }
 
 export interface TripEstimate {
