@@ -24,6 +24,7 @@ import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
 import { VoicePanel } from "./VoicePanel";
 import { WakeIndicator } from "./WakeIndicator";
+import { WashPanel } from "./WashPanel";
 import { ZoneNotice } from "./ZoneNotice";
 
 interface Props {
@@ -138,6 +139,14 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
                 level={status?.battery_level ?? null}
                 settings={settings}
                 command={command}
+              />
+              <WashPanel
+                vehicleId={vehicle.id}
+                status={status}
+                settings={settings}
+                waking={reading === "car"}
+                onWake={() => void refresh(true)}
+                focused={section === "lave-auto"}
               />
             </div>
           )}

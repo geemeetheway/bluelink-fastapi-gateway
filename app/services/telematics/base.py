@@ -89,6 +89,22 @@ class DailyStats:
     climate_kwh: float | None = None
 
 
+# Ce qui peut rester ouvert, du nom que lui donnent nos relevés
+OPENINGS = (
+    "front_left_door",
+    "front_right_door",
+    "back_left_door",
+    "back_right_door",
+    "front_left_window",
+    "front_right_window",
+    "back_left_window",
+    "back_right_window",
+    "hood",
+    "trunk",
+    "sunroof",
+)
+
+
 @dataclass(frozen=True)
 class Snapshot:
     """État de la voiture à un moment donné. `None` = valeur non fournie."""
@@ -100,6 +116,8 @@ class Snapshot:
     odometer_km: float | None = None
     doors_locked: bool | None = None
     climate_on: bool | None = None
+    # Vrai si ouvert, pour chaque nom de OPENINGS que la voiture transmet
+    openings: dict[str, bool] | None = None
     is_charging: bool | None = None
     is_plugged: bool | None = None
     total_range_km: float | None = None

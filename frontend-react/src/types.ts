@@ -76,6 +76,26 @@ export interface Parking {
   devices: number;
 }
 
+type Side = "front_left" | "front_right" | "back_left" | "back_right";
+
+export interface WashPart {
+  name: "doors" | "locks" | "windows" | "hood" | "trunk" | "sunroof";
+  /** unknown = la voiture ne le dit pas */
+  state: "closed" | "open" | "unknown";
+  open: Side[];
+}
+
+export interface Wash {
+  started_at: string;
+  /** Passé = lavage fini */
+  ends_at: string;
+  verdict: "closed" | "open" | "partial" | "stale";
+  read_at: string | null;
+  /** Ensuite, le relevé est trop vieux. null = il l'est déjà */
+  valid_until: string | null;
+  parts: WashPart[];
+}
+
 export interface VehicleConfig {
   battery_kwh: number;
   price_cents: number;

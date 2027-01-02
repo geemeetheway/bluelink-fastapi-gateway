@@ -41,6 +41,7 @@ from app.services import (
     storm,
     vehicle_settings,
     vehicles,
+    wash,
     weather,
     zones,
 )
@@ -79,6 +80,7 @@ REFUSED_RETRY = timedelta(hours=24)
 # Une sortie de zone que personne n'a reçue est renvoyée jusque-là.
 ZONE_RETRY = timedelta(hours=2)
 PARKING_URL = "/#voiture/stationnement"
+WASH_URL = "/#voiture/lave-auto"
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
 
@@ -108,6 +110,7 @@ class Automations:
         # D'abord : une contravention n'attend pas la fin d'une commande.
         self._parking()
         self._zones()
+        self._wash_over()
         self._monthly_report()
         self._recalls()
         self._maintenance()
@@ -225,6 +228,9 @@ class Automations:
         self._remember(preheat_on=today)
         if self._paused("Préchauffage"):
             return
+        if self._washing():
+            self._log("action", "Préchauffage sauté : mode lave-auto en cours.")
+            return
 
         latest = self._latest()
         if rule.only_plugged and not (latest and latest.is_plugged):
@@ -323,6 +329,8 @@ class Automations:
 
     def _start_early(self, usual: datetime, told: dict[str, Any]) -> None:
         rule, mode = self.config.preheat, self.config.storm
+        if self._washing():
+            return
         latest = self._reread()
         if self._in_the_garage(latest):
             return
@@ -398,7 +406,7 @@ class Automations:
         if not then or self.now < datetime.fromisoformat(then["at"]):
             return
         self._remember(storm_second=None)
-        if self.now >= datetime.fromisoformat(then["at"]) + PREHEAT_WINDOW:
+        if self.now >= datetime.fromisoformat(then["at"]) + PREHEAT_WINDOW or self._washing():
             return
         stopped = was_sent(
             self.db,
@@ -661,7 +669,7 @@ class Automations:
         if parking.has_left(spot, self._latest()):
             self._parking_left(spot)
             return
-        now = self.now.astimezone(UTC).replace(tzinfo=None)
+        now = self._utc()
         if spot.is_waiting and now >= spot.alert_at:
             # Partie depuis le dernier relevé ? Sans réponse, l'alerte part quand même.
             if self.provider.connection().connected and parking.has_left(spot, self._reread()):
@@ -783,6 +791,22 @@ class Automations:
                 return f"zone « {zone.name} »"
         return None
 
+    def _utc(self) -> datetime:
+        return self.now.astimezone(UTC).replace(tzinfo=None)
+
+    def _washing(self) -> bool:
+        return wash.is_running(self.db, self.vehicle.id, self._utc())
+
+    def _wash_over(self) -> None:
+        """Le délai est passé sans « Lavage fini » : les automatisations ont repris."""
+        if wash.claim_reminder(self.db, self.vehicle.id, self._utc()):
+            self._log(
+                "alert",
+                "Lavage fini ? Déplie les rétroviseurs et remets les essuie-glaces comme "
+                "avant.",
+                url=WASH_URL,
+            )
+
     def _unlocked(self) -> None:
         """
         La voiture transmet souvent son état au moment où on la quitte, avant de
@@ -790,7 +814,12 @@ class Automations:
         """
         rule = self.config.alert_unlocked
         latest = self._latest()
-        if not rule.enabled or latest is None or latest.doors_locked is not False:
+        if (
+            not rule.enabled
+            or latest is None
+            or latest.doors_locked is not False
+            or self._washing()
+        ):
             return
         reading = latest.timestamp.isoformat()
         age = self.now - latest.timestamp.replace(tzinfo=UTC)

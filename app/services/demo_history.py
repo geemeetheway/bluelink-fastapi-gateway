@@ -17,6 +17,9 @@ from app.services import trips
 
 DAYS = 150
 OPERATION_DAYS = 30
+# La dernière recharge part à 23 h UTC et finit dans la nuit : un relevé daté du futur
+# passerait pour le plus récent.
+NIGHT = timedelta(hours=6)
 BATTERY_KWH = 77.4
 # Légère usure, pour que le suivi ait quelque chose à montrer
 REAL_KWH = 74.5
@@ -34,7 +37,7 @@ def seed(db: Session, vehicle: Vehicle) -> None:
     if db.scalars(known).first() is not None:
         return
     rng = random.Random(5)
-    today = datetime.now(UTC).date()
+    today = (datetime.now(UTC) - NIGHT).date()
     distances = [rng.choice((0, 14, 32, 48, 48, 55, 75, 110)) for _ in range(DAYS)]
     level, odometer = 80.0, FINAL_ODOMETER - sum(distances)
     for index, distance in enumerate(distances):

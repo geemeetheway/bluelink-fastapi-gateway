@@ -45,6 +45,8 @@ class VehicleStatus(Base):
     odometer_km = Column(Float, nullable=True)
     doors_locked = Column(Boolean, nullable=True)
     climate_on = Column(Boolean, nullable=True)
+    # Portes, vitres, capot, coffre et toit : vrai si ouvert. Absent = non fourni.
+    openings = Column(JSON(none_as_null=True), nullable=True)
 
     is_charging = Column(Boolean, nullable=True)
     is_plugged = Column(Boolean, nullable=True)

@@ -30,6 +30,7 @@ from app.db.models.public_charge import ChargeReceipt, PublicCharge
 from app.db.models.recall import Recall, RecallCheck
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
+from app.db.models.wash import CarWash
 from app.schemas.admin import (
     Activity,
     ActivityDay,
@@ -309,6 +310,7 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (MaintenanceEntry, set()),
     (FamilyAccess, {"key_hash"}),
     (ParkingSpot, {"action_hash"}),
+    (CarWash, set()),
     (PublicCharge, set()),
     # Les fichiers sont à part, dans le dossier « recus ».
     (ChargeReceipt, {"data"}),

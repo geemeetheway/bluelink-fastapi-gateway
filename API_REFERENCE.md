@@ -123,6 +123,17 @@ Payments appear in `GET /vehicles/{id}/history/charges`, in the `charges` of the
 
 If the parking is shorter than twice `lead_minutes`, the alert comes halfway through. `position_source` says whether the position comes from the `phone` or the `car`, and `position_at` gives its time.
 
+## Car wash
+
+| Route | Purpose |
+|---|---|
+| `GET /vehicles/{id}/wash` | Wash in progress, or finished less than three hours ago; `null` otherwise |
+| `PUT /vehicles/{id}/wash` | Start, or check again. Pauses preheating and the unlocked-doors alert for 30 minutes |
+| `POST /vehicles/{id}/wash/finish` | End the pause now |
+| `DELETE /vehicles/{id}/wash` | Dismiss it once everything is back in place |
+
+`PUT` does not read the car: follow it with `POST /vehicles/{id}/status/refresh?wake_car=true`, then `GET`. `verdict` is `closed`, `open`, `partial` (nothing open, but the car did not report everything) or `stale` (no reading since the request, or too old). It stops being valid at `valid_until`. `parts` gives the `state` of each part (`closed`, `open`, `unknown`), and is empty when the verdict is `stale`. For `locks`, `open` means unlocked.
+
 ## Reading pace
 
 The `pace` settings of `GET` and `PUT /vehicles/{id}/settings` hold `minutes` (5 or more), `awake`, `wake_at`, `sleep_at`, `away` and `both`, which asks for the two conditions at once. `GET /vehicles/{id}/pace` returns the pace in use: `state` (`off`, `usual`, `fast` or `slowed`), `minutes`, `usual_minutes` and `slowed_until`.

@@ -29,6 +29,7 @@ from hyundai_kia_connect_api.Token import Token
 
 from app.core.config import Settings
 from app.services.telematics.base import (
+    OPENINGS,
     CarUnreachable,
     CodeMethod,
     Command,
@@ -369,6 +370,11 @@ def _bool(value: Any) -> bool | None:
     return None if value is None else bool(value)
 
 
+def _openings(car: Any) -> dict[str, bool] | None:
+    values = {name: getattr(car, f"{name}_is_open") for name in OPENINGS}
+    return {name: bool(value) for name, value in values.items() if value is not None} or None
+
+
 def _int(value: Any) -> int | None:
     return None if value is None else int(value)
 
@@ -399,6 +405,8 @@ def _snapshot(car: Any) -> Snapshot:
         odometer_km=_km(car.odometer, car.odometer_unit),
         doors_locked=_bool(car.is_locked),
         climate_on=_bool(car.air_control_is_on),
+        # Sans l'heure du relevé, impossible de savoir si c'est encore vrai.
+        openings=_openings(car) if updated else None,
         is_charging=_bool(car.ev_battery_is_charging),
         is_plugged=_bool(car.ev_battery_is_plugged_in),
         total_range_km=_km(car.ev_driving_range, car.ev_driving_range_unit),

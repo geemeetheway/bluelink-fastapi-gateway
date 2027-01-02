@@ -26,3 +26,4 @@ from app.db.models.recall import Recall, RecallCheck  # noqa: F401
 # Imports "pour effets de bord" : ils enregistrent les modèles auprès de Base
 from app.db.models.vehicle import Vehicle  # noqa: F401
 from app.db.models.vehicle_status import VehicleStatus  # noqa: F401
+from app.db.models.wash import CarWash  # noqa: F401

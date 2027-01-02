@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from app.services.telematics.base import (
+    OPENINGS,
     CodeMethod,
     Command,
     CommandState,
@@ -38,6 +39,7 @@ class DemoProvider(TelematicsProvider):
             odometer_km=24310.0,
             doors_locked=True,
             climate_on=False,
+            openings=dict.fromkeys(OPENINGS, False),
             is_charging=False,
             is_plugged=True,
             total_range_km=318.0,

@@ -20,6 +20,7 @@ import type {
   Trip,
   TripEstimate,
   VehicleConfig,
+  Wash,
   ZoneState,
 } from "../types";
 import { client, downloadFrom } from "./client";
@@ -190,6 +191,18 @@ export const extendParkingReminder = async (id: number, minutes: number) =>
 
 export const cancelParkingReminder = async (id: number) =>
   (await client.delete<Parking>(`${vehicle(id)}/parking/reminder`)).data;
+
+export const getWash = async (id: number) =>
+  (await client.get<Wash | null>(`${vehicle(id)}/wash`)).data;
+
+/** Commence, ou vérifie de nouveau. Le verdict attend ensuite un nouveau relevé. */
+export const checkWash = async (id: number) =>
+  (await client.put<Wash>(`${vehicle(id)}/wash`)).data;
+
+export const finishWash = async (id: number) =>
+  (await client.post<Wash>(`${vehicle(id)}/wash/finish`)).data;
+
+export const forgetWash = (id: number) => client.delete(`${vehicle(id)}/wash`);
 
 const payments = (id: number, path = "") => `${vehicle(id)}/public-charges${path}`;
 

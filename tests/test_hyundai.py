@@ -105,6 +105,26 @@ def test_status_mapping(server, connected):
     assert server.count("rltmvhclsts") == 0
 
 
+def test_what_is_open(server, connected):
+    assert connected.fetch_status(CAR_ID).openings is None
+    sides = {"frontLeft": 0, "frontRight": 0, "backLeft": 0, "backRight": 1}
+    server.openings = {"doorOpen": sides, "windowOpen": sides, "trunkOpen": False}
+    openings = connected.fetch_status(CAR_ID).openings
+    assert {name for name, is_open in openings.items() if is_open} == {
+        "back_right_door",
+        "back_right_window",
+    }
+    assert openings["trunk"] is False
+    # Non fournis : ni ouverts, ni fermés
+    assert not {"hood", "sunroof"} & set(openings)
+
+
+def test_openings_without_a_time_are_not_trusted(server, connected):
+    server.openings = {"trunkOpen": False}
+    server.status_date = None
+    assert connected.fetch_status(CAR_ID).openings is None
+
+
 @pytest.mark.parametrize(("flag", "on"), [(1, True), (0, False)])
 def test_schedule_set_in_the_car(server, connected, flag, on):
     assert connected.fetch_status(CAR_ID).charge_schedule_on is None

@@ -141,6 +141,7 @@ Stores time‑series status snapshots:
 
 - battery, range, charging and charge limits  
 - doors, climate, odometer, location  
+- `openings`: what is open, by name; a missing name was not reported  
 - raw Hyundai answer, for diagnosis  
 
 ### PublicCharge and ChargeReceipt
@@ -148,6 +149,9 @@ Charging sessions are computed from the readings and never stored, so a payment 
 
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
+
+### CarWash
+One row per vehicle, from the first check to the moment it is dismissed. `app/services/wash.py` never answers "closed" in doubt: the reading must be newer than the last one known when the user asked (`seen_at`), made after the request, and less than five minutes old. Each route and the page compute freshness again, so an old answer cannot linger. Readings without a time from Hyundai carry no `openings`.
 
 ### Reading pace
 `app/services/pace.py` decides how often each car is read, and `sync_due` in `sync.py` reads those whose turn has come. The turn is counted before the reading, so a failure waits for the next one. The dates of the last readings and the slowdowns live in memory: a restart begins at the usual pace.

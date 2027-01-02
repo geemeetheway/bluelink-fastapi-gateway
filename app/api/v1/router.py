@@ -13,6 +13,7 @@ from app.api.v1 import (
     routes_public_charges,
     routes_recalls,
     routes_vehicles,
+    routes_wash,
     routes_widget,
 )
 from app.core.security import require_admin_key, require_api_key, require_key
@@ -31,6 +32,7 @@ protected.include_router(routes_recalls.router, tags=["recalls"])
 protected.include_router(routes_maintenance.router, tags=["maintenance"])
 protected.include_router(routes_parking.router, tags=["parking"])
 protected.include_router(routes_public_charges.router, tags=["history"])
+protected.include_router(routes_wash.router, tags=["wash"])
 api_router.include_router(protected)
 
 # Accès limités : une clé perdue avec un raccourci ou un widget n'ouvre pas l'auto

@@ -31,6 +31,7 @@ class FakeHyundai:
         self.bodies = {}
         self.overrides = {}  # chemin -> réponse, ou exception à lever
         self.locked = True
+        self.openings = {}
         self.schedule = None  # horaire de recharge réglé dans la voiture
         self.status_date = "20261230150000"
         self.odometer = 24310
@@ -135,6 +136,7 @@ class FakeHyundai:
             "lastStatusDate": self.status_date,
             "doorLock": self.locked,
             "airCtrlOn": False,
+            **self.openings,
             "battery": {"batSoc": 88},
             "evStatus": {
                 "batteryStatus": 72,

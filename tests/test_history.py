@@ -1,10 +1,12 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import func, select
 
+from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import VehicleConfig
-from app.services import history
+from app.services import demo_history, history
 from app.services.telematics.base import DailyStats
 
 HOME = {"home_latitude": 46.8, "home_longitude": -71.2}
@@ -176,3 +178,22 @@ def test_cold_condition_needs_weather(client):
 def test_only_known_push_services(client, endpoint, expected):
     body = {"endpoint": endpoint, "keys": {"p256dh": "a", "auth": "b"}}
     assert client.post("/push/subscriptions", json=body).status_code == expected
+
+
+@pytest.mark.parametrize("hour", range(0, 24, 2))
+def test_the_made_up_history_never_comes_from_the_future(session_factory, monkeypatch, hour):
+    now = datetime(2027, 1, 2, hour, 20, tzinfo=UTC)
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return now
+
+    monkeypatch.setattr(demo_history, "datetime", Clock)
+    with session_factory() as db:
+        vehicle = Vehicle(external_id="demo")
+        db.add(vehicle)
+        db.commit()
+        demo_history.seed(db, vehicle)
+        last = db.scalar(select(func.max(VehicleStatus.timestamp)))
+    assert last.replace(tzinfo=UTC) < now
