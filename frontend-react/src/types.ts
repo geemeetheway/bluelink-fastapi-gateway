@@ -198,6 +198,13 @@ export interface VehicleConfig {
   destinations: Destination[];
   /** Destination choisie pour une journée précise */
   tomorrow: { day: string; destination: string } | null;
+  planner: {
+    tesla: boolean;
+    top_level: number;
+    caution_percent: number;
+    /** Départ à préchauffer une fois */
+    preheat_for: string | null;
+  };
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
   gas_l_per_100_km: number | null;
@@ -569,6 +576,98 @@ export interface MaintenanceEntry extends EntryWrite {
   title: string;
   /** Type du document joint */
   receipt: string | null;
+}
+
+// --- Planificateur de voyage ---
+export interface Place {
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface PlannerState {
+  map: {
+    name: string;
+    /** null = aucune carte */
+    built_at: string | null;
+    stage: "download" | "build" | "pack" | null;
+    percent: number | null;
+    error: string | null;
+  };
+  stations: { configured: boolean; fetched_at: string | null; count: number };
+  search: boolean;
+}
+
+export interface TripRequest {
+  origin: "car" | "home" | { latitude: number; longitude: number };
+  destination: { latitude: number; longitude: number };
+  start_level: number;
+  arrival_level: number;
+  /** null = maintenant */
+  departs_at: string | null;
+}
+
+export interface TripStop {
+  name: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  network: string | null;
+  plug: "ccs" | "tesla";
+  /** null = inconnue, calculée comme 50 kW */
+  power_kw: number | null;
+  ports: number;
+  hours: string | null;
+  confirmed_on: string | null;
+  km: number;
+  after_minutes: number;
+  arrival_level: number;
+  departure_level: number;
+  minutes: number;
+  kwh: number;
+  /** null = prix inconnu */
+  cost: number | null;
+  pricing: string | null;
+  backup: {
+    name: string;
+    network: string | null;
+    latitude: number;
+    longitude: number;
+    km: number;
+  } | null;
+}
+
+export interface TripRoute {
+  distance_km: number;
+  minutes: number;
+  charging_minutes: number;
+  cost: number;
+  unknown_costs: number;
+  arrival_level: number;
+  stops: TripStop[];
+  shape: [number, number][];
+}
+
+export interface TripPlan {
+  verdict: "ok" | "impossible" | "no_history";
+  distance_km: number;
+  minutes: number;
+  ferry: boolean;
+  start_level: number;
+  reserve: number;
+  wanted_arrival: number;
+  temperature_c: number | null;
+  basis: "long_trips" | "temperature" | "average" | null;
+  per_100_km: number | null;
+  caution_percent: number;
+  level_without_stop: number | null;
+  level_needed: number | null;
+  stuck_after_km: number | null;
+  cheapest: TripRoute | null;
+  balanced: TripRoute | null;
+  stations_at: string;
+  map_at: string;
+  prices_on: string;
 }
 
 /** Parties du dossier de revente */

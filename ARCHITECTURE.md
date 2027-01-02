@@ -161,6 +161,11 @@ Documents of the maintenance log have their own table, so lists never load them.
 
 `app/services/resale.py` gathers the chosen data in one object, and `app/services/resale_pdf.py` only lays it out: what is missing from that object cannot end up in the file. The layout runs twice, because the page numbers of the documents depend on the length of the rest. PDF documents are inserted untouched with `pypdf`; one that cannot be read is listed as such instead of stopping the file. The font comes from the same package as the page, as static files, since a PDF needs a fixed weight.
 
+### Trip planner
+No table: a plan is computed on request and forgotten. `app/services/routing.py` prepares the map in a thread and runs Valhalla as a separate program for each route, so a crash or a lack of memory never takes down the process that commands the car; the module is never imported. The new map replaces the old one only once it is complete. In Docker it lives in its own volume.
+
+`app/services/trip_planner.py` walks the stations in order along the direct route and keeps, at each one, the arrivals worth continuing: more battery, or a better score, where money and time are added at $5 an hour when relaxed and $30 when hurried. Distances between stations are first estimated, then every leg of the winning plan is measured on the real road and the search runs again with what was learned, until it only uses measured legs. Levels are rounded down. `fast_charge.py` computes time and price one percent at a time, since both depend on the power the battery accepts at that level.
+
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
 

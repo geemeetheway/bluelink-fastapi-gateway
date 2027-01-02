@@ -2,6 +2,7 @@ import {
   CircleAlert,
   CircleCheck,
   Fan,
+  MapPinned,
   Plus,
   Route,
   Trash2,
@@ -130,6 +131,10 @@ export function TripPanel({ vehicleId, level, settings, command }: Props) {
           onCancel={destinations.length > 0 ? () => setAdding(false) : undefined}
         />
       )}
+      <a className="button" href="#voyage">
+        <MapPinned />
+        Planifier un long trajet
+      </a>
     </Panel>
   );
 }

@@ -242,6 +242,19 @@ class Destination(BaseModel):
     )
 
 
+class Planner(BaseModel):
+    """Voyage avec recharges. Le trajet lui-même n'est jamais enregistré."""
+
+    tesla: bool = Field(True, description="Superchargeurs, avec l'adaptateur de Hyundai.")
+    top_level: int = Field(80, ge=50, le=100, description="Niveau de recharge habituel.")
+    caution_percent: int = Field(
+        10, ge=0, le=50, description="Ajouté à la consommation prévue : vent, neige, détour."
+    )
+    preheat_for: AwareDatetime | None = Field(
+        None, description="Départ à préchauffer une fois, avec les réglages de `preheat`."
+    )
+
+
 class TomorrowChoice(BaseModel):
     """Une destination pour une journée précise. Ensuite, retour à l'habitude."""
 
@@ -279,6 +292,7 @@ class VehicleConfig(BaseModel):
     parking_lead_minutes: int = Field(15, ge=5, le=60, description="Choix proposé.")
     destinations: list[Destination] = Field([], max_length=20)
     tomorrow: TomorrowChoice | None = None
+    planner: Planner = Planner()
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
     # Voiture à essence qui sert de comparaison

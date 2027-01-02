@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-export const TABS = ["voiture", "historique", "automatisations"] as const;
+export const TABS = ["voiture", "historique", "automatisations", "voyage"] as const;
 export type Tab = (typeof TABS)[number];
 
 function subscribe(onChange: () => void) {

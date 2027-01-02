@@ -36,6 +36,7 @@ pydantic_core==2.50.5
 pypdf==7.4.2
 python-dateutil==4.0.0
 python-dotenv==1.2.5
+pyvalhalla==3.9.3
 pywebpush==2.5.0
 PyYAML==6.0.5
 recurring-ical-events==3.10.3

@@ -22,6 +22,7 @@ import { StormNotice } from "./StormNotice";
 import { TabBar } from "./TabBar";
 import { TomorrowPanel } from "./TomorrowPanel";
 import { TripPanel } from "./TripPanel";
+import { TripScreen } from "./trip/TripScreen";
 import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
 import { VoicePanel } from "./VoicePanel";
@@ -167,6 +168,14 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
       )}
       {tab === "automatisations" && (
         <AutomationScreen vehicleId={vehicle.id} status={status} settings={settings} />
+      )}
+      {tab === "voyage" && (
+        <TripScreen
+          vehicleId={vehicle.id}
+          status={status}
+          settings={settings}
+          command={canRead ? command : null}
+        />
       )}
       <CommandStatus notice={command.notice} onDismiss={command.dismiss} />
     </>

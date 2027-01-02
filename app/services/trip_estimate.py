@@ -29,7 +29,7 @@ def estimate(db: Session, vehicle_id: int, distance_km: float) -> TripEstimate:
     if config.weather_enabled and place:
         outside = weather.current_temperature(*place)
 
-    rows = _driving_days(db, vehicle_id)
+    rows = driving_days(db, vehicle_id)
     basis = first_usable(("temperature", similar_to(rows, outside)), ("average", rows))
     result = TripEstimate(
         verdict=None, distance_km=distance_km, level=level, temperature_c=outside
@@ -67,7 +67,7 @@ def first_usable(
     return None
 
 
-def _driving_days(db: Session, vehicle_id: int) -> list[DailyDriving]:
+def driving_days(db: Session, vehicle_id: int) -> list[DailyDriving]:
     since = history.local_today() - timedelta(days=HISTORY_DAYS)
     rows = history.driving_days(db, vehicle_id, since)
     return [row for row in rows if row.distance_km >= history.MIN_DISTANCE_KM]

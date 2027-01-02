@@ -95,6 +95,10 @@ For the arrival time at a saved destination, `message` is meant for the driver a
 | `GET /vehicles/{id}/maintenance/export` | The log as CSV, for a French Excel |
 | `GET /vehicles/{id}/resale?section=battery&section=recalls` | Resale file as a PDF. Sections: `kilometres`, `battery`, `charging`, `maintenance`, `recalls`; all of them by default. `vin=true` adds the serial number, `receipts=true` the documents of the log |
 | `GET /vehicles/{id}/storm` | Storm mode: amount expected, new and usual preheating times, or `null`. Cancel one night with `storm.cancelled_on` in the settings |
+| `GET /planner` | Trip planner: state of the road map (`stage` while it is prepared) and of the list of fast chargers |
+| `POST`, `DELETE /planner/map` | Download and prepare the map, or update it; stop the preparation, or erase the map |
+| `POST /planner/places` | `{"text": "Gaspé"}`: search a place by name. Only this text leaves the server |
+| `POST /vehicles/{id}/trip-plan` | `{"origin": "car", "destination": {"latitude": 48.83, "longitude": -64.48}}`; `origin` is `car`, `home` or a point. Optional: `start_level`, `arrival_level`, `departs_at`. Returns `cheapest` and `balanced`, each with its stops. A stop without `cost` has an unknown price. Nothing is stored |
 | `GET /vehicles/{id}/agenda?refresh=false` | Preheating planned from the calendar over seven days: appointment, departure, start and `state` (`planned`, `covered` by another one, or `cancelled`). Cancel one by adding its `appointment_at` to `agenda.cancelled` in the settings |
 | `GET /vehicles/{id}/charge-alert` | Plugged in but never started charging: level and expected start, or `null` |
 | `GET /vehicles/{id}/events?limit=30` | Journal of automations and alerts |

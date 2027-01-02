@@ -12,8 +12,12 @@ services:
       - "127.0.0.1:8000:8000"
     env_file:
       - .env
+    environment:
+      # Carte du planificateur de voyage : dans un volume de Docker, plus rapide
+      ROUTING_DIR: /srv/routing
     volumes:
       - .:/app
+      - routing_data:/srv/routing
     command: >
       sh -c "until alembic upgrade head; do
                echo 'Alembic migration failed, retrying in 3 seconds...';
@@ -36,3 +40,4 @@ services:
 
 volumes:
   postgres_data:
+  routing_data:

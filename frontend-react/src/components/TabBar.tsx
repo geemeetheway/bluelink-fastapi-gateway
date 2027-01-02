@@ -8,10 +8,12 @@ const ITEMS = [
 ] as const;
 
 export function TabBar({ current }: { current: Tab }) {
+  // Le planificateur de voyage s'ouvre depuis l'écran de la voiture.
+  const shown = current === "voyage" ? "voiture" : current;
   return (
     <nav className="tabs" aria-label="Écrans">
       {ITEMS.map(({ tab, label, Icon }) => (
-        <a key={tab} href={`#${tab}`} aria-current={tab === current ? "page" : undefined}>
+        <a key={tab} href={`#${tab}`} aria-current={tab === shown ? "page" : undefined}>
           <Icon />
           {label}
         </a>

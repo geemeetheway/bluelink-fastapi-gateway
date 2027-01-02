@@ -10,6 +10,7 @@ from app.api.v1 import (
     routes_history,
     routes_maintenance,
     routes_parking,
+    routes_planner,
     routes_public_charges,
     routes_recalls,
     routes_resale,
@@ -32,6 +33,8 @@ protected.include_router(routes_history.router, tags=["history"])
 protected.include_router(routes_recalls.router, tags=["recalls"])
 protected.include_router(routes_maintenance.router, tags=["maintenance"])
 protected.include_router(routes_parking.router, tags=["parking"])
+protected.include_router(routes_planner.router, tags=["planner"])
+protected.include_router(routes_planner.trip_router, tags=["planner"])
 protected.include_router(routes_public_charges.router, tags=["history"])
 protected.include_router(routes_resale.router, tags=["history"])
 protected.include_router(routes_wash.router, tags=["wash"])

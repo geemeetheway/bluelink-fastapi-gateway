@@ -130,6 +130,7 @@ class Automations:
         self._storm()
         self._preheat()
         self._agenda()
+        self._departure()
         self._unlocked()
         self._off_peak_changed()
         self._not_charging()
@@ -165,6 +166,7 @@ class Automations:
         return (
             c.preheat.enabled
             or c.agenda.enabled
+            or (c.planner.preheat_for is not None and c.planner.preheat_for > self.now)
             or c.low_battery.enabled
             or c.off_peak.enabled
             or c.plug_reminder.enabled
@@ -334,6 +336,26 @@ class Automations:
             return
         if self._start_preheat(label, "avant ton départ", latest, quiet=True):
             self._remember(agenda_sent={"day": today, "count": count + 1})
+
+    def _departure(self) -> None:
+        """Une seule fois, pour le départ choisi dans le planificateur de voyage."""
+        leaving = self.config.planner.preheat_for
+        if leaving is None or self.state.get("departure_done") == leaving.isoformat():
+            return
+        start = leaving - timedelta(minutes=self.config.preheat.duration_minutes)
+        if not start <= self.now < leaving - agenda.LATEST:
+            return
+        self._remember(departure_done=leaving.isoformat())
+        if self._just_preheated():
+            return
+        label = "Préchauffage pour ton voyage"
+        latest = self._reread()
+        if latest is not None and latest.climate_on:
+            self._log(
+                "action", f"{label} sauté : la climatisation est déjà en marche.", push=False
+            )
+            return
+        self._start_preheat(label, "avant ton départ", latest)
 
     def _agenda_due(self, reading: agenda.Reading) -> PlannedPreheat | None:
         planned = agenda.plan(

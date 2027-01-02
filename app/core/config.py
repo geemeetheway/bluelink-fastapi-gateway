@@ -68,11 +68,26 @@ class Settings(BaseSettings):
     # elle donne tout le contenu de l'agenda.
     CALENDAR_URL: SecretStr | None = None
 
+    # Planificateur de voyage. Clé gratuite de developer.nlr.gov, pour la liste des bornes.
+    STATIONS_API_KEY: SecretStr | None = None
+    # Carte téléchargée une fois, à la demande : environ 1 Go pour le Québec.
+    ROUTING_MAP_URL: str = (
+        "https://download.geofabrik.de/north-america/canada/quebec-latest.osm.pbf"
+    )
+    ROUTING_DIR: Path = Path("data/routing")
+    # Recherche d'une destination par son nom. « off » : seulement sur la carte.
+    GEOCODER_URL: str = "https://nominatim.openstreetmap.org/search"
+
     # Pour l'heure des automatisations et le découpage par jour.
     TIMEZONE: str = "America/Toronto"
 
     # 0 = pas de lecture automatique.
     BLUELINK_SYNC_MINUTES: int = 30
+
+    @field_validator("GEOCODER_URL")
+    @classmethod
+    def _geocoder_off(cls, value: str) -> str:
+        return "" if value.strip().lower() == "off" else value
 
     @field_validator("BLUELINK_SYNC_MINUTES")
     @classmethod
