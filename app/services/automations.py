@@ -27,8 +27,9 @@ from app.db.models.history import Event, PushSubscription
 from app.db.models.parking import ParkingSpot
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
-from app.schemas.history import Battery12V, VehicleConfig
+from app.schemas.history import Battery12V, PlannedPreheat, VehicleConfig
 from app.services import (
+    agenda,
     battery_12v,
     charge_plan,
     charge_watch,
@@ -81,6 +82,9 @@ REFUSED_RETRY = timedelta(hours=24)
 ZONE_RETRY = timedelta(hours=2)
 PARKING_URL = "/#voiture/stationnement"
 WASH_URL = "/#voiture/lave-auto"
+# Un agenda mal choisi ne doit pas faire chauffer l'auto toute la journée.
+MAX_AGENDA_PREHEATS = 4
+AGENDA_SILENT = timedelta(hours=6)
 CONFIRM_ATTEMPTS = 24
 CONFIRM_DELAY_SECONDS = 5
 
@@ -118,6 +122,7 @@ class Automations:
             return
         self._storm()
         self._preheat()
+        self._agenda()
         self._unlocked()
         self._off_peak_changed()
         self._not_charging()
@@ -151,6 +156,7 @@ class Automations:
         c = self.config
         return (
             c.preheat.enabled
+            or c.agenda.enabled
             or c.low_battery.enabled
             or c.off_peak.enabled
             or c.plug_reminder.enabled
@@ -226,34 +232,120 @@ class Automations:
         ):
             return
         self._remember(preheat_on=today)
-        if self._paused("Préchauffage"):
+        if self._just_preheated():
+            self._log(
+                "action",
+                "Préchauffage à l'horaire sauté : l'auto vient d'être préchauffée.",
+                push=False,
+            )
             return
-        if self._washing():
-            self._log("action", "Préchauffage sauté : mode lave-auto en cours.")
-            return
+        self._start_preheat("Préchauffage", "horaire", self._latest())
 
-        latest = self._latest()
+    def _start_preheat(
+        self, label: str, reason: str, latest: VehicleStatus | None, *, quiet: bool = False
+    ) -> bool:
+        """`quiet` : ne pas déranger pour dire qu'il fait trop doux."""
+        rule = self.config.preheat
+        if self._paused(label):
+            return False
+        if self._washing():
+            self._log("action", f"{label} sauté : mode lave-auto en cours.")
+            return False
         if rule.only_plugged and not (latest and latest.is_plugged):
-            self._log("action", "Préchauffage sauté : la voiture n'est pas branchée.")
-            return
-        reason = "horaire"
+            self._log("action", f"{label} sauté : la voiture n'est pas branchée.")
+            return False
         if rule.below_c is not None:
             outside = self._outside_temperature(latest)
             if outside is None:
-                self._log("error", "Préchauffage sauté : température extérieure inconnue.")
-                return
+                self._log("error", f"{label} sauté : température extérieure inconnue.")
+                return False
             if outside >= rule.below_c:
                 self._log(
-                    "action", f"Préchauffage sauté : il fait {_celsius(outside)} dehors."
+                    "action",
+                    f"{label} sauté : il fait {_celsius(outside)} dehors.",
+                    push=not quiet,
                 )
-                return
+                return False
             reason = f"{_celsius(outside)} dehors"
-        self._run(
-            "Préchauffage",
-            Command.CLIMATE_START,
-            self._climate_options(),
-            reason,
+        return self._send_preheat(label, self._climate_options(), reason)
+
+    def _send_preheat(self, label: str, options: dict[str, Any], reason: str) -> bool:
+        confirmed = self._run(label, Command.CLIMATE_START, options, reason)
+        if confirmed:
+            until = self.now + timedelta(minutes=options["duration_minutes"])
+            self._remember(preheat_until=until.isoformat())
+        return confirmed
+
+    def _just_preheated(self) -> bool:
+        """Un autre préchauffage vient de partir, pour le même départ."""
+        until = self.state.get("preheat_until")
+        return bool(until) and self.now < datetime.fromisoformat(until) + agenda.GAP
+
+    # ------------------------------------------------------------------
+    # Agenda
+    # ------------------------------------------------------------------
+    def _agenda(self) -> None:
+        rule = self.config.agenda
+        if not rule.enabled or not agenda.reader.configured:
+            return
+        reading = agenda.reader.read(self.now)
+        self._agenda_failing(reading)
+        if self._agenda_due(reading) is None:
+            return
+        item = self._agenda_due(agenda.reader.read(self.now, agenda.JUST_BEFORE))
+        if item is None:
+            return
+        # Les heures seulement, et pour un jour : rien d'autre de l'agenda n'est gardé.
+        yesterday = self.now - timedelta(days=1)
+        done = [
+            at
+            for at in self.state.get("agenda_done") or []
+            if datetime.fromisoformat(at) > yesterday
+        ]
+        self._remember(agenda_done=[*done, item.appointment_at.isoformat()])
+        if self._just_preheated():
+            return
+
+        label = "Préchauffage pour ton agenda"
+        today = self.now.astimezone(history.local_zone()).date().isoformat()
+        sent = self.state.get("agenda_sent") or {}
+        count = sent.get("count", 0) if sent.get("day") == today else 0
+        if count >= MAX_AGENDA_PREHEATS:
+            self._log(
+                "action",
+                f"{label} sauté : déjà {MAX_AGENDA_PREHEATS} aujourd'hui.",
+                push=False,
+            )
+            return
+        latest = self._reread()
+        if latest is not None and latest.climate_on:
+            self._log(
+                "action", f"{label} sauté : la climatisation est déjà en marche.", push=False
+            )
+            return
+        if self._start_preheat(label, "avant ton départ", latest, quiet=True):
+            self._remember(agenda_sent={"day": today, "count": count + 1})
+
+    def _agenda_due(self, reading: agenda.Reading) -> PlannedPreheat | None:
+        planned = agenda.plan(
+            reading.appointments, self.config.agenda, self.config.preheat, self.now
         )
+        return agenda.due(planned, self.state.get("agenda_done") or [], self.now)
+
+    def _agenda_failing(self, reading: agenda.Reading) -> None:
+        """Une seule alerte par panne : sans agenda, rien ne préchauffe."""
+        told = self.state.get("agenda_told", False)
+        failing = reading.failing_since is not None
+        if told and not failing:
+            self._remember(agenda_told=False)
+        elif failing and not told and self.now - reading.failing_since >= AGENDA_SILENT:
+            self._remember(agenda_told=True)
+            self._log(
+                "error",
+                "Ton agenda ne se lit plus depuis plusieurs heures : pas de préchauffage "
+                f"avant tes rendez-vous. {reading.error}",
+                url="/#automatisations",
+            )
 
     def _climate_options(self, **changes: Any) -> dict[str, Any]:
         chosen = {"temperature", "duration_minutes", "defrost", "heated_wheel"}
@@ -329,7 +421,7 @@ class Automations:
 
     def _start_early(self, usual: datetime, told: dict[str, Any]) -> None:
         rule, mode = self.config.preheat, self.config.storm
-        if self._washing():
+        if self._washing() or self._just_preheated():
             return
         latest = self._reread()
         if self._in_the_garage(latest):
@@ -355,9 +447,8 @@ class Automations:
             return
 
         found = asdict(night) if night else told
-        confirmed = self._run(
+        confirmed = self._send_preheat(
             "Préchauffage devancé",
-            Command.CLIMATE_START,
             self._climate_options(duration_minutes=first, defrost=True),
             storm.describe(found["snow_cm"], found["ice_mm"]),
         )
@@ -429,9 +520,8 @@ class Automations:
                     push=False,
                 )
                 return
-        self._run(
+        self._send_preheat(
             "Suite du préchauffage",
-            Command.CLIMATE_START,
             self._climate_options(duration_minutes=then["minutes"], defrost=True),
             "mode tempête",
         )

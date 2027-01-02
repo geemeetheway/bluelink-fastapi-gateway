@@ -164,6 +164,9 @@ Zones live in the settings of the vehicle. `app/services/zones.py` computes the 
 
 The Canadian client of `hyundai_kia_connect_api` asks for the position only when the odometer has grown, and keeps the old one if that request fails. `HyundaiProvider` then reports the position as unknown and allows one more attempt, no more, because each attempt sends the PIN.
 
+### Calendar
+`app/services/agenda.py` keeps the next appointments in memory only, in one reader shared by the background task and the page. `recurring-ical-events` expands the repetitions, with their exceptions and time zones. The plan is computed again each minute from that reading, so there is nothing to keep in step when an appointment moves. The state of the vehicle only remembers the times already handled, for a day, and `preheat_until`, set by every automatic preheating, which keeps two rules from serving the same departure.
+
 ### FamilyAccess
 A person who can see the car and nothing else. `routes_family.py` has its own key check and does not receive the Hyundai provider, so this page cannot reach the car even by mistake. `tests/test_family.py` tries a family key on every route of the API: a new route is covered without changing the test.
 

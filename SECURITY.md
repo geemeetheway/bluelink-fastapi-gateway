@@ -64,6 +64,8 @@ The database keeps the car's positions, which reveal where you live and your hab
 - alerts, encrypted for your device, through its browser's push service (Google for Chrome);
 - the area shown on the maps of trips and zones, since their images are requested from OpenStreetMap by your browser.
 
+The calendar address in `.env` is a secret that opens the whole calendar. It is never logged, returned by the API or included in an error message, and it must use HTTPS. Titles and times stay in the memory of the server, and the title is shown in the app. Nothing of an appointment is written in the database or the journal, except its start time: for a day once it is handled, or in the settings if you cancel its preheating.
+
 The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
 
 Receipts can show a name, a place or part of a card number. They need the main API key, are checked by their content rather than their name, and are never cached. Photos sent from the page lose their hidden data, including the position; a PDF, or a file sent directly to the API, is stored as is.

@@ -1,18 +1,20 @@
 import type { Settings } from "../hooks/useSettings";
 import type { VehicleConfig } from "../types";
+import { AgendaSettings } from "./AgendaSettings";
 import { Stepper } from "./Stepper";
 import { StormSettings } from "./StormSettings";
 import { Switch } from "./Switch";
 import { WeekDays } from "./WeekDays";
 
 interface Props {
+  vehicleId: number;
   config: VehicleConfig;
   update: Settings["update"];
 }
 
 const degrees = new Intl.NumberFormat("fr-CA", { maximumFractionDigits: 1 });
 
-export function PreheatSettings({ config, update }: Props) {
+export function PreheatSettings({ vehicleId, config, update }: Props) {
   const rule = config.preheat;
   const change = (changes: Partial<VehicleConfig["preheat"]>) =>
     update({ preheat: { ...rule, ...changes } });
@@ -47,6 +49,12 @@ export function PreheatSettings({ config, update }: Props) {
             />
           </label>
           <WeekDays label="Jours" days={rule.days} onChange={(days) => change({ days })} />
+        </>
+      )}
+      <AgendaSettings vehicleId={vehicleId} config={config} update={update} />
+      {(rule.enabled || config.agenda.enabled) && (
+        <>
+          <h3>Réglages du chauffage</h3>
           <Stepper
             label="Température"
             value={rule.temperature}
@@ -98,7 +106,7 @@ export function PreheatSettings({ config, update }: Props) {
             checked={rule.heated_wheel}
             onChange={(heated_wheel) => change({ heated_wheel })}
           />
-          <StormSettings config={config} update={update} />
+          {rule.enabled && <StormSettings config={config} update={update} />}
         </>
       )}
     </>

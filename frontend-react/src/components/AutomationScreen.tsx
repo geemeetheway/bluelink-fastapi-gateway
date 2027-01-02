@@ -39,6 +39,7 @@ export function AutomationScreen({ vehicleId, status, settings }: Props) {
     return settings.error ? <ErrorMessage>{settings.error}</ErrorMessage> : null;
   }
 
+  const preheats = config.preheat.enabled || config.agenda.enabled;
   return (
     <div className="screen">
       <p className="save-status" role="status">
@@ -52,10 +53,10 @@ export function AutomationScreen({ vehicleId, status, settings }: Props) {
         <Panel
           icon={Fan}
           title="Préchauffage"
-          state={config.preheat.enabled ? "Activé" : "Désactivé"}
-          tone={config.preheat.enabled ? "active" : "neutral"}
+          state={preheats ? "Activé" : "Désactivé"}
+          tone={preheats ? "active" : "neutral"}
         >
-          <PreheatSettings config={config} update={update} />
+          <PreheatSettings vehicleId={vehicleId} config={config} update={update} />
         </Panel>
 
         <Panel

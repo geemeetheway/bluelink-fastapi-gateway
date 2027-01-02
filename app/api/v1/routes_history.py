@@ -10,6 +10,7 @@ from sqlalchemy import select
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.history import Event, Trip
 from app.schemas.history import (
+    AgendaRead,
     Battery12V,
     BatteryHealth,
     ChargeAlert,
@@ -29,6 +30,7 @@ from app.schemas.history import (
     ZoneState,
 )
 from app.services import (
+    agenda,
     battery_12v,
     battery_health,
     charge_watch,
@@ -197,6 +199,33 @@ def storm_plan(vehicle: ExistingVehicle, db: Db):
         snow_cm=told["snow_cm"],
         ice=told["ice_mm"] >= storm.ICE_MM,
         lowest=told["lowest"],
+    )
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/agenda",
+    response_model=AgendaRead,
+    summary="Prochains préchauffages selon l'agenda",
+)
+def planned_preheats(
+    vehicle: ExistingVehicle,
+    db: Db,
+    refresh: Annotated[bool, Query(description="Relire l'agenda maintenant.")] = False,
+):
+    now = datetime.now(UTC)
+    if not agenda.reader.configured:
+        return AgendaRead(
+            configured=False, read_at=None, error=None, appointments=0, planned=[]
+        )
+    age = agenda.JUST_BEFORE / 4 if refresh else agenda.READ_EVERY
+    reading = agenda.reader.read(now, age)
+    config = vehicle_settings.get_config(db, vehicle.id)
+    return AgendaRead(
+        configured=True,
+        read_at=reading.read_at,
+        error=reading.error,
+        appointments=len(reading.appointments),
+        planned=agenda.plan(reading.appointments, config.agenda, config.preheat, now),
     )
 
 

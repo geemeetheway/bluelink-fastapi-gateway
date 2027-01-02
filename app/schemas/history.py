@@ -59,6 +59,24 @@ class StormMode(BaseModel):
     )
 
 
+class AgendaPreheat(BaseModel):
+    """
+    Préchauffe avant un rendez-vous, avec les réglages de `preheat`. Écrire « #auto »
+    dans un rendez-vous le fait toujours compter; « #auto 45 » règle son trajet.
+    """
+
+    enabled: bool = False
+    which: Literal["place", "keyword", "all"] = Field(
+        "place", description="Ceux qui ont un lieu, ceux marqués #auto, ou tous."
+    )
+    travel_minutes: int = Field(
+        30, ge=5, le=180, description="Trajet, s'il n'est pas précisé."
+    )
+    cancelled: list[AwareDatetime] = Field(
+        [], max_length=100, description="Heures des rendez-vous sans préchauffage."
+    )
+
+
 class LowBattery(BaseModel):
     enabled: bool = False
     threshold: int = Field(20, ge=10, le=50, description="En %.")
@@ -229,6 +247,7 @@ class VehicleConfig(BaseModel):
     weather_enabled: bool = False
     preheat: Preheat = Preheat()
     storm: StormMode = StormMode()
+    agenda: AgendaPreheat = AgendaPreheat()
     low_battery: LowBattery = LowBattery()
     off_peak: OffPeak = OffPeak()
     plug_reminder: PlugReminder = PlugReminder()
@@ -256,9 +275,12 @@ class VehicleConfig(BaseModel):
     def _check(self) -> "VehicleConfig":
         if (self.home_latitude is None) != (self.home_longitude is None):
             raise ValueError("La maison demande une latitude et une longitude.")
-        for rule in (self.preheat, self.plug_reminder):
-            if rule.enabled and rule.below_c is not None and not self.weather_enabled:
-                raise ValueError("La condition de température demande d'activer la météo.")
+        cold = [
+            (self.preheat.enabled or self.agenda.enabled, self.preheat.below_c),
+            (self.plug_reminder.enabled, self.plug_reminder.below_c),
+        ]
+        if not self.weather_enabled and any(on and limit is not None for on, limit in cold):
+            raise ValueError("La condition de température demande d'activer la météo.")
         if self.storm.enabled and not self.weather_enabled:
             raise ValueError("Le mode tempête demande d'activer la météo.")
         return self
@@ -476,6 +498,26 @@ class StormPlan(BaseModel):
     snow_cm: float
     ice: bool
     lowest: float
+
+
+class PlannedPreheat(BaseModel):
+    title: str = Field(description="Lu à l'instant, jamais enregistré.")
+    appointment_at: UtcDatetime = Field(
+        description="À ajouter à `agenda.cancelled` pour annuler."
+    )
+    departs_at: UtcDatetime
+    preheat_at: UtcDatetime
+    state: Literal["planned", "covered", "cancelled"] = Field(
+        "planned", description="`covered` : un autre préchauffage sert au même départ."
+    )
+
+
+class AgendaRead(BaseModel):
+    configured: bool = Field(description="CALENDAR_URL est rempli dans .env.")
+    read_at: UtcDatetime | None
+    error: str | None
+    appointments: int = Field(description="À heure fixe, dans les sept prochains jours.")
+    planned: list[PlannedPreheat]
 
 
 class ZoneExit(BaseModel):

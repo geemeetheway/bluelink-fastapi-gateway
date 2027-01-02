@@ -7,6 +7,7 @@ import { useSettings } from "../hooks/useSettings";
 import { canListen } from "../hooks/useSpeech";
 import { useRoute } from "../hooks/useTab";
 import type { Vehicle, VehicleStatus } from "../types";
+import { AgendaNotice } from "./AgendaNotice";
 import { AutomationScreen } from "./AutomationScreen";
 import { ChargeAlert } from "./ChargeAlert";
 import { ChargePanel } from "./ChargePanel";
@@ -107,6 +108,7 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
           />
           {canRead && <ChargeAlert vehicleId={vehicle.id} status={status} command={command} />}
           <StormNotice vehicleId={vehicle.id} settings={settings} />
+          <AgendaNotice vehicleId={vehicle.id} settings={settings} />
           <Notices vehicleId={vehicle.id} />
           <VehicleHero
             status={status}

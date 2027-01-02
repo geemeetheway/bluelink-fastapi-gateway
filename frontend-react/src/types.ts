@@ -136,6 +136,14 @@ export interface VehicleConfig {
     /** Jour où le préchauffage garde son heure */
     cancelled_on: string | null;
   };
+  /** Préchauffe avant un rendez-vous, avec les réglages de preheat */
+  agenda: {
+    enabled: boolean;
+    which: "place" | "keyword" | "all";
+    travel_minutes: number;
+    /** Heures des rendez-vous sans préchauffage */
+    cancelled: string[];
+  };
   /** below_c null = tous les soirs, sans météo */
   plug_reminder: { enabled: boolean; at: string; threshold: number; below_c: number | null };
   alert_charge_stopped: boolean;
@@ -383,6 +391,25 @@ export interface Battery12V {
   needed_days: number;
   paused: boolean;
   days: { day: string; lowest: number | null }[];
+}
+
+export interface PlannedPreheat {
+  title: string;
+  appointment_at: string;
+  departs_at: string;
+  preheat_at: string;
+  /** covered = un autre préchauffage sert au même départ */
+  state: "planned" | "covered" | "cancelled";
+}
+
+export interface Agenda {
+  /** L'adresse est dans .env */
+  configured: boolean;
+  read_at: string | null;
+  error: string | null;
+  /** À heure fixe, dans les sept prochains jours */
+  appointments: number;
+  planned: PlannedPreheat[];
 }
 
 export interface StormPlan {

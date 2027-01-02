@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # Contact exigé par la norme : « mailto:... » ou l'adresse d'un site, sans chemin.
     PUSH_CONTACT: str = "https://jimmylavoie.com"
 
+    # Adresse iCal privée d'un agenda, pour préchauffer avant un rendez-vous. Un secret :
+    # elle donne tout le contenu de l'agenda.
+    CALENDAR_URL: SecretStr | None = None
+
     # Pour l'heure des automatisations et le découpage par jour.
     TIMEZONE: str = "America/Toronto"
 
