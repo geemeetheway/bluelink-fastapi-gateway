@@ -3,7 +3,7 @@ import { useState } from "react";
 import { getReports } from "../../api/insights";
 import { money, monthName, oneDecimal, whole } from "../../format";
 import type { Settings } from "../../hooks/useSettings";
-import type { MonthlyReport, VehicleConfig } from "../../types";
+import type { ChargeShare, MonthlyReport, VehicleConfig } from "../../types";
 import { Switch } from "../Switch";
 import { Loaded } from "./Loaded";
 
@@ -96,14 +96,16 @@ function Reports({ reports }: { reports: MonthlyReport[] }) {
 
       <Comparison report={report} previous={older} />
 
-      {report.public_sessions > 0 && (
+      {report.public.sessions > 0 && <HomeAndPublic report={report} />}
+
+      {report.unknown_sessions > 0 && (
         <p className="flag">
           <TriangleAlert />
           <span>
-            {report.public_sessions} recharge{report.public_sessions > 1 && "s"} publique
-            {report.public_sessions > 1 && "s"} ({whole.format(report.public_energy_kwh)} kWh)
-            sans coût connu.
-            {saved != null && " L'économie réelle est donc plus petite."}
+            {report.unknown_sessions} recharge{report.unknown_sessions > 1 && "s"} publique
+            {report.unknown_sessions > 1 && "s"} ({whole.format(report.unknown_energy_kwh)}{" "}
+            kWh) sans coût connu. {saved != null && "L'économie réelle est donc plus petite. "}
+            <a href="#historique/recharge">Inscrire ce que ça a coûté</a>
           </span>
         </p>
       )}
@@ -146,6 +148,42 @@ function Comparison({ report, previous }: ComparisonProps) {
             <th scope="row">{label}</th>
             <td>{value(report)}</td>
             {previous && <td className="muted">{value(previous)}</td>}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** Part, coût et prix du kWh, à la maison et aux bornes */
+function HomeAndPublic({ report }: { report: MonthlyReport }) {
+  const total = report.home.energy_kwh + report.public.energy_kwh;
+  const rows: [string, ChargeShare][] = [
+    ["Maison", report.home],
+    ["Bornes", report.public],
+  ];
+  return (
+    <table>
+      <caption className="sr-only">Maison et bornes publiques</caption>
+      <thead>
+        <tr>
+          <td />
+          <th scope="col">Part</th>
+          <th scope="col">Coût</th>
+          <th scope="col">Le kWh</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, share]) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            <td>{total > 0 ? `${whole.format((share.energy_kwh / total) * 100)} %` : "—"}</td>
+            <td>{money.format(share.cost)}</td>
+            <td>
+              {share.cents_per_kwh === null
+                ? "—"
+                : `${oneDecimal.format(share.cents_per_kwh)} ¢`}
+            </td>
           </tr>
         ))}
       </tbody>

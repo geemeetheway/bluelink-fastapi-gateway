@@ -208,19 +208,59 @@ export interface TripEstimate {
   basis: "temperature" | "average" | null;
 }
 
+/** Ce qui a été payé à une borne */
+export interface PublicChargeWrite {
+  at: string;
+  cost: number;
+  energy_kwh: number | null;
+  network: string | null;
+  note: string | null;
+}
+
+export interface PublicCharge extends PublicChargeWrite {
+  id: number;
+  /** Type du reçu joint */
+  receipt: string | null;
+}
+
 export interface ChargeSession {
+  started_at: string;
   ended_at: string;
-  from_level: number;
-  to_level: number;
+  /** null = paiement sans recharge détectée */
+  from_level: number | null;
+  to_level: number | null;
   energy_kwh: number;
   /** null = maison ou position inconnue */
   at_home: boolean | null;
   /** null = borne publique, coût inconnu */
   cost: number | null;
+  charges: PublicCharge[];
+}
+
+export interface ChargeShare {
+  sessions: number;
+  energy_kwh: number;
+  cost: number;
+  cents_per_kwh: number | null;
+}
+
+interface ChargeTotals {
+  home: ChargeShare;
+  public: ChargeShare;
+  /** Bornes publiques sans coût inscrit */
+  unknown_sessions: number;
+  unknown_energy_kwh: number;
+}
+
+export interface ChargeMonth extends ChargeTotals {
+  month: string;
+  sessions: number;
+  energy_kwh: number;
+  cost: number;
 }
 
 export interface ChargeHistory {
-  months: { month: string; sessions: number; energy_kwh: number; cost: number }[];
+  months: ChargeMonth[];
   sessions: ChargeSession[];
 }
 
@@ -232,17 +272,15 @@ export interface ConsumptionHistory {
   bands: { label: string; days: number; distance_km: number; per_100_km: number }[];
 }
 
-export interface MonthlyReport {
+export interface MonthlyReport extends ChargeTotals {
   /** AAAA-MM */
   month: string;
   complete: boolean;
   distance_km: number;
   per_100_km: number | null;
   charged_kwh: number;
-  /** Sans les bornes publiques */
+  /** Sans les recharges publiques à coût inconnu */
   cost: number;
-  public_sessions: number;
-  public_energy_kwh: number;
   gas_cost: number | null;
   savings: number | null;
 }

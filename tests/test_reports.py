@@ -65,7 +65,7 @@ def test_month_totals(filled):
     assert december.per_100_km == 20
     assert december.charged_kwh == 70  # 30, 30 et 10 kWh
     assert december.cost == 4
-    assert (december.public_sessions, december.public_energy_kwh) == (1, 30)
+    assert (december.unknown_sessions, december.unknown_energy_kwh) == (1, 30)
     assert december.gas_cost == pytest.approx(103 * 0.08 * 1.5)
     assert december.savings == pytest.approx(12.36 - 4)
     assert (november.distance_km, november.charged_kwh) == (200, 0)

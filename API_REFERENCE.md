@@ -96,6 +96,18 @@ It accepts `API_KEY` or `ASSIST_API_KEY`. A request to unlock is never carried o
 | `POST /push/subscriptions/remove` | Unsubscribe a device |
 | `POST /push/test` | Send a test alert |
 
+## Public charging
+
+| Route | Purpose |
+|---|---|
+| `POST /vehicles/{id}/public-charges` | `{"at": "2026-12-20T12:30:00Z", "cost": 9.87, "energy_kwh": 24.1, "network": "FLO", "note": null}`; only `at` and `cost` are required, and 0 means free |
+| `PUT /vehicles/{id}/public-charges/{charge_id}` | Same body, to correct it |
+| `DELETE /vehicles/{id}/public-charges/{charge_id}` | Erase the payment and its receipt |
+| `PUT /vehicles/{id}/public-charges/{charge_id}/receipt` | The file itself as the body: JPEG, PNG, WebP or PDF, 5 MB at most |
+| `GET`, `DELETE /vehicles/{id}/public-charges/{charge_id}/receipt` | Read or remove the receipt |
+
+Payments appear in `GET /vehicles/{id}/history/charges`, in the `charges` of their session. A session without `from_level` is a payment that matches no detected session. Months and reports give `home` and `public`, each with `sessions`, `energy_kwh`, `cost` and `cents_per_kwh`, plus `unknown_sessions` and `unknown_energy_kwh`.
+
 ## Parking
 
 | Route | Purpose |

@@ -9,7 +9,7 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.db.models.history import DailyDriving
-from app.schemas.history import ChargeMonth, MonthlyReport, VehicleConfig
+from app.schemas.history import ChargeMonth, ChargeTotals, MonthlyReport, VehicleConfig
 from app.services import history
 
 MONTHS = (
@@ -70,8 +70,7 @@ def _report(
         per_100_km=history.per_100_km(days) if days else None,
         charged_kwh=charge.energy_kwh if charge else 0,
         cost=cost,
-        public_sessions=charge.public_sessions if charge else 0,
-        public_energy_kwh=charge.public_energy_kwh if charge else 0,
+        **(charge.model_dump(include=set(ChargeTotals.model_fields)) if charge else {}),
         gas_cost=gas_cost,
         savings=None if gas_cost is None else round(gas_cost - cost, 2),
     )
@@ -87,10 +86,10 @@ def summary(report: MonthlyReport) -> str:
     if report.savings is not None:
         verb = "Économie" if report.savings >= 0 else "Surcoût"
         parts.append(f"{verb} d'environ {whole(abs(report.savings))} $ sur l'essence.")
-    if report.public_sessions:
-        plural = "s" if report.public_sessions > 1 else ""
+    if report.unknown_sessions:
+        plural = "s" if report.unknown_sessions > 1 else ""
         parts.append(
-            f"{report.public_sessions} recharge{plural} publique{plural} à coût inconnu."
+            f"{report.unknown_sessions} recharge{plural} publique{plural} à coût inconnu."
         )
     return " ".join(parts)
 

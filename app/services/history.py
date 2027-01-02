@@ -18,12 +18,13 @@ from app.schemas.history import (
     ChargeHistory,
     ChargeMonth,
     ChargeSession,
+    ChargeShare,
     ConsumptionBand,
     ConsumptionDay,
     ConsumptionHistory,
     VehicleConfig,
 )
-from app.services import weather
+from app.services import public_charges, weather
 from app.services.telematics.base import DailyStats
 
 # Part de l'énergie de la prise qui se rend à la batterie en recharge lente.
@@ -123,6 +124,7 @@ def _session(readings: list[VehicleStatus], config: VehicleConfig) -> ChargeSess
     energy = gain / 100 * config.battery_kwh / CHARGE_EFFICIENCY
     at_home = is_home_reading(last, config)
     return ChargeSession(
+        started_at=first.timestamp,
         ended_at=last.timestamp,
         from_level=first.battery_level,
         to_level=last.battery_level,
@@ -165,7 +167,11 @@ def charge_sessions(
         .options(defer(VehicleStatus.raw_payload))
         .order_by(VehicleStatus.timestamp)
     )
-    sessions = find_sessions(list(readings), config)[::-1]
+    sessions = public_charges.attach(
+        find_sessions(list(readings), config),
+        public_charges.list_since(db, vehicle_id, start - timedelta(days=2)),
+    )
+    sessions.sort(key=lambda session: session.ended_at, reverse=True)
     return [s for s in sessions if s.ended_at.replace(tzinfo=None) >= start]
 
 
@@ -186,17 +192,40 @@ def charge_months(sessions: list[ChargeSession]) -> list[ChargeMonth]:
     months: dict[str, list[ChargeSession]] = defaultdict(list)
     for session in sessions:
         months[session.ended_at.astimezone(local_zone()).strftime("%Y-%m")].append(session)
-    return [
-        ChargeMonth(
-            month=month,
-            sessions=len(items),
-            energy_kwh=round(sum(s.energy_kwh for s in items), 1),
-            cost=round(sum(s.cost or 0 for s in items), 2),
-            public_sessions=sum(s.at_home is False for s in items),
-            public_energy_kwh=round(sum(s.energy_kwh for s in items if s.at_home is False), 1),
-        )
-        for month, items in months.items()
-    ]
+    return [_month(month, items) for month, items in months.items()]
+
+
+def _month(month: str, items: list[ChargeSession]) -> ChargeMonth:
+    unknown = [s for s in items if s.cost is None]
+    return ChargeMonth(
+        month=month,
+        sessions=len(items),
+        energy_kwh=_energy(items),
+        cost=_cost(items),
+        home=_share([s for s in items if s.at_home is not False]),
+        public=_share([s for s in items if s.at_home is False]),
+        unknown_sessions=len(unknown),
+        unknown_energy_kwh=_energy(unknown),
+    )
+
+
+def _share(items: list[ChargeSession]) -> ChargeShare:
+    measured = [s for s in items if s.cost is not None and s.energy_kwh > 0]
+    price = _cost(measured) / _energy(measured) * 100 if measured else None
+    return ChargeShare(
+        sessions=len(items),
+        energy_kwh=_energy(items),
+        cost=_cost(items),
+        cents_per_kwh=None if price is None else round(price, 1),
+    )
+
+
+def _energy(items: list[ChargeSession]) -> float:
+    return round(sum(s.energy_kwh for s in items), 1)
+
+
+def _cost(items: list[ChargeSession]) -> float:
+    return round(sum(s.cost or 0 for s in items), 2)
 
 
 # ----------------------------------------------------------------------

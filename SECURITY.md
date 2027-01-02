@@ -66,6 +66,8 @@ The database keeps the car's positions, which reveal where you live and your hab
 
 The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
 
+Receipts can show a name, a place or part of a card number. They need the main API key, are checked by their content rather than their name, and are never cached. Photos sent from the page lose their hidden data, including the position; a PDF, or a file sent directly to the API, is stored as is.
+
 Watched zones are places you saved, like your home: they are kept until you remove them, whatever the retention. The alert, the journal and the state of the rule hold the name of the zone and the time, never a position.
 
 A saved parking spot is erased when the car leaves. Its position and note are never written in the journal. The note is part of the alert, so it can show on a locked screen. Opening the walking directions sends the spot to Google Maps.

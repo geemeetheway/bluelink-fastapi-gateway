@@ -26,6 +26,7 @@ from app.db.models.history import (
 )
 from app.db.models.maintenance import MaintenanceEntry, MaintenanceItem, TireSet
 from app.db.models.parking import ParkingSpot
+from app.db.models.public_charge import ChargeReceipt, PublicCharge
 from app.db.models.recall import Recall, RecallCheck
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
@@ -39,7 +40,7 @@ from app.schemas.admin import (
     JournalEntry,
     JournalPage,
 )
-from app.services import history, vehicle_settings
+from app.services import history, public_charges, vehicle_settings
 from app.services.operations import utcnow
 from app.services.sync import LoopState
 from app.services.telematics.base import TelematicsProvider
@@ -308,6 +309,9 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (MaintenanceEntry, set()),
     (FamilyAccess, {"key_hash"}),
     (ParkingSpot, {"action_hash"}),
+    (PublicCharge, set()),
+    # Les fichiers sont à part, dans le dossier « recus ».
+    (ChargeReceipt, {"data"}),
 )
 
 
@@ -323,4 +327,12 @@ def export(db: Session) -> bytes:
                 f"{model.__tablename__}.json",
                 json.dumps(content, default=str, ensure_ascii=False, indent=1),
             )
+        # Un reçu à la fois en mémoire
+        for charge_id in db.scalars(select(ChargeReceipt.charge_id)).all():
+            kind, data = db.execute(
+                select(ChargeReceipt.content_type, ChargeReceipt.data).where(
+                    ChargeReceipt.charge_id == charge_id
+                )
+            ).one()
+            archive.writestr(f"recus/{charge_id}.{public_charges.EXTENSIONS[kind]}", data)
     return out.getvalue()

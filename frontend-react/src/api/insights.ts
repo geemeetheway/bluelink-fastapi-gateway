@@ -10,6 +10,8 @@ import type {
   MaintenanceOverview,
   MonthlyReport,
   Parking,
+  PublicCharge,
+  PublicChargeWrite,
   ReadingPace,
   Recall,
   RecallOverview,
@@ -188,3 +190,29 @@ export const extendParkingReminder = async (id: number, minutes: number) =>
 
 export const cancelParkingReminder = async (id: number) =>
   (await client.delete<Parking>(`${vehicle(id)}/parking/reminder`)).data;
+
+const payments = (id: number, path = "") => `${vehicle(id)}/public-charges${path}`;
+
+export const addPublicCharge = async (id: number, charge: PublicChargeWrite) =>
+  (await client.post<PublicCharge>(payments(id), charge)).data;
+
+export const changePublicCharge = async (
+  id: number,
+  chargeId: number,
+  charge: PublicChargeWrite,
+) => (await client.put<PublicCharge>(payments(id, `/${chargeId}`), charge)).data;
+
+export const deletePublicCharge = (id: number, chargeId: number) =>
+  client.delete(payments(id, `/${chargeId}`));
+
+export const sendReceipt = (id: number, chargeId: number, receipt: Blob) =>
+  client.put(payments(id, `/${chargeId}/receipt`), receipt, {
+    headers: { "Content-Type": receipt.type },
+  });
+
+export const getReceipt = async (id: number, chargeId: number) =>
+  (await client.get<Blob>(payments(id, `/${chargeId}/receipt`), { responseType: "blob" }))
+    .data;
+
+export const deleteReceipt = (id: number, chargeId: number) =>
+  client.delete(payments(id, `/${chargeId}/receipt`));

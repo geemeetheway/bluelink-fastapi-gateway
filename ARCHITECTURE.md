@@ -143,6 +143,9 @@ Stores time‑series status snapshots:
 - doors, climate, odometer, location  
 - raw Hyundai answer, for diagnosis  
 
+### PublicCharge and ChargeReceipt
+Charging sessions are computed from the readings and never stored, so a payment cannot point to one. `app/services/public_charges.py` attaches each payment to the closest session in time, never one at home, and turns the others into sessions of their own. Every total then counts them without a special case.
+
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
 

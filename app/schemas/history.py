@@ -13,6 +13,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.schemas.public_charge import PublicChargeRead
 from app.schemas.vehicle import UtcDatetime
 
 # Tarif D d'Hydro-Québec au 1er avril 2026, 2e tranche (11,142 ¢), taxes comprises.
@@ -264,21 +265,42 @@ class VehicleConfig(BaseModel):
 
 
 class ChargeSession(BaseModel):
+    started_at: UtcDatetime = Field(description="Dernier relevé avant la hausse.")
     ended_at: UtcDatetime
-    from_level: int
-    to_level: int
-    energy_kwh: float = Field(description="À la prise, pertes comprises. Estimation.")
+    from_level: int | None = Field(description="Nul : paiement sans recharge détectée.")
+    to_level: int | None
+    energy_kwh: float = Field(
+        description="Facturée par la borne si elle est connue. Sinon estimée, à la prise, "
+        "pertes comprises."
+    )
     at_home: bool | None = Field(description="Nul si la maison ou la position est inconnue.")
-    cost: float | None = Field(description="En dollars. Nul à une borne publique.")
+    cost: float | None = Field(description="En dollars. Nul : borne publique, coût inconnu.")
+    charges: list[PublicChargeRead] = Field([], description="Paiements inscrits.")
 
 
-class ChargeMonth(BaseModel):
+class ChargeShare(BaseModel):
+    sessions: int = 0
+    energy_kwh: float = 0
+    cost: float = 0
+    cents_per_kwh: float | None = Field(
+        None, description="Recharges dont le coût et l'énergie sont connus."
+    )
+
+
+class ChargeTotals(BaseModel):
+    """`home` comprend les recharges de lieu inconnu, au prix de la maison."""
+
+    home: ChargeShare = ChargeShare()
+    public: ChargeShare = ChargeShare()
+    unknown_sessions: int = Field(0, description="Bornes publiques sans coût inscrit.")
+    unknown_energy_kwh: float = 0
+
+
+class ChargeMonth(ChargeTotals):
     month: str
     sessions: int
     energy_kwh: float
-    cost: float = Field(description="Sans les bornes publiques, dont le prix est inconnu.")
-    public_sessions: int
-    public_energy_kwh: float
+    cost: float = Field(description="Sans les recharges publiques à coût inconnu.")
 
 
 class ChargeHistory(BaseModel):
@@ -309,15 +331,13 @@ class ConsumptionHistory(BaseModel):
     bands: list[ConsumptionBand]
 
 
-class MonthlyReport(BaseModel):
+class MonthlyReport(ChargeTotals):
     month: str
     complete: bool = Field(description="Faux pour le mois en cours.")
     distance_km: float
     per_100_km: float | None
     charged_kwh: float
-    cost: float = Field(description="Sans les bornes publiques, dont le prix est inconnu.")
-    public_sessions: int
-    public_energy_kwh: float
+    cost: float = Field(description="Sans les recharges publiques à coût inconnu.")
     gas_cost: float | None = Field(description="Ce qu'aurait coûté l'essence.")
     savings: float | None
 
