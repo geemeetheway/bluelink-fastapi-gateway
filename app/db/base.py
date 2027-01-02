@@ -10,6 +10,7 @@ from app.db.models.history import (  # noqa: F401
     DailyDriving,
     Event,
     Operation,
+    Prediction,
     PushSubscription,
     Trip,
     VehicleSettings,

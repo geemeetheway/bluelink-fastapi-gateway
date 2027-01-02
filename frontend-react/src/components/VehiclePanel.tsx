@@ -20,6 +20,7 @@ import { Notices } from "./Notices";
 import { ParkingPanel } from "./ParkingPanel";
 import { StormNotice } from "./StormNotice";
 import { TabBar } from "./TabBar";
+import { TomorrowPanel } from "./TomorrowPanel";
 import { TripPanel } from "./TripPanel";
 import { VehicleFacts } from "./VehicleFacts";
 import { VehicleHero } from "./VehicleHero";
@@ -141,6 +142,12 @@ export function VehiclePanel({ vehicle, connected, onError }: Props) {
                 level={status?.battery_level ?? null}
                 settings={settings}
                 command={command}
+              />
+              <TomorrowPanel
+                vehicleId={vehicle.id}
+                status={status}
+                settings={settings}
+                focused={section === "demain"}
               />
               <WashPanel
                 vehicleId={vehicle.id}

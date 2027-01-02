@@ -123,13 +123,20 @@ def night(latitude: float, longitude: float, start: datetime, end: datetime) -> 
     )
 
 
-def daily_means(latitude: float, longitude: float, days: int) -> dict[date, float]:
+def mean_on(latitude: float, longitude: float, day: date) -> float | None:
+    """Moyenne prévue pour demain ou après-demain."""
+    return daily_means(latitude, longitude, 0, forecast_days=3).get(day)
+
+
+def daily_means(
+    latitude: float, longitude: float, days: int, forecast_days: int = 1
+) -> dict[date, float]:
     data = _get(
         latitude,
         longitude,
         daily="temperature_2m_mean",
         past_days=min(days, MAX_PAST_DAYS),
-        forecast_days=1,
+        forecast_days=forecast_days,
     )
     try:
         daily = data["daily"] if data else {"time": [], "temperature_2m_mean": []}

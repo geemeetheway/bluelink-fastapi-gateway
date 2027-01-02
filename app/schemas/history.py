@@ -110,6 +110,12 @@ class PlugReminder(BaseModel):
     below_c: float | None = Field(
         -15, ge=-40, le=15, description="Si la nuit descend plus bas. Nul : tous les soirs."
     )
+    when: Literal["level", "tomorrow"] = Field(
+        "level",
+        description="Sous un niveau, ou s'il en manque pour demain. Alors, `threshold` sert "
+        "tant que demain est impossible à prévoir, et `below_c` ne sert pas.",
+    )
+    also_fine: bool = Field(False, description="Dire aussi quand ça suffit pour demain.")
 
 
 class UnlockedAlert(BaseModel):
@@ -236,6 +242,13 @@ class Destination(BaseModel):
     )
 
 
+class TomorrowChoice(BaseModel):
+    """Une destination pour une journée précise. Ensuite, retour à l'habitude."""
+
+    day: date
+    destination: str = Field(max_length=40)
+
+
 class VehicleConfig(BaseModel):
     """
     Tout ce qui agit ou alerte tout seul est désactivé au départ, sauf les rappels
@@ -265,6 +278,7 @@ class VehicleConfig(BaseModel):
     pace: ReadingPace = ReadingPace()
     parking_lead_minutes: int = Field(15, ge=5, le=60, description="Choix proposé.")
     destinations: list[Destination] = Field([], max_length=20)
+    tomorrow: TomorrowChoice | None = None
     # Niveau sous lequel on ne veut pas arriver.
     reserve_percent: int = Field(10, ge=0, le=50)
     # Voiture à essence qui sert de comparaison
@@ -281,7 +295,10 @@ class VehicleConfig(BaseModel):
             raise ValueError("La maison demande une latitude et une longitude.")
         cold = [
             (self.preheat.enabled or self.agenda.enabled, self.preheat.below_c),
-            (self.plug_reminder.enabled, self.plug_reminder.below_c),
+            (
+                self.plug_reminder.enabled and self.plug_reminder.when == "level",
+                self.plug_reminder.below_c,
+            ),
         ]
         if not self.weather_enabled and any(on and limit is not None for on, limit in cold):
             raise ValueError("La condition de température demande d'activer la météo.")
@@ -522,6 +539,44 @@ class TripEstimate(BaseModel):
     basis: Literal["temperature", "average"] | None = Field(
         None, description="Trajets faits à cette température, ou moyenne générale."
     )
+
+
+class PastPrediction(BaseModel):
+    day: date
+    distance_km: int
+    energy_kwh: float
+    actual_distance_km: int
+    actual_energy_kwh: float
+
+
+class Tomorrow(BaseModel):
+    """
+    `verdict` : `enough`, ça suffit; `tight`, c'est juste; `plug`, brancher ce soir;
+    `raise`, il faut aussi monter la limite de recharge à `charge_to`; `short`, même la
+    charge de la nuit ne suffit pas. Nul s'il manque quelque chose : voir `missing`.
+    """
+
+    day: date
+    verdict: Literal["enough", "tight", "plug", "raise", "short"] | None = None
+    missing: Literal["level", "distance", "consumption"] | None = None
+    level: int | None = None
+    read_at: UtcDatetime | None = None
+    plugged: bool = False
+    morning_level: int | None = Field(None, description="Si rien ne change ce soir.")
+    return_level: int | None = Field(None, description="Peut être négatif.")
+    reserve_percent: int
+    charge_to: int | None = None
+    distance_km: float | None = None
+    distance_basis: Literal["weekday", "workdays", "weekend", "destination"] | None = None
+    days_known: int | None = Field(None, description="Journées qui donnent la distance.")
+    destination: str | None = None
+    temperature_c: float | None = Field(None, description="Moyenne prévue.")
+    per_100_km: float | None = Field(None, description="Avant la correction.")
+    basis: Literal["temperature", "recent", "average"] | None = None
+    correction: float = Field(1, description="Apprise des dernières prédictions.")
+    energy_kwh: float | None = None
+    night_loss: float | None = Field(None, description="En %, d'ici demain matin.")
+    past: list[PastPrediction] = []
 
 
 class Arrival(BaseModel):

@@ -41,6 +41,7 @@ from app.services import (
     reports,
     standby,
     storm,
+    tomorrow,
     vehicle_settings,
     vehicles,
     wash,
@@ -64,6 +65,8 @@ logger = logging.getLogger(__name__)
 PREHEAT_WINDOW = timedelta(minutes=10)
 # Le rappel du soir attend jusque-là une voiture qui rentre plus tard.
 REMINDER_WINDOW = timedelta(hours=2)
+# Chaque soir, pour comparer le lendemain à ce qui avait été prévu
+PREDICTION_AT = clock(20, 0)
 MORNING = clock(8, 0)
 LOW_BATTERY_COOLDOWN = timedelta(hours=6)
 # Réveiller la voiture use sa batterie 12 V.
@@ -121,6 +124,7 @@ class Automations:
         self._monthly_report()
         self._recalls()
         self._maintenance()
+        self._predict_tomorrow()
         if not self._session_alive():
             return
         self._storm()
@@ -960,8 +964,12 @@ class Automations:
             not rule.enabled
             or local - evening >= REMINDER_WINDOW
             or self.state.get("plug_reminder_on") == key
-            or not self._should_be_plugged(self._latest())
         ):
+            return
+        if rule.when == "tomorrow":
+            self._tomorrow_reminder(key, local)
+            return
+        if not self._should_be_plugged(self._latest()):
             return
         self._remember(plug_reminder_on=key)
         latest = self._reread()
@@ -982,6 +990,56 @@ class Automations:
             f"Branche ton auto : la batterie est à {latest.battery_level} %.{cold} "
             f"Relevé {_reading_time(latest, local)}.",
             url="/#voiture",
+        )
+
+    def _tomorrow_reminder(self, key: str, local: datetime) -> None:
+        """La même alerte du soir, selon ce qu'il faut demain. Une seule des deux part."""
+        if not self._is_at_home(self._latest()):
+            return
+        self._remember(plug_reminder_on=key)
+        latest = self._reread()
+        if not self._is_at_home(latest):
+            return
+        found = tomorrow.predict(self.db, self.vehicle.id, self.config, latest, self.now)
+        tomorrow.save(self.db, self.vehicle.id, found)
+        reading = f"Relevé {_reading_time(latest, local)}."
+        if found.verdict is None:
+            if self._should_be_plugged(latest):
+                self._log(
+                    "alert",
+                    f"Branche ton auto : la batterie est à {latest.battery_level} %. Pas "
+                    f"encore assez de données pour prévoir demain. {reading}",
+                    url="/#voiture",
+                )
+            return
+        # Branchée, elle arrivera au niveau prévu sans que personne n'y touche.
+        settled = found.verdict == "enough" or (found.verdict == "tight" and found.plugged)
+        if settled and not self.config.plug_reminder.also_fine:
+            return
+        self._log(
+            "action" if settled else "alert",
+            f"{tomorrow.sentence(found)} {reading}",
+            url="/#voiture/demain",
+        )
+
+    def _predict_tomorrow(self) -> None:
+        """Gardée même sans alerte : la comparaison corrige les prédictions suivantes."""
+        local = self.now.astimezone(history.local_zone())
+        evening = charge_plan.last_time(PREDICTION_AT, local)
+        key = evening.date().isoformat()
+        if local - evening >= REMINDER_WINDOW or self.state.get("predicted_on") == key:
+            return
+        self._remember(predicted_on=key)
+        found = tomorrow.predict(
+            self.db, self.vehicle.id, self.config, self._latest(), self.now
+        )
+        tomorrow.save(self.db, self.vehicle.id, found)
+
+    def _is_at_home(self, latest: VehicleStatus | None) -> bool:
+        return (
+            latest is not None
+            and latest.battery_level is not None
+            and history.is_home_reading(latest, self.config) is True
         )
 
     def _should_be_plugged(self, latest: VehicleStatus | None) -> bool:

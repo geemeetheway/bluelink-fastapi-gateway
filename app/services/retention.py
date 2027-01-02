@@ -8,7 +8,14 @@ from datetime import UTC, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.db.models.history import AppSettings, DailyDriving, Event, Operation, Trip
+from app.db.models.history import (
+    AppSettings,
+    DailyDriving,
+    Event,
+    Operation,
+    Prediction,
+    Trip,
+)
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.admin import Retention
@@ -57,9 +64,10 @@ def purge(db: Session) -> None:
             db.execute(
                 delete(Trip).where(Trip.vehicle_id == vehicle.id, Trip.arrived_at < limit)
             )
-            db.execute(
-                delete(DailyDriving).where(
-                    DailyDriving.vehicle_id == vehicle.id, DailyDriving.day < limit.date()
+            for daily in (DailyDriving, Prediction):
+                db.execute(
+                    delete(daily).where(
+                        daily.vehicle_id == vehicle.id, daily.day < limit.date()
+                    )
                 )
-            )
     db.commit()

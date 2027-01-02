@@ -9,9 +9,14 @@ interface Props {
 }
 
 const COLD_NIGHT = -15;
+const WHEN = [
+  { when: "level", label: "Batterie basse" },
+  { when: "tomorrow", label: "Pas assez pour demain" },
+] as const;
 
 export function PlugReminderSettings({ config, update }: Props) {
   const rule = config.plug_reminder;
+  const tomorrow = rule.when === "tomorrow";
   const change = (changes: Partial<VehicleConfig["plug_reminder"]>) =>
     update({ plug_reminder: { ...rule, ...changes } });
 
@@ -32,7 +37,7 @@ export function PlugReminderSettings({ config, update }: Props) {
           change({ enabled, below_c: config.weather_enabled ? rule.below_c : null })
         }
       >
-        Un rappel le soir si elle est à la maison, débranchée et basse. Ne la réveille pas.
+        Un rappel le soir, si elle est à la maison et débranchée. Ne la réveille pas.
       </Switch>
       {rule.enabled && (
         <>
@@ -51,6 +56,34 @@ export function PlugReminderSettings({ config, update }: Props) {
               required
             />
           </label>
+          <div className="choices two" role="radiogroup" aria-label="Quand me le rappeler">
+            <span className="stepper-label">Quand</span>
+            {WHEN.map(({ when, label }) => (
+              <label key={when}>
+                <input
+                  type="radio"
+                  name="plug-when"
+                  checked={rule.when === when}
+                  onChange={() => change({ when })}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </div>
+          {tomorrow && (
+            <>
+              <p className="note">
+                Selon ta distance habituelle ce jour-là, la température prévue et ta réserve.{" "}
+                <a href="#voiture/demain">Voir la réponse pour demain</a>. Si c'est impossible
+                à prévoir, le niveau ci-dessous décide.
+              </p>
+              <Switch
+                label="Me le dire aussi quand ça suffit"
+                checked={rule.also_fine}
+                onChange={(also_fine) => change({ also_fine })}
+              />
+            </>
+          )}
           <Stepper
             label="Batterie sous"
             value={rule.threshold}
@@ -60,14 +93,17 @@ export function PlugReminderSettings({ config, update }: Props) {
             format={(value) => `${value} %`}
             onChange={(threshold) => change({ threshold })}
           />
-          <Switch
-            label="Seulement avant une nuit froide"
-            checked={rule.below_c !== null}
-            onChange={setCold}
-          >
-            Utilise la météo : la position, arrondie à environ 10 km, est envoyée à Open-Meteo.
-          </Switch>
-          {rule.below_c !== null && (
+          {!tomorrow && (
+            <Switch
+              label="Seulement avant une nuit froide"
+              checked={rule.below_c !== null}
+              onChange={setCold}
+            >
+              Utilise la météo : la position, arrondie à environ 10 km, est envoyée à
+              Open-Meteo.
+            </Switch>
+          )}
+          {!tomorrow && rule.below_c !== null && (
             <Stepper
               label="Nuit sous"
               value={rule.below_c}

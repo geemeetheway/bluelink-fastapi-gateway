@@ -147,7 +147,16 @@ export interface VehicleConfig {
     cancelled: string[];
   };
   /** below_c null = tous les soirs, sans météo */
-  plug_reminder: { enabled: boolean; at: string; threshold: number; below_c: number | null };
+  plug_reminder: {
+    enabled: boolean;
+    at: string;
+    threshold: number;
+    below_c: number | null;
+    /** Sous un niveau, ou s'il en manque pour demain */
+    when: "level" | "tomorrow";
+    /** Dire aussi quand ça suffit pour demain */
+    also_fine: boolean;
+  };
   alert_charge_stopped: boolean;
   /** Batterie qui se vide à l'arrêt */
   alert_standby: boolean;
@@ -187,6 +196,8 @@ export interface VehicleConfig {
   /** Délai proposé pour le rappel de stationnement */
   parking_lead_minutes: number;
   destinations: Destination[];
+  /** Destination choisie pour une journée précise */
+  tomorrow: { day: string; destination: string } | null;
   reserve_percent: number;
   /** Voiture à essence comparée; null = non précisé */
   gas_l_per_100_km: number | null;
@@ -229,6 +240,38 @@ export interface Destination {
   distance_km: number;
   /** Aller simple; null = pas encore précisée */
   duration_minutes: number | null;
+}
+
+export interface Tomorrow {
+  day: string;
+  /** null = il manque quelque chose, voir missing */
+  verdict: "enough" | "tight" | "plug" | "raise" | "short" | null;
+  missing: "level" | "distance" | "consumption" | null;
+  level: number | null;
+  plugged: boolean;
+  morning_level: number | null;
+  /** Peut être négatif */
+  return_level: number | null;
+  reserve_percent: number;
+  /** Niveau qu'il faudrait au départ, quand la limite est trop basse */
+  charge_to: number | null;
+  distance_km: number | null;
+  distance_basis: "weekday" | "workdays" | "weekend" | "destination" | null;
+  days_known: number | null;
+  destination: string | null;
+  temperature_c: number | null;
+  per_100_km: number | null;
+  basis: "temperature" | "recent" | "average" | null;
+  /** Apprise des dernières prédictions; 1 = aucune */
+  correction: number;
+  night_loss: number | null;
+  past: {
+    day: string;
+    distance_km: number;
+    energy_kwh: number;
+    actual_distance_km: number;
+    actual_energy_kwh: number;
+  }[];
 }
 
 export interface Arrival {

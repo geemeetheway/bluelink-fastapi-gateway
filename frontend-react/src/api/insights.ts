@@ -21,6 +21,7 @@ import type {
   StandbyHistory,
   StormPlan,
   TireSetWrite,
+  Tomorrow,
   Trip,
   TripEstimate,
   VehicleConfig,
@@ -201,6 +202,14 @@ export const extendParkingReminder = async (id: number, minutes: number) =>
 
 export const cancelParkingReminder = async (id: number) =>
   (await client.delete<Parking>(`${vehicle(id)}/parking/reminder`)).data;
+
+/** destination : null = le choix enregistré, "" = comme d'habitude */
+export const getTomorrow = async (id: number, destination: string | null) =>
+  (
+    await client.get<Tomorrow>(`${vehicle(id)}/tomorrow`, {
+      params: destination === null ? {} : { destination },
+    })
+  ).data;
 
 export const getArrival = async (
   id: number,

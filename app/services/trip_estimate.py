@@ -30,21 +30,7 @@ def estimate(db: Session, vehicle_id: int, distance_km: float) -> TripEstimate:
         outside = weather.current_temperature(*place)
 
     rows = _driving_days(db, vehicle_id)
-    similar = [
-        row
-        for row in rows
-        if outside is not None
-        and row.temperature_c is not None
-        and abs(row.temperature_c - outside) <= TEMPERATURE_SPREAD
-    ]
-    basis = next(
-        (
-            (name, group)
-            for name, group in (("temperature", similar), ("average", rows))
-            if len(group) >= MIN_DAYS and sum(r.distance_km for r in group) >= MIN_DISTANCE_KM
-        ),
-        None,
-    )
+    basis = first_usable(("temperature", similar_to(rows, outside)), ("average", rows))
     result = TripEstimate(
         verdict=None, distance_km=distance_km, level=level, temperature_c=outside
     )
@@ -58,6 +44,27 @@ def estimate(db: Session, vehicle_id: int, distance_km: float) -> TripEstimate:
     margin = level - needed - config.reserve_percent
     result.verdict = "short" if margin < 0 else "tight" if margin < TIGHT_MARGIN else "enough"
     return result
+
+
+def similar_to(rows: list[DailyDriving], outside: float | None) -> list[DailyDriving]:
+    """Journées à une température proche."""
+    return [
+        row
+        for row in rows
+        if outside is not None
+        and row.temperature_c is not None
+        and abs(row.temperature_c - outside) <= TEMPERATURE_SPREAD
+    ]
+
+
+def first_usable(
+    *groups: tuple[str, list[DailyDriving]],
+) -> tuple[str, list[DailyDriving]] | None:
+    """Le premier groupe assez fourni pour donner une moyenne."""
+    for name, group in groups:
+        if len(group) >= MIN_DAYS and sum(r.distance_km for r in group) >= MIN_DISTANCE_KM:
+            return name, group
+    return None
 
 
 def _driving_days(db: Session, vehicle_id: int) -> list[DailyDriving]:

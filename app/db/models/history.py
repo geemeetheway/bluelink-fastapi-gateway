@@ -66,6 +66,26 @@ class Trip(Base):
     to_longitude = Column(Float, nullable=True)
 
 
+class Prediction(Base):
+    """Ce qui a été prévu le soir pour le lendemain, à comparer au résultat."""
+
+    __tablename__ = "predictions"
+    __table_args__ = (UniqueConstraint("vehicle_id", "day", name="uq_predictions_day"),)
+
+    id = Column(Integer, primary_key=True)
+    vehicle_id = _vehicle_id()
+    day = Column(Date, nullable=False)
+    # En UTC
+    made_at = Column(DateTime, nullable=False)
+    distance_km = Column(Float, nullable=False)
+    # Telle qu'annoncée, correction comprise
+    energy_kwh = Column(Float, nullable=False)
+    # Avant la correction : c'est elle que le résultat corrige.
+    per_100_km = Column(Float, nullable=False)
+    morning_level = Column(Integer, nullable=False)
+    return_level = Column(Integer, nullable=False)
+
+
 class VehicleSettings(Base):
     """Réglages choisis par l'utilisateur, et mémoire des automatisations."""
 

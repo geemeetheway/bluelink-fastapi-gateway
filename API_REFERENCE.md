@@ -75,6 +75,7 @@ For the arrival time at a saved destination, `message` is meant for the driver a
 | `GET /vehicles/{id}/history/standby` | Loss while parked: usual percentage and kWh per day, by temperature, and the last stays of 8 hours or more, with `unusual` |
 | `GET /vehicles/{id}/history/battery-12v?days=90` | 12 V battery: `ok`, `falling`, `check`, `low` or `unknown`, usual level, pause, and lowest level per day |
 | `GET /vehicles/{id}/trip-estimate?distance_km=240` | Is the battery charged enough? `enough`, `tight`, `short` or `null` |
+| `GET /vehicles/{id}/tomorrow?destination=` | Is the battery enough for the next day? `verdict` is `enough`, `tight`, `plug`, `raise` (the limit, up to `charge_to`) or `short`; `null` with the reason in `missing`. Also what it rests on, and the last predictions next to what happened. Without `destination`, the one saved in `tomorrow` in the settings counts; an empty one means the usual day |
 | `GET /vehicles/{id}/arrival?distance_km=50&duration_minutes=40` | Arrival time, battery level expected, and a message ready to send. Optional: `leave_in` in minutes, `place` to name the destination, `battery=false` to leave it out |
 | `GET /vehicles/{id}/reports?months=13` | One report per month, newest first |
 | `GET /vehicles/{id}/trips?days=90` | Trips deduced from the odometer, newest first |

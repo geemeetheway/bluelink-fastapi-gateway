@@ -25,6 +25,7 @@ from app.schemas.history import (
     PushSubscriptionCreate,
     StandbyHistory,
     StormPlan,
+    Tomorrow,
     TripEstimate,
     TripRead,
     VehicleConfig,
@@ -43,6 +44,7 @@ from app.services import (
     reports,
     standby,
     storm,
+    tomorrow,
     trip_estimate,
     trips,
     vehicle_settings,
@@ -186,6 +188,30 @@ def estimate_trip(
     vehicle: ExistingVehicle, db: Db, distance_km: Annotated[float, Query(gt=0, le=4000)]
 ):
     return trip_estimate.estimate(db, vehicle.id, distance_km)
+
+
+@router.get(
+    "/vehicles/{vehicle_id}/tomorrow",
+    response_model=Tomorrow,
+    summary="La batterie suffit-elle pour demain ?",
+)
+def predict_tomorrow(
+    vehicle: ExistingVehicle,
+    db: Db,
+    destination: Annotated[
+        str | None,
+        Query(
+            max_length=40,
+            description="Une destination enregistrée, aller-retour. « » : comme d'habitude.",
+        ),
+    ] = None,
+):
+    config = vehicle_settings.get_config(db, vehicle.id)
+    latest = vehicle_service.get_latest_status(db, vehicle.id)
+    now = datetime.now(UTC)
+    result = tomorrow.predict(db, vehicle.id, config, latest, now, destination)
+    result.past = tomorrow.past(db, vehicle.id, result.day)
+    return result
 
 
 @router.get(

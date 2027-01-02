@@ -729,6 +729,7 @@ fieldset:disabled :is(.choices, .toggles, .chips) label {
 
 /* --- Stationnement ----------------------------------------------------- */
 #stationnement,
+#demain,
 #lave-auto {
   scroll-margin-top: 1rem;
 }
@@ -1111,6 +1112,12 @@ th:first-child {
 
 td {
   font-variant-numeric: tabular-nums;
+}
+
+caption {
+  padding-block: 1.25rem 0.75rem;
+  font-weight: 600;
+  text-align: left;
 }
 
 .sessions,
