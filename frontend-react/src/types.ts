@@ -567,6 +567,17 @@ export interface EntryWrite {
 export interface MaintenanceEntry extends EntryWrite {
   id: number;
   title: string;
+  /** Type du document joint */
+  receipt: string | null;
+}
+
+/** Parties du dossier de revente */
+export type ResaleSection = "kilometres" | "battery" | "charging" | "maintenance" | "recalls";
+
+export interface ResaleChoice {
+  section: ResaleSection[];
+  vin: boolean;
+  receipts: boolean;
 }
 
 export interface MaintenanceSuggestion {

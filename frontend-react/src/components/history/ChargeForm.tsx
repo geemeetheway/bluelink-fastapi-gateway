@@ -1,5 +1,4 @@
-import { Camera, FileText, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   addPublicCharge,
   changePublicCharge,
@@ -9,11 +8,10 @@ import {
   sendReceipt,
 } from "../../api/insights";
 import { localToday } from "../../format";
-import { useAction } from "../../hooks/useAction";
 import { prepareReceipt } from "../../receipt";
 import type { PublicCharge } from "../../types";
-import { ErrorMessage } from "../ErrorMessage";
 import { Field, Form } from "../Form";
+import { ReceiptField } from "../ReceiptField";
 
 const NETWORKS = [
   "Circuit électrique",
@@ -123,73 +121,17 @@ export function ChargeForm({ vehicleId, charge, at, onSaved, onCancel }: Props) 
         ))}
       </datalist>
       <Field label="Note" hint="Facultative" maxLength={200} value={note} onChange={setNote} />
-      {charge?.receipt && !file && (
-        <Receipt vehicleId={vehicleId} charge={charge} onRemoved={onSaved} />
-      )}
-      <label className="button file">
-        <Camera />
-        {file ? file.name : charge?.receipt ? "Remplacer le reçu" : "Joindre le reçu"}
-        <input
-          type="file"
-          accept="image/*,application/pdf"
-          onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-        />
-      </label>
+      <ReceiptField
+        name="le reçu"
+        current={charge?.receipt}
+        file={file}
+        onFile={setFile}
+        load={() => getReceipt(vehicleId, charge!.id)}
+        onRemove={async () => {
+          await deleteReceipt(vehicleId, charge!.id);
+          onSaved();
+        }}
+      />
     </Form>
-  );
-}
-
-interface ReceiptProps {
-  vehicleId: number;
-  charge: PublicCharge;
-  onRemoved: () => void;
-}
-
-/** Chargé seulement à la demande. La clé d'accès empêche un simple lien. */
-function Receipt({ vehicleId, charge, onRemoved }: ReceiptProps) {
-  const [url, setUrl] = useState<string | null>(null);
-  const { busy, error, run } = useAction();
-
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-
-  const show = () =>
-    run(async () => setUrl(URL.createObjectURL(await getReceipt(vehicleId, charge.id))));
-
-  return (
-    <div className="receipt">
-      {!url && (
-        <button type="button" disabled={busy} onClick={() => void show()}>
-          <FileText />
-          Voir le reçu
-        </button>
-      )}
-      {url && charge.receipt === "application/pdf" && (
-        <a className="button" href={url} target="_blank" rel="noreferrer">
-          <FileText />
-          Ouvrir le PDF
-        </a>
-      )}
-      {url && charge.receipt !== "application/pdf" && <img src={url} alt="Reçu" />}
-      <button
-        type="button"
-        className="quiet"
-        disabled={busy}
-        onClick={() =>
-          void run(async () => {
-            await deleteReceipt(vehicleId, charge.id);
-            onRemoved();
-          })
-        }
-      >
-        <Trash2 />
-        Retirer le reçu
-      </button>
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-    </div>
   );
 }

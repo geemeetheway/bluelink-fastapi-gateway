@@ -18,6 +18,7 @@ from app.db.models.history import (  # noqa: F401
 from app.db.models.maintenance import (  # noqa: F401
     MaintenanceEntry,
     MaintenanceItem,
+    MaintenanceReceipt,
     TireSet,
 )
 from app.db.models.parking import ParkingSpot  # noqa: F401

@@ -1286,6 +1286,38 @@ label.button:focus-within {
   margin-top: 0;
 }
 
+.resale {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 44rem;
+}
+
+.resale > :is(h2, p) {
+  margin: 0;
+}
+
+.resale fieldset {
+  gap: 0.5rem;
+}
+
+.resale legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.trips small.attached {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.attached .lucide {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 .trip-day h3 {
   display: flex;
   justify-content: space-between;

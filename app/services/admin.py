@@ -25,7 +25,12 @@ from app.db.models.history import (
     Trip,
     VehicleSettings,
 )
-from app.db.models.maintenance import MaintenanceEntry, MaintenanceItem, TireSet
+from app.db.models.maintenance import (
+    MaintenanceEntry,
+    MaintenanceItem,
+    MaintenanceReceipt,
+    TireSet,
+)
 from app.db.models.parking import ParkingSpot
 from app.db.models.public_charge import ChargeReceipt, PublicCharge
 from app.db.models.recall import Recall, RecallCheck
@@ -42,7 +47,7 @@ from app.schemas.admin import (
     JournalEntry,
     JournalPage,
 )
-from app.services import history, public_charges, vehicle_settings
+from app.services import history, receipts, vehicle_settings
 from app.services.operations import utcnow
 from app.services.sync import LoopState
 from app.services.telematics.base import TelematicsProvider
@@ -314,9 +319,11 @@ EXPORTED: tuple[tuple[type[Base], set[str]], ...] = (
     (ParkingSpot, {"action_hash"}),
     (CarWash, set()),
     (PublicCharge, set()),
-    # Les fichiers sont à part, dans le dossier « recus ».
+    # Les fichiers sont à part, dans leur dossier.
     (ChargeReceipt, {"data"}),
+    (MaintenanceReceipt, {"data"}),
 )
+RECEIPTS = (("recus", ChargeReceipt), ("factures", MaintenanceReceipt))
 
 
 def export(db: Session) -> bytes:
@@ -331,12 +338,12 @@ def export(db: Session) -> bytes:
                 f"{model.__tablename__}.json",
                 json.dumps(content, default=str, ensure_ascii=False, indent=1),
             )
-        # Un reçu à la fois en mémoire
-        for charge_id in db.scalars(select(ChargeReceipt.charge_id)).all():
-            kind, data = db.execute(
-                select(ChargeReceipt.content_type, ChargeReceipt.data).where(
-                    ChargeReceipt.charge_id == charge_id
-                )
-            ).one()
-            archive.writestr(f"recus/{charge_id}.{public_charges.EXTENSIONS[kind]}", data)
+        for folder, model in RECEIPTS:
+            [key] = model.__table__.primary_key.columns
+            # Un fichier à la fois en mémoire
+            for row_id in db.scalars(select(key)).all():
+                kind, data = db.execute(
+                    select(model.content_type, model.data).where(key == row_id)
+                ).one()
+                archive.writestr(f"{folder}/{row_id}.{receipts.EXTENSIONS[kind]}", data)
     return out.getvalue()

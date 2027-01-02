@@ -156,6 +156,11 @@ One row per day, written in the evening by `app/services/tomorrow.py`. It keeps 
 ### PublicCharge and ChargeReceipt
 Charging sessions are computed from the readings and never stored, so a payment cannot point to one. `app/services/public_charges.py` attaches each payment to the closest session in time, never one at home, and turns the others into sessions of their own. Every total then counts them without a special case.
 
+### MaintenanceReceipt and the resale file
+Documents of the maintenance log have their own table, so lists never load them. `app/services/receipts.py` and `app/api/v1/receipt_files.py` check and serve them, as for public charging.
+
+`app/services/resale.py` gathers the chosen data in one object, and `app/services/resale_pdf.py` only lays it out: what is missing from that object cannot end up in the file. The layout runs twice, because the page numbers of the documents depend on the length of the rest. PDF documents are inserted untouched with `pypdf`; one that cannot be read is listed as such instead of stopping the file. The font comes from the same package as the page, as static files, since a PDF needs a fixed weight.
+
 ### ParkingSpot
 Where the car is parked now: one row per vehicle, erased when it leaves. `app/services/parking.py` follows the opposite rule from commands: in doubt, the reminder stays and the alert goes out. A reading taken before the arrival shows a lower odometer, so the distance the car could have driven before parking is never taken for a departure. `alerted_for` holds the alert time already honoured, so a new time is due by itself even if it is chosen while the previous alert is leaving.
 

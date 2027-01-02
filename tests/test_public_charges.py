@@ -11,7 +11,7 @@ from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import VehicleConfig
 from app.schemas.public_charge import PublicChargeWrite
-from app.services import history, public_charges, reports, vehicle_settings
+from app.services import history, public_charges, receipts, reports, vehicle_settings
 from tests.test_reports import AWAY, CONFIG, HOME, charge
 
 URL = "/vehicles/1/public-charges"
@@ -252,7 +252,7 @@ def test_anything_else_is_refused(client, receipt, data):
 
 
 def test_a_heavy_receipt_is_refused(client, receipt):
-    limit = public_charges.MAX_RECEIPT_BYTES
+    limit = receipts.MAX_BYTES
     assert client.put(receipt, content=JPEG.ljust(limit, b"0")).status_code == 200
     assert client.put(receipt, content=JPEG.ljust(limit + 1, b"0")).status_code == 413
 

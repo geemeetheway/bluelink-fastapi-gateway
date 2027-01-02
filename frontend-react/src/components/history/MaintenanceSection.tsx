@@ -1,4 +1,4 @@
-import { BookOpen, Check, CircleAlert, Download, Pencil, Plus } from "lucide-react";
+import { BookOpen, Check, CircleAlert, Download, Paperclip, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { errorMessage } from "../../api/client";
 import * as api from "../../api/insights";
@@ -35,6 +35,7 @@ interface Shared {
   opened: string | null;
   open: (form: string | null) => void;
   /** Affiche la réponse du serveur, tout recalculé, et ferme le formulaire. */
+  show: (overview: MaintenanceOverview) => void;
   save: (request: Promise<MaintenanceOverview>) => Promise<void>;
 }
 
@@ -57,15 +58,17 @@ export function MaintenanceSection({ vehicleId, settings }: Props) {
   if (error) return <ErrorMessage>{error}</ErrorMessage>;
   if (!data) return <p className="muted">Chargement</p>;
 
+  const show = (overview: MaintenanceOverview) => {
+    setData(overview);
+    open(null);
+  };
   const shared: Shared = {
     vehicleId,
     data,
     opened,
     open,
-    save: async (request) => {
-      setData(await request);
-      open(null);
-    },
+    show,
+    save: async (request) => show(await request),
   };
   return (
     <div className="history">
@@ -199,7 +202,7 @@ function whenDue(item: MaintenanceItem): string {
 }
 
 function Item({ item, ...shared }: Shared & { item: MaintenanceItem }) {
-  const { vehicleId, data, opened, open, save } = shared;
+  const { vehicleId, data, opened, open, show, save } = shared;
   const logged = data.log.some((entry) => entry.item_id === item.id);
   return (
     <li className="task" data-state={item.state}>
@@ -220,10 +223,11 @@ function Item({ item, ...shared }: Shared & { item: MaintenanceItem }) {
       </div>
       {opened === `done:${item.id}` ? (
         <EntryForm
+          vehicleId={vehicleId}
           link={{ item_id: item.id }}
           odometer={data.odometer_km}
           submit="Noter"
-          onSave={(entry) => save(api.addEntry(vehicleId, entry))}
+          onSaved={show}
           onCancel={() => open(null)}
         />
       ) : opened === `item:${item.id}` ? (
@@ -322,7 +326,7 @@ function Tires({ config, onDates, ...shared }: TiresProps) {
 }
 
 function TireRow({ tires, ...shared }: Shared & { tires: TireSet }) {
-  const { vehicleId, data, opened, open, save } = shared;
+  const { vehicleId, data, opened, open, show, save } = shared;
   const { Icon, label } = SEASONS[tires.season];
   const noneMounted = !data.tires.some((set) => set.mounted);
   const status = tires.mounted
@@ -344,10 +348,11 @@ function TireRow({ tires, ...shared }: Shared & { tires: TireSet }) {
       </div>
       {opened === `mount:${tires.id}` ? (
         <EntryForm
+          vehicleId={vehicleId}
           link={{ tire_set_id: tires.id }}
           odometer={data.odometer_km}
           submit="Noter"
-          onSave={(entry) => save(api.addEntry(vehicleId, entry))}
+          onSaved={show}
           onCancel={() => open(null)}
         />
       ) : opened === `tires:${tires.id}` ? (
@@ -434,7 +439,7 @@ function ReminderDates({ rule, onChange }: DatesProps) {
 }
 
 // --- Carnet -------------------------------------------------------------
-function Log({ vehicleId, data, opened, open, save }: Shared) {
+function Log({ vehicleId, data, opened, open, show }: Shared) {
   const { busy, error, run } = useAction();
   const [all, setAll] = useState(false);
   const total = data.log.reduce((sum, entry) => sum + (entry.cost ?? 0), 0);
@@ -454,11 +459,11 @@ function Log({ vehicleId, data, opened, open, save }: Shared) {
                   <div className="task">
                     <h3>{entry.title}</h3>
                     <EntryForm
+                      vehicleId={vehicleId}
                       entry={entry}
                       odometer={data.odometer_km}
                       submit="Enregistrer"
-                      onSave={(changed) => save(api.changeEntry(vehicleId, entry.id, changed))}
-                      onDelete={() => save(api.deleteEntry(vehicleId, entry.id))}
+                      onSaved={show}
                       onCancel={() => open(null)}
                     />
                   </div>
@@ -479,9 +484,10 @@ function Log({ vehicleId, data, opened, open, save }: Shared) {
         <div className="task">
           <h3>Nouveau travail</h3>
           <EntryForm
+            vehicleId={vehicleId}
             odometer={data.odometer_km}
             submit="Noter"
-            onSave={(entry) => save(api.addEntry(vehicleId, entry))}
+            onSaved={show}
             onCancel={() => open(null)}
           />
         </div>
@@ -517,6 +523,12 @@ function LogLine({ entry, onEdit }: { entry: MaintenanceEntry; onEdit: () => voi
           {longDate(entry.done_on)}, {whole.format(entry.odometer_km)} km
         </small>
         {entry.note && <small>{entry.note}</small>}
+        {entry.receipt && (
+          <small className="attached">
+            <Paperclip />
+            Document joint
+          </small>
+        )}
       </span>
       {entry.cost !== null && <span className="cost">{money.format(entry.cost)}</span>}
       <button

@@ -1,15 +1,25 @@
 import { useState } from "react";
+import {
+  addEntry,
+  changeEntry,
+  deleteEntry,
+  deleteEntryReceipt,
+  getEntryReceipt,
+  sendEntryReceipt,
+} from "../../api/insights";
 import { localToday } from "../../format";
+import { prepareReceipt } from "../../receipt";
 import type {
-  EntryWrite,
   MaintenanceEntry,
   MaintenanceItem,
   MaintenanceItemWrite,
+  MaintenanceOverview,
   Season,
   TireSet,
   TireSetWrite,
 } from "../../types";
 import { Field, Form } from "../Form";
+import { ReceiptField } from "../ReceiptField";
 import { Switch } from "../Switch";
 import { SEASONS } from "./seasons";
 
@@ -17,18 +27,18 @@ const numberOrNull = (text: string) => (text === "" ? null : Number(text));
 const asText = (value: number | null | undefined) => value?.toString() ?? "";
 
 interface EntryFormProps {
+  vehicleId: number;
   /** Ligne à corriger; absente pour une nouvelle */
   entry?: MaintenanceEntry;
   link?: { item_id: number } | { tire_set_id: number };
   odometer: number | null;
   submit: string;
-  onSave: (entry: EntryWrite) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  onSaved: (overview: MaintenanceOverview) => void;
   onCancel: () => void;
 }
 
 export function EntryForm(props: EntryFormProps) {
-  const { entry, link, odometer, submit, onSave, onDelete, onCancel } = props;
+  const { vehicleId, entry, link, odometer, submit, onSaved, onCancel } = props;
   const free = !link && !entry?.item_id && !entry?.tire_set_id;
   const [title, setTitle] = useState(entry?.title ?? "");
   const [day, setDay] = useState(entry?.done_on ?? localToday());
@@ -36,8 +46,14 @@ export function EntryForm(props: EntryFormProps) {
   const [cost, setCost] = useState(asText(entry?.cost));
   const [note, setNote] = useState(entry?.note ?? "");
 
-  const save = () =>
-    onSave({
+  const [file, setFile] = useState<File | null>(null);
+  /** Gardé si le document échoue : un nouvel essai ne crée pas une deuxième ligne. */
+  const [saved, setSaved] = useState<MaintenanceOverview | null>(null);
+
+  async function save() {
+    // D'abord le document : illisible, il n'empêche pas de corriger avant d'enregistrer.
+    const receipt = file && (await prepareReceipt(file));
+    const payload = {
       item_id: entry?.item_id ?? null,
       tire_set_id: entry?.tire_set_id ?? null,
       ...link,
@@ -46,18 +62,29 @@ export function EntryForm(props: EntryFormProps) {
       odometer_km: Number(km),
       cost: numberOrNull(cost),
       note: note.trim() || null,
-    });
+    };
+    const known = entry?.id ?? (saved && newest(saved));
+    const overview = await (known === null
+      ? addEntry(vehicleId, payload)
+      : changeEntry(vehicleId, known, payload));
+    setSaved(overview);
+    onSaved(
+      receipt
+        ? await sendEntryReceipt(vehicleId, known ?? newest(overview), receipt)
+        : overview,
+    );
+  }
 
   return (
     <Form
       submit={submit}
       onSubmit={save}
-      onCancel={onCancel}
+      onCancel={() => (saved ? onSaved(saved) : onCancel())}
       remove={
-        onDelete && {
+        entry && {
           label: "Effacer du carnet",
           question: "Effacer cette ligne ? Les échéances et les pneus seront recalculés.",
-          action: onDelete,
+          action: async () => onSaved(await deleteEntry(vehicleId, entry.id)),
         }
       }
     >
@@ -89,9 +116,21 @@ export function EntryForm(props: EntryFormProps) {
         onChange={setCost}
       />
       <Field label="Note" hint="Facultative" maxLength={500} value={note} onChange={setNote} />
+      <ReceiptField
+        name="le document"
+        current={entry?.receipt}
+        file={file}
+        onFile={setFile}
+        load={() => getEntryReceipt(vehicleId, entry!.id)}
+        onRemove={async () => onSaved(await deleteEntryReceipt(vehicleId, entry!.id))}
+      />
+      <p className="note">Facture ou rapport, en photo ou en PDF. Facultatif.</p>
     </Form>
   );
 }
+
+/** La ligne qui vient d'être ajoutée porte le plus grand numéro. */
+const newest = ({ log }: MaintenanceOverview) => Math.max(...log.map(({ id }) => id));
 
 interface ItemFormProps {
   item?: MaintenanceItem | (Partial<MaintenanceItemWrite> & { id?: undefined });

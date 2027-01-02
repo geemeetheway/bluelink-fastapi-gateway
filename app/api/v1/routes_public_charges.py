@@ -4,8 +4,10 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
+from app.api.v1 import receipt_files
+from app.api.v1.receipt_files import ReceivedReceipt
 from app.api.v1.routes_vehicles import Db, ExistingVehicle
 from app.db.models.public_charge import ChargeReceipt, PublicCharge
 from app.schemas.public_charge import PublicChargeRead, PublicChargeWrite
@@ -70,29 +72,13 @@ def delete_charge(charge: ExistingCharge, db: Db):
     db.commit()
 
 
-async def _receipt_data(request: Request) -> bytes:
-    data = bytearray()
-    async for chunk in request.stream():
-        data += chunk
-        if len(data) > public_charges.MAX_RECEIPT_BYTES:
-            raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Le reçu dépasse 5 Mo.")
-    return bytes(data)
-
-
 @router.put(
     "/{charge_id}/receipt",
     response_model=PublicChargeRead,
     summary="Joindre le reçu : image JPEG, PNG ou WebP, ou PDF, dans le corps",
 )
-def write_receipt(
-    charge: ExistingCharge, data: Annotated[bytes, Depends(_receipt_data)], db: Db
-):
-    content_type = public_charges.receipt_type(data)
-    if content_type is None:
-        raise HTTPException(
-            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, "Le reçu doit être une image ou un PDF."
-        )
-    public_charges.save_receipt(db, charge, content_type, data)
+def write_receipt(charge: ExistingCharge, received: ReceivedReceipt, db: Db):
+    public_charges.save_receipt(db, charge, *received)
     return public_charges.read(db, charge)
 
 
@@ -100,19 +86,10 @@ def write_receipt(
     "/{charge_id}/receipt",
     summary="Voir le reçu",
     response_class=Response,
-    responses={200: {"content": {"image/*": {}, "application/pdf": {}}}},
+    responses=receipt_files.RESPONSES,
 )
 def read_receipt(receipt: ExistingReceipt):
-    extension = public_charges.EXTENSIONS[receipt.content_type]
-    return Response(
-        receipt.data,
-        media_type=receipt.content_type,
-        headers={
-            "Content-Disposition": f'inline; filename="recu-{receipt.charge_id}.{extension}"',
-            "X-Content-Type-Options": "nosniff",
-            "Cache-Control": "private, no-store",
-        },
-    )
+    return receipt_files.show(receipt.content_type, receipt.data, f"recu-{receipt.charge_id}")
 
 
 @router.delete(

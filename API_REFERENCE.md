@@ -90,7 +90,10 @@ For the arrival time at a saved destination, `message` is meant for the driver a
 | `POST /vehicles/{id}/maintenance/items`, `PUT` or `DELETE …/items/{item_id}` | Follow an item: `every_km`, `every_months` or both, with `since_on` and `since_km` |
 | `POST /vehicles/{id}/maintenance/tires`, `PUT` or `DELETE …/tires/{set_id}` | A set of tires: `winter`, `summer` or `all_year`. A set already used can be retired, not deleted |
 | `POST /vehicles/{id}/maintenance/log`, `PUT` or `DELETE …/log/{entry_id}` | A line in the log. With `item_id`, the work is done; with `tire_set_id`, that set goes on the car |
+| `PUT /vehicles/{id}/maintenance/log/{entry_id}/receipt` | The file itself as the body: JPEG, PNG, WebP or PDF, 5 MB at most |
+| `GET`, `DELETE /vehicles/{id}/maintenance/log/{entry_id}/receipt` | Read or remove it. Each line of the log gives the type of its document in `receipt` |
 | `GET /vehicles/{id}/maintenance/export` | The log as CSV, for a French Excel |
+| `GET /vehicles/{id}/resale?section=battery&section=recalls` | Resale file as a PDF. Sections: `kilometres`, `battery`, `charging`, `maintenance`, `recalls`; all of them by default. `vin=true` adds the serial number, `receipts=true` the documents of the log |
 | `GET /vehicles/{id}/storm` | Storm mode: amount expected, new and usual preheating times, or `null`. Cancel one night with `storm.cancelled_on` in the settings |
 | `GET /vehicles/{id}/agenda?refresh=false` | Preheating planned from the calendar over seven days: appointment, departure, start and `state` (`planned`, `covered` by another one, or `cancelled`). Cancel one by adding its `appointment_at` to `agenda.cancelled` in the settings |
 | `GET /vehicles/{id}/charge-alert` | Plugged in but never started charging: level and expected start, or `null` |

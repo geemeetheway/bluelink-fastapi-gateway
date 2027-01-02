@@ -20,20 +20,6 @@ from app.schemas.public_charge import PublicChargeRead, PublicChargeWrite
 
 # Un reçu est daté du début ou de la fin; les relevés, eux, sont espacés.
 MARGIN = timedelta(hours=1)
-MAX_RECEIPT_BYTES = 5 * 1024 * 1024
-
-# Le contenu fait foi, pas ce qu'annonce le navigateur.
-SIGNATURES = (
-    (b"\xff\xd8\xff", "image/jpeg"),
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-    (b"%PDF-", "application/pdf"),
-)
-EXTENSIONS = {
-    "image/jpeg": "jpg",
-    "image/png": "png",
-    "image/webp": "webp",
-    "application/pdf": "pdf",
-}
 
 
 # ----------------------------------------------------------------------
@@ -140,15 +126,6 @@ def _undetected(charge: PublicChargeRead) -> ChargeSession:
 # ----------------------------------------------------------------------
 # Reçus
 # ----------------------------------------------------------------------
-def receipt_type(data: bytes) -> str | None:
-    for signature, content_type in SIGNATURES:
-        if data.startswith(signature):
-            return content_type
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
-
-
 def save_receipt(db: Session, charge: PublicCharge, content_type: str, data: bytes) -> None:
     receipt = db.get(ChargeReceipt, charge.id) or ChargeReceipt(charge_id=charge.id)
     receipt.content_type, receipt.data = content_type, data

@@ -6,6 +6,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     false,
 )
@@ -70,3 +71,18 @@ class MaintenanceEntry(Base):
     odometer_km = Column(Integer, nullable=False)
     cost = Column(Float, nullable=True)
     note = Column(String(500), nullable=True)
+
+
+class MaintenanceReceipt(Base):
+    """Facture ou rapport, à part pour ne pas le charger avec le carnet."""
+
+    __tablename__ = "maintenance_receipts"
+
+    entry_id = Column(
+        Integer,
+        ForeignKey("maintenance_log.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    content_type = Column(String(20), nullable=False)
+    data = Column(LargeBinary, nullable=False)

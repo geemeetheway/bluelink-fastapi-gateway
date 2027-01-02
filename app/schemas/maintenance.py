@@ -89,6 +89,7 @@ class EntryRead(BaseModel):
     odometer_km: int
     cost: float | None
     note: str | None
+    receipt: str | None = Field(None, description="Type du document joint. Nul : aucun.")
 
     model_config = ConfigDict(from_attributes=True)
 

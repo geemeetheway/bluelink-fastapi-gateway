@@ -68,7 +68,9 @@ The calendar address in `.env` is a secret that opens the whole calendar. It is 
 
 The weekly check for safety recalls is on by default, but it only sends the make and model year to Transport Canada. The serial number is never sent: the page copies it, and you paste it into Hyundai's tool yourself.
 
-Receipts can show a name, a place or part of a card number. They need the main API key, are checked by their content rather than their name, and are never cached. Photos sent from the page lose their hidden data, including the position; a PDF, or a file sent directly to the API, is stored as is.
+Receipts can show a name, a place or part of a card number. They need the main API key, are checked by their content rather than their name, and are never cached. Photos sent from the page lose their hidden data, including the position; a PDF, or a file sent directly to the API, is stored as is. The same goes for the documents of the maintenance log.
+
+The resale file is made on request and never stored. `app/services/resale.py` picks what goes into it, and positions, trips, charging networks, costs, notes and the nickname of the car are not handed to the page layout. The serial number and the documents of the log need an explicit choice each time. Photos are re-encoded, which drops their hidden position, but what a document shows is not checked: it may hold a name, an address or the serial number. Titles of the log and names of tires are copied as written.
 
 Watched zones are places you saved, like your home: they are kept until you remove them, whatever the retention. The alert, the journal and the state of the rule hold the name of the zone and the time, never a position.
 

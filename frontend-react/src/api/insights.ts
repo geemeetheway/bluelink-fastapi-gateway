@@ -18,6 +18,7 @@ import type {
   ReadingPace,
   Recall,
   RecallOverview,
+  ResaleChoice,
   StandbyHistory,
   StormPlan,
   TireSetWrite,
@@ -28,6 +29,7 @@ import type {
   Wash,
   ZoneState,
 } from "../types";
+import { localToday } from "../format";
 import { client, downloadFrom } from "./client";
 
 const vehicle = (id: number) => `/vehicles/${id}`;
@@ -84,6 +86,17 @@ export const changeEntry = (id: number, entryId: number, entry: EntryWrite) =>
   put(upkeep(id, `/log/${entryId}`), entry);
 export const deleteEntry = (id: number, entryId: number) =>
   remove(upkeep(id, `/log/${entryId}`));
+const entryReceipt = (id: number, entryId: number) => upkeep(id, `/log/${entryId}/receipt`);
+export const sendEntryReceipt = async (id: number, entryId: number, receipt: Blob) =>
+  (
+    await client.put<MaintenanceOverview>(entryReceipt(id, entryId), receipt, {
+      headers: { "Content-Type": receipt.type },
+    })
+  ).data;
+export const getEntryReceipt = async (id: number, entryId: number) =>
+  (await client.get<Blob>(entryReceipt(id, entryId), { responseType: "blob" })).data;
+export const deleteEntryReceipt = (id: number, entryId: number) =>
+  remove(entryReceipt(id, entryId));
 export const exportLog = (id: number) =>
   downloadFrom(client, upkeep(id, "/export"), "entretien.csv");
 
@@ -236,6 +249,15 @@ export const finishWash = async (id: number) =>
   (await client.post<Wash>(`${vehicle(id)}/wash/finish`)).data;
 
 export const forgetWash = (id: number) => client.delete(`${vehicle(id)}/wash`);
+
+/** Le nom du fichier ne dit rien de la voiture, sauf la date du dossier. */
+export const downloadResale = (id: number, choice: ResaleChoice) =>
+  downloadFrom(client, `${vehicle(id)}/resale`, `dossier-de-revente-${localToday()}.pdf`, {
+    params: choice,
+    // « section=a&section=b », comme le serveur l'attend
+    paramsSerializer: { indexes: null },
+    timeout: 120_000,
+  });
 
 const payments = (id: number, path = "") => `${vehicle(id)}/public-charges${path}`;
 

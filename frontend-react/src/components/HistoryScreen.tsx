@@ -9,6 +9,7 @@ import { EcoSection } from "./history/EcoSection";
 import { MaintenanceSection } from "./history/MaintenanceSection";
 import { RecallsSection } from "./history/RecallsSection";
 import { ReportSection } from "./history/ReportSection";
+import { ResaleSection } from "./history/ResaleSection";
 import { StandbySection } from "./history/StandbySection";
 import { TripsSection } from "./history/TripsSection";
 
@@ -112,7 +113,12 @@ export function HistoryScreen({ vehicle, settings, section }: Props) {
         <MaintenanceSection vehicleId={vehicleId} settings={settings} />
       )}
       {current.id === "rappels" && <RecallsSection vehicle={vehicle} settings={settings} />}
-      {current.id === "rapport" && <ReportSection vehicleId={vehicleId} settings={settings} />}
+      {current.id === "rapport" && (
+        <>
+          <ReportSection vehicleId={vehicleId} settings={settings} />
+          <ResaleSection vehicle={vehicle} />
+        </>
+      )}
     </div>
   );
 }

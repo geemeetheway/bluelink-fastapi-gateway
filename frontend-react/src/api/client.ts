@@ -1,4 +1,4 @@
-import axios, { type AxiosInstance } from "axios";
+import axios, { type AxiosInstance, type AxiosRequestConfig } from "axios";
 
 const STORAGE_KEY = "bluelink-api-key";
 
@@ -58,8 +58,9 @@ export async function downloadFrom(
   source: AxiosInstance,
   url: string,
   filename: string,
+  options?: AxiosRequestConfig,
 ): Promise<void> {
-  const { data } = await source.get<Blob>(url, { responseType: "blob" });
+  const { data } = await source.get<Blob>(url, { ...options, responseType: "blob" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(data);
   link.download = filename;

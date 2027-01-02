@@ -15,7 +15,12 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models.maintenance import MaintenanceEntry, MaintenanceItem, TireSet
+from app.db.models.maintenance import (
+    MaintenanceEntry,
+    MaintenanceItem,
+    MaintenanceReceipt,
+    TireSet,
+)
 from app.db.models.vehicle import Vehicle
 from app.db.models.vehicle_status import VehicleStatus
 from app.schemas.history import MaintenanceWatch
@@ -123,9 +128,25 @@ def overview(
         items=sorted(items, key=lambda item: -item.used),
         tires=tires,
         tire_change=_tire_change(tires, rule, today),
-        log=[EntryRead.model_validate(entry) for entry in reversed(entries)],
+        log=_read_log(db, vehicle.id, entries),
         suggestions=_suggestions(vehicle, items),
     )
+
+
+def _read_log(
+    db: Session, vehicle_id: int, entries: list[MaintenanceEntry]
+) -> list[EntryRead]:
+    receipts = dict(
+        db.execute(
+            select(MaintenanceReceipt.entry_id, MaintenanceReceipt.content_type)
+            .join(MaintenanceEntry)
+            .where(MaintenanceEntry.vehicle_id == vehicle_id)
+        ).all()
+    )
+    return [
+        EntryRead.model_validate(entry).model_copy(update={"receipt": receipts.get(entry.id)})
+        for entry in reversed(entries)
+    ]
 
 
 def _suggestions(vehicle: Vehicle, items: list[ItemRead]) -> list[Suggestion]:
@@ -288,6 +309,11 @@ def save_entry(
         _check_mount(others, payload)
     entry = entry or MaintenanceEntry(vehicle_id=vehicle_id)
     _write(db, entry, {**payload.model_dump(), "title": title})
+
+
+def save_receipt(db: Session, entry: MaintenanceEntry, content_type: str, data: bytes) -> None:
+    receipt = db.get(MaintenanceReceipt, entry.id) or MaintenanceReceipt(entry_id=entry.id)
+    _write(db, receipt, {"content_type": content_type, "data": data})
 
 
 def _owned(db: Session, model, key: int, vehicle_id: int):
